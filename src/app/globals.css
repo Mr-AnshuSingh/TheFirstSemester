@@ -74,7 +74,7 @@ button {
   grid-template-rows: auto minmax(0, 1fr);
 }
 
-@media (max-width: 1120px) and (min-width: 901px) {
+@media (max-width: 1120px) and (min-width: 1024px) {
   :root {
     --rail: 220px;
     --study: 360px;
@@ -1280,7 +1280,7 @@ button {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   html, body {
     height: auto;
   }
@@ -1288,8 +1288,8 @@ button {
     overflow-x: hidden;
   }
   #app {
-    display: block;
-    height: auto;
+    display: block !important;
+    height: auto !important;
   }
   #hd {
     position: sticky;

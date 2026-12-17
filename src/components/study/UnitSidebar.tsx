@@ -18,8 +18,8 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
 }) => {
   return (
     <aside id="units" aria-label="Units" className="border-r-2 border-ink overflow-y-auto p-3 bg-paper2">
-      <h2 className="font-hand text-[26px] leading-tight mx-1 mb-0.5">{subject.name}</h2>
-      <p className="text-sm text-dim mx-1 mb-3">
+      <h2 className="font-hand text-[26px] leading-tight mx-1 mb-0.5 hidden lg:block">{subject.name}</h2>
+      <p className="meta text-sm text-dim mx-1 mb-3 hidden lg:block">
         {subject.code} · {subject.cr} credits · {subject.fac}
       </p>
       {subject.units.map((u, uIdx) => {

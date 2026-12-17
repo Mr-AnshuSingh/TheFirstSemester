@@ -459,6 +459,7 @@ export default function SemesterOnePage() {
       <Header
         subjects={SUBJECTS}
         activeSubjectIndex={si}
+        activeUnitIndex={ui}
         subjectDoneCount={subjectDoneCount}
         totalClearedAll={totalClearedAll}
         totalTopicsAll={totalTopicsAll}
@@ -1042,7 +1043,7 @@ export default function SemesterOnePage() {
         onOpenNotes={() => setNotesModalOpen(true)}
         onOpenFormulaSheet={() => setFormulaSheetModalOpen(true)}
         onOpenBackup={() => setBackupModalOpen(true)}
-        onOpenTutor={() => persist((prev) => ({ ...prev, tab: 6 }))}
+        onOpenTutor={() => persist((prev) => ({ ...prev, tab: 5 }))}
       />
 
       <FormulaSheetModal

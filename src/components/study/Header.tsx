@@ -16,7 +16,9 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ChevronUp,
   Sparkles,
+  GraduationCap,
 } from 'lucide-react';
 import { Subject } from '@/types/syllabus';
 import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
@@ -25,6 +27,7 @@ import { User as SupabaseUser } from '@supabase/supabase-js';
 interface HeaderProps {
   subjects: Subject[];
   activeSubjectIndex: number;
+  activeUnitIndex?: number;
   subjectDoneCount: (idx: number) => number;
   totalClearedAll: number;
   totalTopicsAll: number;
@@ -43,6 +46,7 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   subjects,
   activeSubjectIndex,
+  activeUnitIndex = 0,
   subjectDoneCount,
   totalClearedAll,
   totalTopicsAll,
@@ -59,8 +63,44 @@ export const Header: React.FC<HeaderProps> = ({
 }) => {
   const [toolsOpen, setToolsOpen] = useState<boolean>(false);
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null);
+  const [semBarCollapsed, setSemBarCollapsed] = useState<boolean>(false);
+  const [semStatusNote, setSemStatusNote] = useState<string | null>(null);
   const toolsMenuRef = useRef<HTMLDivElement | null>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('sem1-start-bar-collapsed') === '1') {
+        setSemBarCollapsed(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    const nav = scrollerRef.current;
+    if (!nav) return;
+    const activeChip = nav.querySelector('button.chip.on') as HTMLElement | null;
+    if (activeChip && typeof activeChip.scrollIntoView === 'function') {
+      activeChip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, [activeSubjectIndex]);
+
+  const toggleSemBar = () => {
+    setSemBarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('sem1-start-bar-collapsed', next ? '1' : '0');
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
+
+  const activeSubject = subjects[activeSubjectIndex] || subjects[0];
+  const activeUnit = activeSubject?.units?.[activeUnitIndex] || activeSubject?.units?.[0];
 
   const pct = totalTopicsAll ? (totalClearedAll / totalTopicsAll) * 100 : 0;
 
@@ -93,6 +133,78 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header id="hd" className="col-span-full flex flex-col border-b-2 border-ink bg-paper select-none z-30">
+      {/* ROW 0: Start-Here Semester Selection & Quick Track Bar (Collapsible) */}
+      {!semBarCollapsed && (
+        <div
+          aria-label="Semester selection and study tracks"
+          className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-3.5 py-1.5 border-b border-ink/20 bg-paper2/90 text-xs"
+        >
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0 max-w-full">
+            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-accentRed shrink-0 mr-0.5">
+              <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Semester:</span>
+            </span>
+            <button
+              type="button"
+              aria-pressed="true"
+              onClick={() => setSemStatusNote(null)}
+              className="px-2.5 py-1 rounded-md border-[1.5px] border-ink bg-ink text-paper font-bold text-xs shrink-0 flex items-center gap-1.5"
+            >
+              <span>1st Semester</span>
+              <span className="font-mono text-[10px] px-1 rounded bg-gold text-ink">Active</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed="false"
+              onClick={() => setSemStatusNote('2nd Semester unlocks next term — all 8 Sem-I subjects are active below.')}
+              className="px-2.5 py-1 rounded-md border border-ink/35 bg-paper hover:bg-paper3 text-dim hover:text-ink font-medium text-xs shrink-0 flex items-center gap-1"
+            >
+              <span>2nd Semester</span>
+              <span className="font-mono text-[10px] text-dim">(Soon)</span>
+            </button>
+            <button
+              type="button"
+              aria-pressed="false"
+              onClick={() => setSemStatusNote('Sem III–VIII roadmap unlocks progressively per term.')}
+              className="hidden sm:inline-flex px-2 py-1 rounded-md border border-ink/25 bg-paper/70 hover:bg-paper3 text-dim font-medium text-xs shrink-0"
+            >
+              Sem III–VIII · Roadmap
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full">
+            {semStatusNote && (
+              <span className="text-xs font-medium text-accentTeal bg-paper px-2 py-0.5 rounded border border-accentTeal/40">
+                {semStatusNote}
+              </span>
+            )}
+            <a
+              href="#study"
+              className="hidden lg:inline-flex px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-paper3 text-ink font-medium text-xs shrink-0"
+            >
+              Study Panel
+            </a>
+            <button
+              type="button"
+              onClick={onOpenClassesModal}
+              className="hidden sm:inline-flex px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-paper3 text-ink font-medium text-xs shrink-0"
+            >
+              Room 14 Routine
+            </button>
+            <button
+              type="button"
+              onClick={toggleSemBar}
+              className="px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-ink hover:text-paper text-dim font-medium text-xs shrink-0 inline-flex items-center gap-1 transition-colors"
+              aria-label="Hide semester guide bar"
+              title="Collapse semester bar"
+            >
+              <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden sm:inline">Hide</span>
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* ROW 1: Brand, Search, Progress, Quick Actions & Tools */}
       <div className="flex items-center justify-between gap-2.5 px-3.5 py-1.5 border-b border-dashed border-ink/20 flex-wrap min-h-[44px]">
         {/* Brand with Application Logo */}
@@ -111,6 +223,18 @@ export const Header: React.FC<HeaderProps> = ({
               Mathematics &amp; Computing · LNJPIT Chapra · Group A
             </small>
           </div>
+          {semBarCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSemBar}
+              className="ml-1 px-2 py-0.5 rounded-md border border-ink/40 bg-paper2 hover:bg-paper3 text-ink font-mono text-xs font-bold inline-flex items-center gap-1"
+              title="Show semester selector bar"
+              aria-label="Show semester selector bar"
+            >
+              <span>Sem I</span>
+              <ChevronDown className="w-3 h-3" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* Center / Right Control Cluster */}
@@ -154,17 +278,14 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="hidden sm:inline">Schedule</span>
           </button>
 
-          {/* Official M&C Mid-Sem Hub Link */}
+          {/* Mid-Sem Hub Link */}
           <Link
             href="/midsem"
             className="btn flex items-center gap-1.5 text-xs md:text-sm font-bold border-2 border-accentRed bg-accentRed/10 hover:bg-accentRed/20 text-accentRed shadow-xs transition-colors"
-            title="Official M&C Mid-Sem Hub (Nov 25–27, 2026)"
+            title="Mid-Sem Hub (Units 1–3, CBT MCQs & Formulas)"
           >
-            <span className="w-2 h-2 rounded-full bg-accentRed animate-ping inline-block" />
-            <span>🔥 Mid-Sem Hub</span>
-            <span className="hidden lg:inline text-[10px] bg-accentRed text-white px-1.5 py-0.5 rounded font-mono font-semibold">
-              Nov 25–27
-            </span>
+            <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            <span>Mid-Sem Hub</span>
           </Link>
 
           {/* Student Account / Google Sign In */}
@@ -221,8 +342,8 @@ export const Header: React.FC<HeaderProps> = ({
                 >
                   <Sparkles className="w-4 h-4 text-accentRed shrink-0" />
                   <div>
-                    <strong className="block text-accentRed font-bold">⚡ M&amp;C Mid-Sem Hub</strong>
-                    <span className="text-[11px] text-dim">Nov 25–27 · Units 1–3 Notes &amp; CBT</span>
+                    <strong className="block text-accentRed font-bold">M&amp;C Mid-Sem Hub</strong>
+                    <span className="text-[11px] text-dim">Units 1–3 Notes, Diagrams &amp; CBT</span>
                   </div>
                 </Link>
                 <button
@@ -387,6 +508,24 @@ export const Header: React.FC<HeaderProps> = ({
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
+      {/* ROW 3 (Mobile/Tablet): Active Subject · Unit Context Strip */}
+      {activeSubject && activeUnit && (
+        <div className="lg:hidden flex items-center justify-between gap-2 px-3 py-1.5 border-t border-ink/20 bg-paper text-xs">
+          <div className="min-w-0 flex-1 truncate font-medium text-ink">
+            <span className="font-bold text-accentRed">{activeSubject.co}</span>
+            <span className="mx-1.5 text-dim">·</span>
+            <span>
+              Unit {activeUnitIndex + 1}/{activeSubject.units.length}: {activeUnit.t}
+            </span>
+          </div>
+          <a
+            href="#study"
+            className="shrink-0 px-2 py-0.5 rounded border border-ink/40 bg-paper2 font-bold text-ink text-xs"
+          >
+            Notes ↓
+          </a>
+        </div>
+      )}
     </header>
   );
 };
