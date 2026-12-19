@@ -28,6 +28,7 @@ import { Subject } from '@/types/syllabus';
 import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import { ThemeSwitcher } from '@/components/theme/ThemeSwitcher';
+import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
 
 interface HeaderProps {
   subjects: Subject[];
@@ -642,10 +643,13 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
+          {/* Direct Winter Freeze & Snowfall Control */}
+          <WinterDirectButton />
+
           {/* Primary Action Button: Exam Plan */}
           <button
             type="button"
-            className="btn red font-bold text-xs md:text-sm px-3 py-1.5 shadow-sketchy"
+            className="winter-snowcap btn red font-bold text-xs md:text-sm px-3 py-1.5 shadow-sketchy"
             onClick={onOpenPlanModal}
             title="Six-Week Exam Countdown Plan"
           >

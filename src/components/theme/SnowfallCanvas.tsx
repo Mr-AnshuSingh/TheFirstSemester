@@ -17,6 +17,7 @@ interface SnowFlake {
 
 export interface SnowfallCanvasProps {
   enabled: boolean;
+  intensity?: number;
   resolvedTheme: ResolvedTheme;
   prefersReducedMotion: boolean;
 }
@@ -65,13 +66,15 @@ function drawHandCutSnowflake(
 
 export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
   enabled,
+  intensity = 100,
   resolvedTheme,
   prefersReducedMotion,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rafRef = useRef<number>(0);
 
-  const shouldAnimate = enabled && !prefersReducedMotion;
+  const clampedIntensity = Math.max(0, Math.min(100, intensity));
+  const shouldAnimate = enabled && clampedIntensity > 0 && !prefersReducedMotion;
 
   useEffect(() => {
     const cv = canvasRef.current;
@@ -108,7 +111,10 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
     let height = window.innerHeight;
     let dpr = Math.min(1.5, window.devicePixelRatio || 1);
 
-    const maxFlakes = () => (window.innerWidth < 640 ? 30 : 60);
+    const maxFlakes = () => {
+      const cap = window.innerWidth < 640 ? 30 : 60;
+      return Math.max(6, Math.round((cap * clampedIntensity) / 100));
+    };
 
     const makeFlake = (randomY: boolean): SnowFlake => ({
       x: Math.random() * width,
@@ -200,7 +206,12 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
       const w = window as unknown as { __snowFrameCount?: number };
       w.__snowFrameCount = (w.__snowFrameCount || 0) + 1;
 
-      for (const f of flakes) {
+      // Below Full (<95%), snow cycles gently in showers with brief rests
+      const showerCycle = (now / 1000) % 24;
+      const inRest = clampedIntensity < 95 && showerCycle > 18;
+
+      for (let idx = 0; idx < flakes.length; idx++) {
+        const f = flakes[idx];
         f.phase += dt * 1.4;
         f.y += f.vy * dt;
         f.x += (f.vx + Math.sin(f.phase) * 9) * dt;
@@ -213,6 +224,8 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
         if (f.x < -14) f.x = width + 14;
         if (f.x > width + 14) f.x = -14;
 
+        if (inRest && idx % 3 !== 0) continue;
+
         // Do not draw flakes over 3D stage controls or text inputs
         let blocked = false;
         for (let i = 0; i < avoidRects.length; i++) {
@@ -224,7 +237,7 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
         }
         if (blocked) continue;
 
-        ctx.globalAlpha = f.alpha;
+        ctx.globalAlpha = inRest ? f.alpha * 0.45 : f.alpha;
         drawHandCutSnowflake(ctx, f.x, f.y, f.r, f.angle);
       }
       ctx.globalAlpha = 1;
@@ -266,7 +279,7 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
       clearCanvas();
       setWindowFlags(false);
     };
-  }, [shouldAnimate, resolvedTheme]);
+  }, [shouldAnimate, resolvedTheme, clampedIntensity]);
 
   if (!shouldAnimate) {
     return null;

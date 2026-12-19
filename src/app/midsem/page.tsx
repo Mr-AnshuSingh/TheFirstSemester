@@ -45,6 +45,7 @@ import {
 import { SYLLABUS_CHAPTER_MAPPINGS } from '@/components/midsem/midsemChapterMappings';
 import { MidsemStickyBar } from '@/components/midsem/MidsemStickyBar';
 import { ThemeSwitcher } from '@/components/theme/ThemeSwitcher';
+import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
 import { MidsemNotesView } from '@/components/midsem/MidsemNotesView';
 import {
   MidsemChaptersView,
@@ -394,8 +395,9 @@ export default function MidsemRevisionPage() {
               </div>
             </div>
 
-            {/* Theme Selector & Optional Resume Action Chip */}
+            {/* Theme Selector, Direct Winter Freeze & Optional Resume Action Chip */}
             <div className="flex flex-wrap items-center gap-2.5">
+              <WinterDirectButton compact />
               <ThemeSwitcher compact />
               {continueLabel && (
                 <button

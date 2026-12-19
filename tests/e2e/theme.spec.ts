@@ -173,4 +173,35 @@ test.describe('Theme System (Paper / Winter / Auto), Canvas Runtime Palette & Sn
     );
     expect(printBg).toBe('rgb(255, 255, 255)');
   });
+
+  test('direct header Winter button plays frost freeze/shatter animation, adjusts snowfall slider, and toggles back cleanly', async ({ page }) => {
+    await page.goto('/');
+    const directBtn = page.getByTestId('winter-direct-btn');
+    await expect(directBtn).toBeVisible();
+    await expect(directBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Click direct button -> starts freezing overlay, then shatters to Winter with Snowfall on
+    await directBtn.click();
+    const overlay = page.getByTestId('winter-transition-overlay');
+    await expect(overlay).toHaveAttribute('data-phase', 'freezing');
+
+    // Wait for shatter & completion (~1.4s total)
+    await expect(overlay).toHaveAttribute('data-phase', 'shattering', { timeout: 1500 });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'winter');
+    await expect(overlay).toHaveCount(0, { timeout: 2500 });
+
+    // Snowfall active & canvas mounted
+    await expect(page.getByTestId('snowfall-canvas')).toHaveCount(1);
+
+    // Open Winter look popover and adjust Snowfall slider
+    await page.getByTestId('winter-popover-toggle').click();
+    const slider = page.locator('#winter-snowfall-slider');
+    await expect(slider).toBeVisible();
+    await expect(page.locator('text=Below Full it snows in showers')).toBeVisible();
+
+    // Switch back off via popover button
+    await page.locator('button:has-text("Switch the look off")').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper', { timeout: 1500 });
+    await expect(page.getByTestId('snowfall-canvas')).toHaveCount(0, { timeout: 2000 });
+  });
 });

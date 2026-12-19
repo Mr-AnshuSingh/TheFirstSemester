@@ -68,6 +68,11 @@
   --canvas-paper: #f6f0e1;
   --canvas-dot: rgba(120, 100, 60, 0.16);
   --canvas-spec: rgba(255, 255, 255, 0.55);
+  --frost-veil: rgba(207, 226, 242, 0.88);
+  --frost-ice: #dcebf7;
+  --frost-crystal: #286390;
+  --frost-shard: #eaf2f9;
+  --snowcap-fill: #ffffff;
 
   --hand: var(--font-caveat), Caveat, "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
   --body: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -123,6 +128,11 @@
   --surface-note: #f5f9fc;
   --surface-card: #f8fbfd;
   --surface-callout: #e7eff6;
+  --frost-veil: rgba(215, 232, 245, 0.92);
+  --frost-ice: #cfe2f2;
+  --frost-crystal: #2f6f9f;
+  --frost-shard: #f4f9fc;
+  --snowcap-fill: #ffffff;
   --surface-warn: #f8e8ea;
   --surface-highlight: #e5eef5;
   --surface-diagram: #f6f9fc;
@@ -1708,6 +1718,76 @@ input[type="range"]:focus-visible {
 
 [data-theme="winter"] .text-accentGold {
   color: var(--gold-text);
+}
+
+/* Crisp flat snowcap top ornament on marked Winter controls (matches hand-drawn notebook lines) */
+[data-theme="winter"] .winter-snowcap {
+  position: relative;
+}
+[data-theme="winter"] .winter-snowcap::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  top: -5px;
+  height: 7px;
+  pointer-events: none;
+  background: var(--snowcap-fill);
+  border: 1.5px solid var(--ink);
+  border-bottom-width: 1px;
+  border-radius: 999px 999px 4px 4px;
+}
+
+/* Winter Freeze + Ice-Shard Shatter Animation (flat ink/frost vectors) */
+@keyframes winter-veil-in {
+  0% { opacity: 0; }
+  45% { opacity: 1; }
+  100% { opacity: 1; }
+}
+@keyframes winter-fern-grow {
+  0% { opacity: 0; transform: scale(0.75); }
+  55% { opacity: 1; transform: scale(1); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes winter-emblem-pop {
+  0% { opacity: 0; transform: scale(0.4) rotate(-25deg); }
+  65% { opacity: 1; transform: scale(1.06) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+@keyframes winter-shard-fly {
+  0% { opacity: 1; transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
+  100% { opacity: 0; transform: translate3d(var(--tx, 0px), var(--ty, -120px), 0) rotate(var(--rot, 24deg)) scale(0.86); }
+}
+@keyframes winter-icicle-drop {
+  0% { opacity: 0.96; transform: translateY(-20vh); }
+  35% { opacity: 0.96; transform: translateY(0vh); }
+  100% { opacity: 0; transform: translateY(110vh); }
+}
+
+.winter-anim-veil {
+  animation: winter-veil-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.winter-anim-fern {
+  animation: winter-fern-grow 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.winter-anim-emblem {
+  animation: winter-emblem-pop 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.winter-anim-shard {
+  animation: winter-shard-fly 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.winter-anim-icicle {
+  animation: winter-icicle-drop 0.76s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-anim-veil,
+  .winter-anim-fern,
+  .winter-anim-emblem,
+  .winter-anim-shard,
+  .winter-anim-icicle {
+    animation: none !important;
+  }
 }
 
 
