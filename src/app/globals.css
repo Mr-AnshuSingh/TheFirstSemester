@@ -72,6 +72,9 @@
   --frost-ice: #dcebf7;
   --frost-crystal: #286390;
   --frost-shard: #eaf2f9;
+  --thaw-pixel: #efe7d2;
+  --thaw-veil: rgba(246, 240, 225, 0.86);
+  --thaw-accent: #b8810b;
   --snowcap-fill: #ffffff;
 
   --hand: var(--font-caveat), Caveat, "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
@@ -132,6 +135,9 @@
   --frost-ice: #cfe2f2;
   --frost-crystal: #2f6f9f;
   --frost-shard: #f4f9fc;
+  --thaw-pixel: #f6f0e1;
+  --thaw-veil: rgba(246, 240, 225, 0.86);
+  --thaw-accent: #9e3512;
   --snowcap-fill: #ffffff;
   --surface-warn: #f8e8ea;
   --surface-highlight: #e5eef5;
@@ -1763,6 +1769,18 @@ input[type="range"]:focus-visible {
   35% { opacity: 0.96; transform: translateY(0vh); }
   100% { opacity: 0; transform: translateY(110vh); }
 }
+@keyframes winter-pixel-in {
+  0% { opacity: 0; transform: scale(0.35); }
+  100% { opacity: 0.92; transform: scale(1); }
+}
+@keyframes winter-pixel-out {
+  0% { opacity: 0.92; transform: scale(1) translateY(0); }
+  100% { opacity: 0; transform: scale(0.25) translateY(18px); }
+}
+@keyframes winter-thaw-lift {
+  0% { opacity: 0.95; transform: translateY(0vh); }
+  100% { opacity: 0; transform: translateY(-108vh); }
+}
 
 .winter-anim-veil {
   animation: winter-veil-in 0.48s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -1779,13 +1797,25 @@ input[type="range"]:focus-visible {
 .winter-anim-icicle {
   animation: winter-icicle-drop 0.76s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
+.winter-anim-pixel-in {
+  animation: winter-pixel-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.winter-anim-pixel-out {
+  animation: winter-pixel-out 0.42s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+.winter-anim-thaw-lift {
+  animation: winter-thaw-lift 0.7s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
 
 @media (prefers-reduced-motion: reduce) {
   .winter-anim-veil,
   .winter-anim-fern,
   .winter-anim-emblem,
   .winter-anim-shard,
-  .winter-anim-icicle {
+  .winter-anim-icicle,
+  .winter-anim-pixel-in,
+  .winter-anim-pixel-out,
+  .winter-anim-thaw-lift {
     animation: none !important;
   }
 }

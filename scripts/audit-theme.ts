@@ -18,8 +18,8 @@ const EXEMPTIONS: ExemptionRule[] = [
     reason: 'Static curriculum data files (untouched per invariant; themed externally via CSS/runtime palette)',
   },
   {
-    filePattern: /^src\/components\/theme\/(ThemeProvider|ThemeSwitcher)\.tsx$/,
-    reason: 'Theme registry definitions & static swatch previews',
+    filePattern: /^src\/components\/theme\/ThemeProvider\.tsx$/,
+    reason: 'Theme registry definitions & pre-hydration default palette values',
   },
   {
     filePattern: /^src\/components\/canvas\/Builder\.ts$/,

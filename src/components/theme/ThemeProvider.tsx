@@ -11,6 +11,7 @@ import React, {
 } from 'react';
 import { SnowfallCanvas } from './SnowfallCanvas';
 import { WinterTransitionOverlay } from './WinterTransitionOverlay';
+import { ClickSparkBurst, SparkOrigin } from './ClickSparkBurst';
 
 export type ThemePreference = 'paper' | 'winter' | 'system-season';
 export type ResolvedTheme = 'paper' | 'winter';
@@ -29,25 +30,16 @@ export function isValidThemePreference(v: unknown): v is ThemePreference {
   return v === 'paper' || v === 'winter' || v === 'system-season';
 }
 
-/**
- * Resolves 'system-season' strictly by calendar season:
- * Winter from Dec 1 through Feb 28/29; Paper otherwise.
- * Does not consult prefers-color-scheme.
- */
 export function resolveThemePreference(
   pref: ThemePreference,
   date: Date = new Date()
 ): ResolvedTheme {
   if (pref === 'winter') return 'winter';
   if (pref === 'paper') return 'paper';
-  const month = date.getMonth(); // 0=Jan, 1=Feb, 11=Dec
+  const month = date.getMonth();
   return month === 11 || month === 0 || month === 1 ? 'winter' : 'paper';
 }
 
-/**
- * Tiny pre-hydration script string for layout.tsx <head> so data-theme and
- * <meta name="theme-color"> match saved preference before first paint.
- */
 export const THEME_INIT_SCRIPT = `(function(){try{var k='${THEME_STORAGE_KEY}';var raw=localStorage.getItem(k);var p=(raw==='paper'||raw==='winter'||raw==='system-season')?raw:'paper';var m=new Date().getMonth();var r=p==='winter'?'winter':p==='paper'?'paper':(m===11||m===0||m===1?'winter':'paper');document.documentElement.setAttribute('data-theme',r);var meta=document.querySelector('meta[name="theme-color"]');if(meta){meta.setAttribute('content',r==='winter'?'#eef3f7':'#f6f0e1');}}catch(e){document.documentElement.setAttribute('data-theme','paper');}})();`;
 
 interface ThemeContextValue {
@@ -61,7 +53,11 @@ interface ThemeContextValue {
   prefersReducedMotion: boolean;
   transitionPhase: TransitionPhase;
   transitionTarget: ResolvedTheme | null;
-  triggerWinterTransition: (targetMode?: 'winter' | 'paper' | 'toggle', toggleSnow?: boolean) => void;
+  triggerWinterTransition: (
+    targetMode?: 'winter' | 'paper' | 'toggle',
+    toggleSnow?: boolean,
+    sparkCoords?: { x: number; y: number }
+  ) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -83,7 +79,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [hydrated, setHydrated] = useState<boolean>(false);
   const [transitionPhase, setTransitionPhase] = useState<TransitionPhase>('idle');
   const [transitionTarget, setTransitionTarget] = useState<ResolvedTheme | null>(null);
+  const [spark, setSpark] = useState<SparkOrigin | null>(null);
   const timersRef = useRef<number[]>([]);
+  const sparkIdRef = useRef<number>(1);
 
   const clearTransitionTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -96,7 +94,6 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => clearTransitionTimers();
   }, [clearTransitionTimers]);
 
-  // Hydrate validated localStorage state and reduced-motion preference
   useEffect(() => {
     let initialPref: ThemePreference = 'paper';
     let initialSnow = false;
@@ -115,7 +112,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         initialIntensity = Math.round(rawInt);
       }
     } catch {
-      // Ignore storage errors in restricted contexts
+      // Ignore storage errors
     }
 
     const mq =
@@ -149,13 +146,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [themePref]
   );
 
-  // Keep DOM synchronized whenever resolvedTheme changes after hydration
   useEffect(() => {
     if (!hydrated) return;
     applyDomTheme(resolvedTheme);
   }, [resolvedTheme, hydrated]);
 
-  // Keep snowfall window test hooks initialized even when SnowfallCanvas returns null
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const w = window as unknown as { __snowLoopRunning?: boolean; __snowFrameCount?: number };
@@ -206,7 +201,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, []);
 
   const triggerWinterTransition = useCallback(
-    (targetMode: 'winter' | 'paper' | 'toggle' = 'toggle', toggleSnow: boolean = true) => {
+    (
+      targetMode: 'winter' | 'paper' | 'toggle' = 'toggle',
+      toggleSnow: boolean = true,
+      sparkCoords?: { x: number; y: number }
+    ) => {
       const nextTheme: ResolvedTheme =
         targetMode === 'toggle'
           ? resolvedTheme === 'winter'
@@ -233,6 +232,15 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         return;
       }
 
+      if (sparkCoords && (sparkCoords.x > 0 || sparkCoords.y > 0)) {
+        setSpark({
+          id: sparkIdRef.current++,
+          x: sparkCoords.x,
+          y: sparkCoords.y,
+          tone: nextTheme,
+        });
+      }
+
       clearTransitionTimers();
       setTransitionTarget(nextTheme);
       setTransitionPhase('freezing');
@@ -251,6 +259,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     },
     [resolvedTheme, prefersReducedMotion, clearTransitionTimers, setThemePref, setSnowEnabled]
   );
+
+  const handleSparkComplete = useCallback(() => {
+    setSpark(null);
+  }, []);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
@@ -285,6 +297,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <ThemeContext.Provider value={value}>
       {children}
       <WinterTransitionOverlay phase={transitionPhase} targetTheme={transitionTarget} />
+      <ClickSparkBurst
+        spark={spark}
+        prefersReducedMotion={prefersReducedMotion}
+        onComplete={handleSparkComplete}
+      />
       <SnowfallCanvas
         enabled={snowEnabled && !prefersReducedMotion}
         intensity={snowIntensity}

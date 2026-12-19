@@ -2,23 +2,15 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronDown, Snowflake } from 'lucide-react';
-import { ThemePreference, useTheme } from './ThemeProvider';
+import { useTheme } from './ThemeProvider';
 
 export interface WinterDirectButtonProps {
   compact?: boolean;
 }
 
-const QUICK_THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'paper', label: 'Paper' },
-  { value: 'winter', label: 'Winter' },
-  { value: 'system-season', label: 'Auto' },
-];
-
 export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact = false }) => {
   const {
-    themePref,
     resolvedTheme,
-    setThemePref,
     snowEnabled,
     snowIntensity,
     setSnowIntensity,
@@ -49,9 +41,9 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
     };
   }, [open]);
 
-  const handleDirectFreezeClick = () => {
+  const handleDirectFreezeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     setOpen(false);
-    triggerWinterTransition('toggle', true);
+    triggerWinterTransition('toggle', true, { x: e.clientX, y: e.clientY });
   };
 
   return (
@@ -63,7 +55,7 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
             : 'bg-paper text-ink hover:bg-paper2'
         }`}
       >
-        {/* 1-Click Direct Frost / Winter Toggle Button */}
+        {/* 1-Click Direct Winter Apply / Remove Toggle Button */}
         <button
           type="button"
           data-testid="winter-direct-btn"
@@ -71,8 +63,8 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
           onClick={handleDirectFreezeClick}
           title={
             isWinter
-              ? 'Switch back to Paper look with frost shatter'
-              : 'Freeze the page and let it snow (Winter look)'
+              ? 'Remove Winter look and return to Paper'
+              : 'Apply Winter look and let it snow'
           }
           className={`inline-flex items-center gap-1.5 font-semibold text-xs md:text-sm rounded-l-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accentRed ${
             compact ? 'px-2.5 py-1.5 min-h-[38px]' : 'px-2.5 py-1'
@@ -87,7 +79,7 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
           <span className="hidden sm:inline">{isWinter ? 'Winter On' : 'Winter'}</span>
         </button>
 
-        {/* Attached Popover Caret for Snowfall Intensity Slider & Look Menu */}
+        {/* Attached Popover Caret for Snowfall Slider & Apply/Remove Action */}
         <button
           type="button"
           data-testid="winter-popover-toggle"
@@ -109,7 +101,7 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
         </button>
       </div>
 
-      {/* Photo 2 & 3 Inspired Compact Popover */}
+      {/* Clean Winter Look & Snowfall Popover (No Mode Strip) */}
       {open && (
         <div
           role="region"
@@ -122,7 +114,7 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
               <span className="font-hand text-xl font-bold leading-none">Winter look</span>
             </div>
             <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-paper2 border border-ink/25 text-ink">
-              {isWinter ? 'Active' : 'Paper'}
+              {isWinter ? 'On' : 'Off'}
             </span>
           </div>
 
@@ -160,40 +152,17 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
             </p>
           </div>
 
-          {/* Primary Freeze / Switch Off Button (Photo 2 & 3 style) */}
+          {/* Single Apply / Remove Action Button */}
           <button
             type="button"
-            onClick={() => {
+            onClick={(e) => {
               setOpen(false);
-              triggerWinterTransition('toggle', true);
+              triggerWinterTransition('toggle', true, { x: e.clientX, y: e.clientY });
             }}
             className="winter-snowcap w-full py-2 px-3 rounded-lg border-2 border-ink bg-ink text-paper font-bold text-xs sm:text-sm hover:opacity-95 transition-opacity"
           >
-            {isWinter ? 'Switch the look off' : 'Freeze page & switch look on'}
+            {isWinter ? 'Switch the look off' : 'Switch the look on'}
           </button>
-
-          {/* Quick Theme Mode Strip */}
-          <div className="flex items-center justify-between gap-1 pt-1 border-t border-dashed border-ink/20">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-dim font-bold">
-              Mode
-            </span>
-            <div className="inline-flex items-center gap-1 rounded-md border border-ink/25 bg-paper2 p-0.5">
-              {QUICK_THEME_OPTIONS.map((opt) => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setThemePref(opt.value)}
-                  className={`px-2 py-0.5 rounded text-[11px] font-bold transition-colors ${
-                    themePref === opt.value
-                      ? 'bg-ink text-paper'
-                      : 'text-dim hover:text-ink hover:bg-paper3'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       )}
     </div>

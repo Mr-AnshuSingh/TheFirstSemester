@@ -27,7 +27,6 @@ import {
 import { Subject } from '@/types/syllabus';
 import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
 import { User as SupabaseUser } from '@supabase/supabase-js';
-import { ThemeSwitcher } from '@/components/theme/ThemeSwitcher';
 import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
 
 interface HeaderProps {
@@ -635,10 +634,6 @@ export const Header: React.FC<HeaderProps> = ({
                     </div>
                   </button>
                 )}
-
-                <div className="px-2 pb-1">
-                  <ThemeSwitcher />
-                </div>
               </div>
             )}
           </div>
