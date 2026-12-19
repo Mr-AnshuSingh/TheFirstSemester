@@ -125,6 +125,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     applyDomTheme(resolvedTheme);
   }, [resolvedTheme, hydrated]);
 
+  // Keep snowfall window test hooks initialized even when SnowfallCanvas returns null
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const w = window as unknown as { __snowLoopRunning?: boolean; __snowFrameCount?: number };
+    if (!snowEnabled || prefersReducedMotion) {
+      w.__snowLoopRunning = false;
+      if (typeof w.__snowFrameCount !== 'number') {
+        w.__snowFrameCount = 0;
+      }
+    }
+  }, [snowEnabled, prefersReducedMotion]);
+
   const setThemePref = useCallback((next: ThemePreference) => {
     const safeNext: ThemePreference = isValidThemePreference(next) ? next : 'paper';
     setThemePrefState(safeNext);

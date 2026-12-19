@@ -521,7 +521,7 @@ export const Header: React.FC<HeaderProps> = ({
             {toolsOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-1.5 w-60 bg-paper border-2 border-ink rounded-lg shadow-sketchy p-1.5 z-50 flex flex-col gap-1 font-sans text-xs text-ink animate-fadeIn"
+                className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] bg-paper border-2 border-ink rounded-lg shadow-sketchy p-1.5 z-50 flex flex-col gap-1 font-sans text-xs text-ink animate-fadeIn"
               >
                 <Link
                   href="/midsem"

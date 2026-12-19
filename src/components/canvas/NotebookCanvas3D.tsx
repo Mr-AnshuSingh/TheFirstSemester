@@ -789,6 +789,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     };
 
     rebuildPaperBackground();
+    drawFrame();
     startLoop();
 
     // Touch event variables for multi-touch pinch zoom & 1-finger rotate

@@ -126,10 +126,12 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
 
     // Read flat snowflake colour from CSS variable once per theme mount
     const readFlakeColor = (): string => {
-      const val = getComputedStyle(document.documentElement)
-        .getPropertyValue('--snow-flake')
-        .trim();
-      return val || (resolvedTheme === 'winter' ? '#2f6f9f' : '#555046');
+      const cs = getComputedStyle(document.documentElement);
+      return (
+        cs.getPropertyValue('--snow-flake').trim() ||
+        cs.getPropertyValue('--dim').trim() ||
+        cs.getPropertyValue('--ink').trim()
+      );
     };
     let flakeColor = readFlakeColor();
 
@@ -266,12 +268,16 @@ export const SnowfallCanvas: React.FC<SnowfallCanvasProps> = ({
     };
   }, [shouldAnimate, resolvedTheme]);
 
+  if (!shouldAnimate) {
+    return null;
+  }
+
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
       data-testid="snowfall-canvas"
-      data-snow-active={shouldAnimate ? 'true' : 'false'}
+      data-snow-active="true"
       className="fixed inset-0 w-full h-full pointer-events-none z-[15] print:hidden"
     />
   );
