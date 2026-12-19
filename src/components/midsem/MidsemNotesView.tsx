@@ -398,7 +398,7 @@ export const MidsemNotesView: React.FC<MidsemNotesViewProps> = ({
       {/* ===================================================================== */}
       {cheatSheetOpen && (
         <div
-          className="fixed inset-0 z-50 bg-ink/80 flex items-center justify-center p-3 sm:p-6 print:static print:bg-white print:p-0"
+          className="fixed inset-0 z-50 bg-ink/80 flex items-center justify-center p-3 sm:p-6 print:static print:bg-paper print:p-0"
           role="dialog"
           aria-modal="true"
           aria-label={`${shortName} Formula Cheat Sheet`}

@@ -178,7 +178,7 @@ export const MidsemDiagramsView: React.FC<{
                   >
                     <div
                       dangerouslySetInnerHTML={{ __html: d.svg }}
-                      className="w-full [&_svg]:w-full [&_svg]:h-auto flex items-center justify-center select-none"
+                      className="midsem-diagram-svg w-full [&_svg]:w-full [&_svg]:h-auto flex items-center justify-center select-none"
                     />
                     {isLabelHidden && (
                       <div className="midsem-badge absolute top-3 right-3 font-mono font-bold bg-accentRed text-paper px-2.5 py-0.5 rounded shadow">
@@ -262,7 +262,7 @@ export const MidsemDiagramsView: React.FC<{
               </button>
             </div>
             <div className="border-2 border-ink rounded-xl bg-paper2 p-3 sm:p-5 flex items-center justify-center overflow-x-auto">
-              <div dangerouslySetInnerHTML={{ __html: modalDiagram.svg }} className="w-full [&_svg]:w-full [&_svg]:h-auto select-none" />
+              <div dangerouslySetInnerHTML={{ __html: modalDiagram.svg }} className="midsem-diagram-svg w-full [&_svg]:w-full [&_svg]:h-auto select-none" />
             </div>
             <div className="p-4 rounded-xl border-2 border-ink bg-paper3 midsem-body space-y-2">
               <p><strong>Technical Analysis: </strong>{modalDiagram.caption}</p>

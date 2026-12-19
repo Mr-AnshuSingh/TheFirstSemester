@@ -1,7 +1,17 @@
 'use client';
 
 import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
-import { Builder, COL, PrimitiveItem, DynamicCallback, cos, sin, PI } from './Builder';
+import {
+  Builder,
+  CanvasPalette,
+  DEFAULT_CANVAS_PALETTE,
+  PrimitiveItem,
+  DynamicCallback,
+  resolveCanvasColor,
+  cos,
+  sin,
+  PI,
+} from './Builder';
 import { SceneDefinition, SvgDiagram, Vec3 } from '@/types/syllabus';
 import { SvgDiagramViewer, UnitDiagramItem } from '@/components/study/SvgDiagramViewer';
 import { StageErrorBoundary } from './StageErrorBoundary';
@@ -282,12 +292,47 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
   const isOffscreenRef = useRef<boolean>(false);
   const lastFrameTimeRef = useRef<number>(0);
   const drawErrorCountRef = useRef<number>(0);
+  const paletteCacheRef = useRef<{ theme: string; palette: CanvasPalette }>({
+    theme: '',
+    palette: DEFAULT_CANVAS_PALETTE,
+  });
+
+  // Track mount count once per component lifecycle (must stay 1 across theme switches)
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      (window as any).__3dCanvasMountCount = ((window as any).__3dCanvasMountCount || 0) + 1;
+    }
+  }, []);
 
   useEffect(() => {
     const cv = canvasRef.current;
     if (!cv) return;
     const ctx = cv.getContext('2d');
     if (!ctx) return;
+
+    const getPalette = (): CanvasPalette => {
+      const theme = document.documentElement.getAttribute('data-theme') || 'paper';
+      if (paletteCacheRef.current.theme === theme) {
+        return paletteCacheRef.current.palette;
+      }
+      const styles = getComputedStyle(document.documentElement);
+      const read = (v: string, fb: string) => styles.getPropertyValue(v).trim() || fb;
+      const palette: CanvasPalette = {
+        ink: read('--canvas-ink', DEFAULT_CANVAS_PALETTE.ink),
+        red: read('--canvas-red', DEFAULT_CANVAS_PALETTE.red),
+        teal: read('--canvas-teal', DEFAULT_CANVAS_PALETTE.teal),
+        gold: read('--canvas-gold', DEFAULT_CANVAS_PALETTE.gold),
+        blue: read('--canvas-blue', DEFAULT_CANVAS_PALETTE.blue),
+        green: read('--canvas-green', DEFAULT_CANVAS_PALETTE.green),
+        gray: read('--canvas-gray', DEFAULT_CANVAS_PALETTE.gray),
+        pink: read('--canvas-pink', DEFAULT_CANVAS_PALETTE.pink),
+        paper: read('--canvas-paper', DEFAULT_CANVAS_PALETTE.paper),
+        dotGrid: read('--canvas-dot', DEFAULT_CANVAS_PALETTE.dotGrid),
+        spec: read('--canvas-spec', DEFAULT_CANVAS_PALETTE.spec),
+      };
+      paletteCacheRef.current = { theme, palette };
+      return palette;
+    };
 
     // Non-compounding backing-store measurement
     const rebuildPaperBackground = () => {
@@ -306,15 +351,16 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       // Non-compounding backing-store transformation
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+      const pal = getPalette();
       const b = document.createElement('canvas');
       b.width = cv.width;
       b.height = cv.height;
       const c = b.getContext('2d');
       if (c) {
         c.scale(dpr, dpr);
-        c.fillStyle = COL.paper;
+        c.fillStyle = pal.paper;
         c.fillRect(0, 0, eng.W, eng.H);
-        c.fillStyle = 'rgba(120,100,60,.16)';
+        c.fillStyle = pal.dotGrid;
         for (let x = 18; x < eng.W; x += 26) {
           for (let y = 18; y < eng.H; y += 26) {
             c.fillRect(x, y, 1.6, 1.6);
@@ -417,12 +463,12 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       ctx.setLineDash([]);
     };
 
-    const drawItem = (e: ProjectedEntity, lite: boolean) => {
+    const drawItem = (e: ProjectedEntity, lite: boolean, pal: CanvasPalette) => {
       const eng = engineRef.current;
       const it = e.it;
       const o = it.o;
       const pp = e.pp;
-      const col = o.c || COL.ink;
+      const col = resolveCanvasColor(o.c, pal, 'ink');
       const zs = Math.max(0.75, Math.min(1.4, Math.sqrt(eng.zoom)));
 
       if (it.k === 'L') {
@@ -451,7 +497,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
         if (o.f) {
           const alpha = typeof o.a === 'number' ? o.a : 0.2;
           ctx.globalAlpha *= alpha;
-          ctx.fillStyle = o.f;
+          ctx.fillStyle = resolveCanvasColor(o.f, pal, 'ink');
           ctx.beginPath();
           sp.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
           ctx.closePath();
@@ -459,12 +505,12 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
           ctx.globalAlpha /= alpha;
         }
         if (!o.nostroke) {
-          stroke(pp.concat([pp[0]]), it, (o.w || 1.5) * zs, o.c || COL.ink, true, true);
+          stroke(pp.concat([pp[0]]), it, (o.w || 1.5) * zs, col, true, true);
         }
       } else if (it.k === 'D') {
         const sc = pp[0][3];
         const r = Math.max(3, (it.r || 3) * sc * eng.unit);
-        const f = o.f || COL.ink;
+        const f = resolveCanvasColor(o.f, pal, 'ink');
         ctx.fillStyle = f;
         ctx.globalAlpha *= 0.88;
         ctx.beginPath();
@@ -476,8 +522,8 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
           const a = (i / 12) * 2 * PI;
           ring.push([pp[0][0] + cos(a) * r, pp[0][1] + sin(a) * r, 0]);
         }
-        stroke(ring, it, 1.4, COL.ink, true, true);
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        stroke(ring, it, 1.4, pal.ink, true, true);
+        ctx.fillStyle = pal.spec;
         ctx.beginPath();
         ctx.arc(pp[0][0] - r * 0.3, pp[0][1] - r * 0.3, r * 0.22, 0, 2 * PI);
         ctx.fill();
@@ -486,6 +532,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
 
     const drawFrame = () => {
       try {
+        const pal = getPalette();
         const eng = engineRef.current;
         eng.unit = Math.min(eng.W / 14.5, eng.H / 9.2) * eng.zoom;
 
@@ -557,7 +604,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
         for (const e of list) {
           const a = e.it.step === cur && cur > 0 ? fade : 1;
           ctx.globalAlpha = a;
-          drawItem(e, lite);
+          drawItem(e, lite, pal);
         }
         ctx.globalAlpha = 1;
 
@@ -664,12 +711,12 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
 
           // 5px halo outline in paper color for crisp legibility
           ctx.lineWidth = 5;
-          ctx.strokeStyle = COL.paper;
+          ctx.strokeStyle = pal.paper;
           ctx.lineJoin = 'round';
           ctx.strokeText(it.str || '', tx, ty);
 
           // Authentic handwritten ink fill
-          ctx.fillStyle = o.c || COL.ink;
+          ctx.fillStyle = resolveCanvasColor(o.c, pal, 'ink');
           ctx.fillText(it.str || '', tx, ty);
         }
         ctx.globalAlpha = 1;
@@ -879,8 +926,23 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     });
     intersectionObserver.observe(cv);
 
+    // Theme attribute observer: updates cached palette & redraws within 1 frame without remounting
+    const themeObserver = new MutationObserver(() => {
+      paletteCacheRef.current.theme = '';
+      rebuildPaperBackground();
+      drawFrame();
+      if (typeof window !== 'undefined') {
+        (window as any).__3dCanvasLastTheme = document.documentElement.getAttribute('data-theme') || 'paper';
+      }
+    });
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+
     return () => {
       stopLoop();
+      themeObserver.disconnect();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -924,7 +986,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       <section id="stage" ref={containerRef} className="h-full">
         {/* Error Notice if Repeated Canvas Errors occur */}
         {canvasError && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 bg-amber-100 border border-amber-400 text-amber-900 text-xs px-3 py-1 rounded shadow flex items-center gap-2">
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-30 bg-[var(--surface-highlight)] border border-accentGold text-ink text-xs px-3 py-1 rounded shadow flex items-center gap-2">
             <span>{canvasError}</span>
             <button
               type="button"

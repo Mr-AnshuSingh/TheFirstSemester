@@ -9,16 +9,17 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        paper: '#f6f0e1',
-        paper2: '#efe7d2',
-        paper3: '#e6dcc3',
-        ink: '#2b2a28',
-        dim: '#555046', // WCAG AA contrast >= 5.5:1 against paper
-        accentRed: '#9e3512', // WCAG AA contrast >= 5.2:1 against paper
-        accentTeal: '#1e6e67',
-        accentGold: '#b8810b',
-        accentBlue: '#2c5890',
-        accentGreen: '#4e7a2e',
+        paper: 'rgb(var(--paper-rgb) / <alpha-value>)',
+        paper2: 'rgb(var(--paper2-rgb) / <alpha-value>)',
+        paper3: 'rgb(var(--paper3-rgb) / <alpha-value>)',
+        ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
+        dim: 'rgb(var(--tw-dim-rgb) / <alpha-value>)',
+        hair: 'rgb(var(--ink-rgb) / var(--hair-alpha))',
+        accentRed: 'rgb(var(--red-rgb) / <alpha-value>)',
+        accentTeal: 'rgb(var(--teal-rgb) / <alpha-value>)',
+        accentGold: 'rgb(var(--gold-rgb) / <alpha-value>)',
+        accentBlue: 'rgb(var(--blue-rgb) / <alpha-value>)',
+        accentGreen: 'rgb(var(--green-rgb) / <alpha-value>)',
       },
       fontFamily: {
         sans: ['var(--font-inter)', 'Inter', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'],
@@ -36,9 +37,9 @@ const config: Config = {
         'hand-xl': ['48px', { lineHeight: '0.95' }],
       },
       boxShadow: {
-        sketch: '3px 3px 0 #2b2a28',
-        sketchy: '2px 2px 0 rgba(43, 42, 40, 0.9)',
-        sketchLg: '4px 4px 0 #2b2a28',
+        sketch: '3px 3px 0 rgb(var(--ink-rgb))',
+        sketchy: '2px 2px 0 rgb(var(--ink-rgb) / 0.9)',
+        sketchLg: '4px 4px 0 rgb(var(--ink-rgb))',
       },
     },
   },

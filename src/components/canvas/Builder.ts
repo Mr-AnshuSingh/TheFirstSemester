@@ -22,6 +22,59 @@ export const COL = {
   bg: '#f6f0e1',
 } as const;
 
+export interface CanvasPalette {
+  ink: string;
+  red: string;
+  teal: string;
+  gold: string;
+  blue: string;
+  green: string;
+  gray: string;
+  pink: string;
+  paper: string;
+  dotGrid: string;
+  spec: string;
+}
+
+export const DEFAULT_CANVAS_PALETTE: CanvasPalette = {
+  ink: COL.ink,
+  red: COL.red,
+  teal: COL.teal,
+  gold: COL.gold,
+  blue: COL.blue,
+  green: COL.green,
+  gray: COL.gray,
+  pink: COL.pink,
+  paper: COL.paper,
+  dotGrid: 'rgba(120, 100, 60, 0.16)',
+  spec: 'rgba(255, 255, 255, 0.55)',
+};
+
+const HEX_TO_PALETTE_KEY: Record<string, keyof CanvasPalette> = {
+  '#2b2a28': 'ink',
+  '#c85025': 'red',
+  '#1e6e67': 'teal',
+  '#b8810b': 'gold',
+  '#2c5890': 'blue',
+  '#4e7a2e': 'green',
+  '#6b665b': 'gray',
+  '#b84d6e': 'pink',
+  '#f6f0e1': 'paper',
+};
+
+export function resolveCanvasColor(
+  raw: string | null | undefined,
+  palette: CanvasPalette,
+  fallbackKey: keyof CanvasPalette = 'ink'
+): string {
+  if (!raw) return palette[fallbackKey];
+  const lower = raw.toLowerCase();
+  const key = HEX_TO_PALETTE_KEY[lower];
+  if (key) return palette[key];
+  if (lower in palette) return palette[lower as keyof CanvasPalette];
+  return raw;
+}
+
 export const TEXT_SIZE = {
   title: 26,
   label: 20,

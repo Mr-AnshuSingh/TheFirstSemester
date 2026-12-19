@@ -44,9 +44,9 @@ export const PpsCodeRunner: React.FC<PpsCodeRunnerProps> = ({ unitIndex }) => {
               }}
               className={`px-2 py-1 text-xs font-bold border rounded transition ${
                 item.id === exp.id
-                  ? 'bg-accentRed text-white border-accentRed'
+                  ? 'bg-accentRed text-[var(--btn-red-ink)] border-accentRed'
                   : isCurrentUnit
-                  ? 'bg-[#fff9e8] border-ink text-ink'
+                  ? 'bg-[var(--surface-note)] border-ink text-ink'
                   : 'bg-paper2 border-dim/40 text-dim'
               }`}
             >
@@ -61,7 +61,7 @@ export const PpsCodeRunner: React.FC<PpsCodeRunnerProps> = ({ unitIndex }) => {
         <div className="text-sm text-dim leading-relaxed">{exp.problem}</div>
       </div>
 
-      <div className="bg-[#1e1e1c] text-[#f6f0e1] rounded-lg p-3 font-mono text-xs overflow-x-auto leading-relaxed mb-3 border border-ink">
+      <div className="bg-[var(--code-bg)] text-[var(--code-fg)] rounded-lg p-3 font-mono text-xs overflow-x-auto leading-relaxed mb-3 border border-ink">
         {codeLines.map((line, idx) => {
           const lineNo = idx + 1;
           const active = hasRun && currentFrame?.line === lineNo;
@@ -69,10 +69,10 @@ export const PpsCodeRunner: React.FC<PpsCodeRunnerProps> = ({ unitIndex }) => {
             <div
               key={lineNo}
               className={`flex gap-3 px-1.5 py-0.5 rounded ${
-                active ? 'bg-[#d4572b]/35 border-l-2 border-[#d49a14]' : ''
+                active ? 'bg-[var(--code-line-active)] border-l-2 border-[var(--code-line-border)]' : ''
               }`}
             >
-              <span className="text-gray-500 select-none w-5 text-right">{lineNo}</span>
+              <span className="opacity-55 select-none w-5 text-right">{lineNo}</span>
               <pre className="whitespace-pre m-0">{line}</pre>
             </div>
           );
@@ -118,7 +118,7 @@ export const PpsCodeRunner: React.FC<PpsCodeRunnerProps> = ({ unitIndex }) => {
 
       {currentFrame && (
         <div className="grid grid-cols-1 gap-2 mt-2">
-          <div className="p-2.5 rounded bg-[#fff9e8] border border-ink text-sm">
+          <div className="p-2.5 rounded bg-[var(--surface-note)] border border-ink text-sm">
             <strong className="text-accentTeal block mb-1">Stack / Memory Trace:</strong>
             <p className="text-ink mb-2 leading-relaxed">{currentFrame.explanation}</p>
             <div className="flex flex-wrap gap-2">
@@ -134,11 +134,11 @@ export const PpsCodeRunner: React.FC<PpsCodeRunnerProps> = ({ unitIndex }) => {
             </div>
           </div>
 
-          <div className="p-2.5 rounded bg-[#1b1a17] text-[#e8e2d2] font-mono text-xs border border-ink">
+          <div className="p-2.5 rounded bg-[var(--code-out-bg)] text-[var(--code-out-fg)] font-mono text-xs border border-ink">
             <div className="text-xs uppercase tracking-wider text-accentGold mb-1 font-semibold">
               Terminal Output (stdout) · Input: {exp.sampleInput}
             </div>
-            <pre className="whitespace-pre-wrap m-0 text-emerald-300">
+            <pre className="whitespace-pre-wrap m-0 text-[var(--chip-active-num)]">
               {(currentFrame.stdout || exp.expectedOutput).replace(/\\n/g, '\n')}
             </pre>
           </div>

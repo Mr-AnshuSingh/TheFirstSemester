@@ -2,16 +2,72 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+[data-theme="paper"] {
+  --paper-rgb: 246 240 225;
+  --paper2-rgb: 239 231 210;
+  --paper3-rgb: 230 220 195;
+  --ink-rgb: 43 42 40;
+  --dim-rgb: 56 53 46; /* WCAG AAA contrast >= 7.5:1 against paper */
+  --tw-dim-rgb: 85 80 70;
+  --hair-alpha: 0.22;
+  --red-rgb: 158 53 18;
+  --teal-rgb: 30 110 103;
+  --gold-rgb: 184 129 11;
+  --blue-rgb: 44 88 144;
+  --green-rgb: 78 122 46;
+
   --paper: #f6f0e1;
   --paper2: #efe7d2;
   --paper3: #e6dcc3;
   --ink: #2b2a28;
-  --dim: #38352e; /* WCAG AAA contrast >= 7.5:1 against paper */
+  --dim: #38352e;
   --hair: rgba(43, 42, 40, 0.22);
   --red: #9e3512;
   --teal: #1e6e67;
   --gold: #b8810b;
+  --blue: #2c5890;
+  --green: #4e7a2e;
+  --midsem-teal: #13534d;
+  --chip-active-num: #fbbf24;
+  --btn-red-ink: #ffffff;
+  --check-ink: #ffffff;
+  --trap-red: #b0302a;
+  --step-sub-ink: #3a3833;
+  --selection-bg: rgba(184, 129, 11, 0.22);
+
+  /* Theme-aware surfaces & diagram tokens */
+  --surface-note: #fff9e8;
+  --surface-card: #fffdf7;
+  --surface-callout: #fffaf0;
+  --surface-warn: #fff1e8;
+  --surface-highlight: #fff1d0;
+  --surface-diagram: #fcfaf3;
+  --surface-success: #145a1e;
+  --fa-fill: #f6e3b4;
+  --snow-flake: #6b665b;
+
+  /* Dark code block tokens */
+  --code-bg: #1e1e1c;
+  --code-fg: #f6f0e1;
+  --code-line-active: rgba(212, 87, 43, 0.35);
+  --code-line-border: #d49a14;
+  --code-out-bg: #1b1a17;
+  --code-out-fg: #e8e2d2;
+
+  /* 3D Canvas runtime palette */
+  --canvas-ink: #2b2a28;
+  --canvas-red: #c85025;
+  --canvas-teal: #1e6e67;
+  --canvas-gold: #b8810b;
+  --canvas-blue: #2c5890;
+  --canvas-green: #4e7a2e;
+  --canvas-gray: #6b665b;
+  --canvas-pink: #b84d6e;
+  --canvas-paper: #f6f0e1;
+  --canvas-dot: rgba(120, 100, 60, 0.16);
+  --canvas-spec: rgba(255, 255, 255, 0.55);
+
   --hand: var(--font-caveat), Caveat, "Segoe Print", "Bradley Hand", "Comic Sans MS", cursive;
   --body: var(--font-inter), Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --math-font: var(--font-inter), "KaTeX_Math", "Noto Sans Math", "Cambria Math", "Segoe UI Symbol", serif;
@@ -28,6 +84,70 @@
   --font-size-code: 14px;
 }
 
+/* Additional themes override only the palette block below (e.g. [data-theme="night"] later) */
+[data-theme="winter"] {
+  --paper-rgb: 238 243 247;
+  --paper2-rgb: 223 232 239;
+  --paper3-rgb: 207 219 229;
+  --ink-rgb: 29 43 58;
+  --dim-rgb: 74 91 109;
+  --tw-dim-rgb: 74 91 109;
+  --hair-alpha: 0.2;
+  --red-rgb: 166 47 62;
+  --teal-rgb: 37 95 79;
+  --gold-rgb: 138 98 12;
+  --blue-rgb: 40 99 144;
+  --green-rgb: 63 105 52;
+
+  --paper: #eef3f7;
+  --paper2: #dfe8ef;
+  --paper3: #cfdbe5;
+  --ink: #1d2b3a;
+  --dim: #4a5b6d;
+  --hair: rgba(29, 43, 58, 0.2);
+  --red: #a62f3e;
+  --teal: #255f4f;
+  --gold: #8a620c;
+  --blue: #286390;
+  --green: #3f6934;
+  --midsem-teal: #215748;
+  --chip-active-num: #e5b84b;
+  --btn-red-ink: #eef3f7;
+  --check-ink: #eef3f7;
+  --trap-red: #9f2d3c;
+  --step-sub-ink: #2c3d4f;
+  --selection-bg: rgba(47, 111, 159, 0.22);
+
+  --surface-note: #f5f9fc;
+  --surface-card: #f8fbfd;
+  --surface-callout: #e7eff6;
+  --surface-warn: #f8e8ea;
+  --surface-highlight: #e5eef5;
+  --surface-diagram: #f6f9fc;
+  --surface-success: #255f4f;
+  --fa-fill: #d7e5f0;
+  --snow-flake: #2f6f9f;
+
+  --code-bg: #16222e;
+  --code-fg: #eef3f7;
+  --code-line-active: rgba(178, 58, 72, 0.35);
+  --code-line-border: #b98a1f;
+  --code-out-bg: #111b24;
+  --code-out-fg: #dfe8ef;
+
+  --canvas-ink: #1d2b3a;
+  --canvas-red: #b23a48;
+  --canvas-teal: #2f6b5a;
+  --canvas-gold: #9c7212;
+  --canvas-blue: #2f6f9f;
+  --canvas-green: #4f7a43;
+  --canvas-gray: #53667a;
+  --canvas-pink: #9e476a;
+  --canvas-paper: #eef3f7;
+  --canvas-dot: rgba(47, 111, 159, 0.18);
+  --canvas-spec: rgba(238, 243, 247, 0.65);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
@@ -35,7 +155,7 @@
 }
 
 ::selection {
-  background: rgba(184, 129, 11, 0.22);
+  background: var(--selection-bg);
   color: var(--ink);
 }
 
@@ -163,7 +283,7 @@ button {
 }
 
 .chip.on i {
-  color: #fbbf24;
+  color: var(--chip-active-num);
 }
 
 .chip em {
@@ -223,7 +343,7 @@ button {
 .btn.red {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--btn-red-ink);
 }
 
 .btn.red:hover {
@@ -277,7 +397,7 @@ button {
 .un.on {
   border-color: var(--ink);
   border-left-color: var(--red);
-  background: #fff9e8;
+  background: var(--surface-note);
   box-shadow: 3px 3px 0 var(--ink);
 }
 
@@ -534,7 +654,7 @@ button {
 .dots button.on {
   background: var(--red);
   border-color: var(--red);
-  color: #fff;
+  color: var(--btn-red-ink);
 }
 
 .dots button.done {
@@ -659,7 +779,7 @@ button {
 .stp span {
   font-size: 13px;
   line-height: 1.5;
-  color: #3a3833;
+  color: var(--step-sub-ink);
 }
 
 .stp.on b {
@@ -688,7 +808,7 @@ button {
 
 .we {
   padding: 11px 13px;
-  background: #fff9e8;
+  background: var(--surface-note);
   border: 1.5px dashed var(--ink);
   border-radius: 8px;
   font-size: 13.5px;
@@ -734,7 +854,7 @@ button {
 .tk .bx svg {
   width: 13px;
   height: 13px;
-  stroke: #fff;
+  stroke: var(--check-ink);
   fill: none;
   stroke-width: 3.2;
   opacity: 0;
@@ -794,7 +914,7 @@ button {
 }
 
 .xq.trap li::before {
-  color: #b0302a;
+  color: var(--trap-red);
 }
 
 .hook {
@@ -802,7 +922,7 @@ button {
   padding: 12px 14px;
   border: 2px solid var(--red);
   border-radius: 14px 4px 14px 4px;
-  background: #fff1e8;
+  background: var(--surface-warn);
   font-family: var(--hand);
   font-size: 23px;
   line-height: 1.2;
@@ -967,7 +1087,7 @@ button {
 }
 
 .wk.now {
-  background: #fff1d0;
+  background: var(--surface-highlight);
   outline: 2px solid var(--gold);
   padding: 12px 10px;
 }
@@ -1242,18 +1362,93 @@ button {
   padding: 10px 14px;
   border: 1.5px solid var(--ink);
   border-radius: 4px 14px 4px 14px;
-  background: #fffaf0;
+  background: var(--surface-callout);
 }
 
 .unotes .nl:first-of-type {
   margin-top: 6px;
 }
 
+/* Theme-reactive classes for data-driven SVG diagrams (src/data/subjects.ts & topics/*.ts) */
+.dg-themed svg {
+  overflow: visible;
+}
+.dg-themed svg .l {
+  stroke: var(--ink);
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dg-themed svg .a {
+  stroke: var(--ink);
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dg-themed svg .d {
+  stroke: var(--dim);
+  fill: none;
+  stroke-dasharray: 4 3;
+}
+.dg-themed svg .fa {
+  fill: var(--fa-fill);
+  stroke: var(--ink);
+  stroke-width: 1.6;
+}
+.dg-themed svg .t {
+  fill: var(--ink);
+  font-family: var(--hand);
+  font-weight: 500;
+}
+.dg-themed svg .ta {
+  fill: var(--red);
+  font-family: var(--hand);
+  font-weight: 700;
+}
+
 @media print {
+  :root,
+  [data-theme],
+  [data-theme="winter"] {
+    --paper-rgb: 246 240 225;
+    --paper2-rgb: 239 231 210;
+    --paper3-rgb: 230 220 195;
+    --ink-rgb: 43 42 40;
+    --dim-rgb: 56 53 46;
+    --tw-dim-rgb: 85 80 70;
+    --hair-alpha: 0.22;
+    --red-rgb: 158 53 18;
+    --teal-rgb: 30 110 103;
+    --gold-rgb: 184 129 11;
+    --blue-rgb: 44 88 144;
+    --green-rgb: 78 122 46;
+    --paper: #ffffff;
+    --paper2: #f6f0e1;
+    --paper3: #efe7d2;
+    --ink: #2b2a28;
+    --dim: #38352e;
+    --hair: rgba(43, 42, 40, 0.22);
+    --red: #9e3512;
+    --teal: #1e6e67;
+    --gold: #b8810b;
+    --blue: #2c5890;
+    --green: #4e7a2e;
+    --midsem-teal: #13534d;
+    --surface-note: #fff9e8;
+    --surface-card: #ffffff;
+    --surface-callout: #fffaf0;
+    --surface-warn: #fff1e8;
+    --surface-highlight: #fff1d0;
+    --surface-diagram: #ffffff;
+    --fa-fill: #f6e3b4;
+  }
   html, body {
     height: auto !important;
     overflow: visible !important;
-    background: #fff;
+    background: #ffffff !important;
+    color: #2b2a28 !important;
   }
   #app, #modal, #hd, .noprint {
     display: none !important;

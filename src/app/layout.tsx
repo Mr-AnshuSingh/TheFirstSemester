@@ -3,6 +3,7 @@ import './globals.css';
 import 'katex/dist/katex.min.css';
 import { Inter, Caveat } from 'next/font/google';
 import { ServiceWorkerRegistration } from '@/components/pwa/ServiceWorkerRegistration';
+import { ThemeProvider, THEME_INIT_SCRIPT } from '@/components/theme/ThemeProvider';
 
 const inter = Inter({
   subsets: ['latin', 'latin-ext', 'greek'],
@@ -74,15 +75,16 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${caveat.variable}`}>
+    <html lang="en" className={`${inter.variable} ${caveat.variable}`} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <link rel="icon" href="/logo.svg" type="image/svg+xml" />
         <link rel="alternate icon" href="/logo.png" type="image/png" />
         <link rel="apple-touch-icon" href="/logo.png" />
       </head>
       <body className={`${inter.className} font-sans bg-paper text-ink antialiased`}>
         <ServiceWorkerRegistration />
-        {children}
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   );
