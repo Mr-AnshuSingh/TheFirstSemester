@@ -1169,8 +1169,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 onClick={toggleSpeechRecognition}
                 disabled={loading}
                 title="Speak your doubt via microphone"
-                className={`btn px-2.5 sm:px-3 py-1 text-xs sm:text-sm flex items-center gap-1 disabled:opacity-50 ${
-                  isListening ? 'bg-accentRed text-paper' : 'bg-paper hover:bg-gold/20'
+                className={`px-2.5 sm:px-3 py-1 text-xs sm:text-sm flex items-center gap-1 disabled:opacity-50 ${
+                  isListening ? 'btn red' : 'btn hover:bg-gold/20'
                 }`}
               >
                 {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-ink" />}
@@ -1187,7 +1187,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 <button
                   type="button"
                   onClick={stopGeneration}
-                  className="btn px-4 py-1.5 text-sm bg-accentRed text-paper font-bold shadow-sm flex items-center gap-1.5 hover:bg-red-700 transition"
+                  className="btn red px-4 py-1.5 text-sm font-bold shadow-sm flex items-center gap-1.5 transition"
                   title="Stop generating response (Esc)"
                 >
                   <Square className="w-3.5 h-3.5 fill-current" />

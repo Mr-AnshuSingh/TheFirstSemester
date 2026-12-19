@@ -135,7 +135,7 @@ export const PpsCodeRunner: React.FC<PpsCodeRunnerProps> = ({ unitIndex }) => {
           </div>
 
           <div className="p-2.5 rounded bg-[var(--code-out-bg)] text-[var(--code-out-fg)] font-mono text-xs border border-ink">
-            <div className="text-xs uppercase tracking-wider text-accentGold mb-1 font-semibold">
+            <div className="text-xs uppercase tracking-wider text-[var(--chip-active-num)] mb-1 font-semibold">
               Terminal Output (stdout) · Input: {exp.sampleInput}
             </div>
             <pre className="whitespace-pre-wrap m-0 text-[var(--chip-active-num)]">

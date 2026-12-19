@@ -15,6 +15,10 @@
   color: var(--midsem-teal) !important;
 }
 
+.midsem-shell .text-accentGold {
+  color: var(--gold-text) !important;
+}
+
 .midsem-shell .bg-accentGold {
   color: var(--ink) !important;
 }

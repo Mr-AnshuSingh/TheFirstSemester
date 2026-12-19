@@ -26,6 +26,7 @@
   --red: #9e3512;
   --teal: #1e6e67;
   --gold: #b8810b;
+  --gold-text: #b8810b;
   --blue: #2c5890;
   --green: #4e7a2e;
   --midsem-teal: #13534d;
@@ -95,7 +96,7 @@
   --hair-alpha: 0.2;
   --red-rgb: 166 47 62;
   --teal-rgb: 37 95 79;
-  --gold-rgb: 138 98 12;
+  --gold-rgb: 217 168 52;
   --blue-rgb: 40 99 144;
   --green-rgb: 63 105 52;
 
@@ -108,6 +109,7 @@
   --red: #a62f3e;
   --teal: #255f4f;
   --gold: #8a620c;
+  --gold-text: #7d5907;
   --blue: #286390;
   --green: #3f6934;
   --midsem-teal: #215748;
@@ -1693,6 +1695,19 @@ button:focus-visible,
 a:focus-visible {
   outline: 2px solid var(--red);
   outline-offset: 2px;
+}
+
+input[type="range"] {
+  accent-color: var(--ink);
+}
+
+input[type="range"]:focus-visible {
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
+}
+
+[data-theme="winter"] .text-accentGold {
+  color: var(--gold-text);
 }
 
 
