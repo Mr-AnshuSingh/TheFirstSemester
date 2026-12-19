@@ -19,6 +19,10 @@ import {
   ChevronUp,
   Sparkles,
   GraduationCap,
+  CheckCircle2,
+  Clock,
+  ArrowRight,
+  Compass,
 } from 'lucide-react';
 import { Subject } from '@/types/syllabus';
 import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
@@ -64,8 +68,10 @@ export const Header: React.FC<HeaderProps> = ({
   const [toolsOpen, setToolsOpen] = useState<boolean>(false);
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null);
   const [semBarCollapsed, setSemBarCollapsed] = useState<boolean>(false);
-  const [semStatusNote, setSemStatusNote] = useState<string | null>(null);
+  const [semMenuOpen, setSemMenuOpen] = useState<boolean>(false);
+  const [selectedSemNote, setSelectedSemNote] = useState<string | null>(null);
   const toolsMenuRef = useRef<HTMLDivElement | null>(null);
+  const semMenuRef = useRef<HTMLDivElement | null>(null);
   const scrollerRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
@@ -111,18 +117,31 @@ export const Header: React.FC<HeaderProps> = ({
     return () => unsubscribe();
   }, []);
 
-  // Close tools dropdown on outside click
+  // Close dropdowns on outside click or Escape
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target as Node)) {
         setToolsOpen(false);
       }
+      if (semMenuRef.current && !semMenuRef.current.contains(e.target as Node)) {
+        setSemMenuOpen(false);
+      }
     };
-    if (toolsOpen) {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setToolsOpen(false);
+        setSemMenuOpen(false);
+      }
+    };
+    if (toolsOpen || semMenuOpen) {
       document.addEventListener('mousedown', handleOutsideClick);
+      document.addEventListener('keydown', handleKeyDown);
     }
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, [toolsOpen]);
+    return () => {
+      document.removeEventListener('mousedown', handleOutsideClick);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [toolsOpen, semMenuOpen]);
 
   const scrollNudge = (direction: 'left' | 'right') => {
     if (scrollerRef.current) {
@@ -133,67 +152,77 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header id="hd" className="col-span-full flex flex-col border-b-2 border-ink bg-paper select-none z-30">
-      {/* ROW 0: Start-Here Semester Selection & Quick Track Bar (Collapsible) */}
+      {/* ROW 0: Start-Here Semester Selection & Interactive Track Switcher (Collapsible) */}
       {!semBarCollapsed && (
         <div
+          ref={semMenuRef}
           aria-label="Semester selection and study tracks"
-          className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-3.5 py-1.5 border-b border-ink/20 bg-paper2/90 text-xs"
+          className="relative flex items-center justify-between gap-2 px-3 sm:px-3.5 py-1.5 border-b border-ink/20 bg-paper2/95 text-xs"
         >
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0 max-w-full">
-            <span className="inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider text-accentRed shrink-0 mr-0.5">
-              <GraduationCap className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Semester:</span>
-            </span>
+          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0 flex-1">
+            {/* Primary Interactive 1st Semester Dropdown Trigger */}
             <button
               type="button"
-              aria-pressed="true"
-              onClick={() => setSemStatusNote(null)}
-              className="px-2.5 py-1 rounded-md border-[1.5px] border-ink bg-ink text-paper font-bold text-xs shrink-0 flex items-center gap-1.5"
+              aria-expanded={semMenuOpen}
+              aria-haspopup="true"
+              onClick={() => {
+                setSemMenuOpen((prev) => !prev);
+                setSelectedSemNote(null);
+              }}
+              className="px-2.5 py-1 rounded-md border-[1.5px] border-ink bg-ink text-paper font-bold text-xs shrink-0 inline-flex items-center gap-1.5 hover:bg-ink/90 transition-colors"
+              title="Switch semester or exam track"
             >
+              <GraduationCap className="w-3.5 h-3.5 text-[#ecc154] shrink-0" aria-hidden="true" />
               <span>1st Semester</span>
-              <span className="font-mono text-[10px] px-1 rounded bg-gold text-ink">Active</span>
+              <span className="hidden sm:inline-block font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#ecc154] text-ink leading-tight">Active</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${semMenuOpen ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              />
             </button>
+
+            <span className="text-dim/60 hidden sm:inline shrink-0" aria-hidden="true">
+              →
+            </span>
+
+            {/* Track Pills */}
+            <span className="px-2 py-1 rounded-md border border-accentTeal bg-accentTeal/10 text-accentTeal font-bold text-xs shrink-0">
+              3D Notebook
+            </span>
+            <Link
+              href="/midsem"
+              className="px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-paper3 text-ink font-medium text-xs shrink-0 transition-colors"
+            >
+              Mid-Sem Hub
+            </Link>
             <button
               type="button"
-              aria-pressed="false"
-              onClick={() => setSemStatusNote('2nd Semester unlocks next term — all 8 Sem-I subjects are active below.')}
-              className="px-2.5 py-1 rounded-md border border-ink/35 bg-paper hover:bg-paper3 text-dim hover:text-ink font-medium text-xs shrink-0 flex items-center gap-1"
+              onClick={() => {
+                setSemMenuOpen(true);
+                setSelectedSemNote('End-Sem (BEU Memo 2852): 19–30 Jan 2027 — coming in the next dedicated upgrade.');
+              }}
+              className="px-2 py-1 rounded-md border border-accentRed/40 bg-accentRed/5 hover:bg-accentRed/15 text-accentRed font-medium text-xs shrink-0 inline-flex items-center gap-1 transition-colors"
+              title="BEU End-Sem window: 19 Jan – 30 Jan 2027"
             >
-              <span>2nd Semester</span>
-              <span className="font-mono text-[10px] text-dim">(Soon)</span>
-            </button>
-            <button
-              type="button"
-              aria-pressed="false"
-              onClick={() => setSemStatusNote('Sem III–VIII roadmap unlocks progressively per term.')}
-              className="hidden sm:inline-flex px-2 py-1 rounded-md border border-ink/25 bg-paper/70 hover:bg-paper3 text-dim font-medium text-xs shrink-0"
-            >
-              Sem III–VIII · Roadmap
+              <span>End-Sem</span>
+              <span className="font-mono text-[10px]">Jan 19–30</span>
             </button>
           </div>
 
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none max-w-full">
-            {semStatusNote && (
-              <span className="text-xs font-medium text-accentTeal bg-paper px-2 py-0.5 rounded border border-accentTeal/40">
-                {semStatusNote}
-              </span>
-            )}
-            <a
-              href="#study"
-              className="hidden lg:inline-flex px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-paper3 text-ink font-medium text-xs shrink-0"
-            >
-              Study Panel
-            </a>
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={onOpenClassesModal}
-              className="hidden sm:inline-flex px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-paper3 text-ink font-medium text-xs shrink-0"
+              className="hidden md:inline-flex px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-paper3 text-ink font-medium text-xs shrink-0"
             >
               Room 14 Routine
             </button>
             <button
               type="button"
-              onClick={toggleSemBar}
+              onClick={() => {
+                setSemMenuOpen(false);
+                toggleSemBar();
+              }}
               className="px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-ink hover:text-paper text-dim font-medium text-xs shrink-0 inline-flex items-center gap-1 transition-colors"
               aria-label="Hide semester guide bar"
               title="Collapse semester bar"
@@ -202,6 +231,165 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="hidden sm:inline">Hide</span>
             </button>
           </div>
+
+          {/* Interactive Semester & Track Cards Dropdown */}
+          {semMenuOpen && (
+            <div
+              role="region"
+              aria-label="Semester selector and track roadmap"
+              className="absolute left-2 right-2 sm:left-3.5 sm:right-auto top-full mt-1.5 sm:w-[680px] max-w-[calc(100vw-1rem)] bg-paper border-2 border-ink rounded-xl shadow-sketchy p-3.5 z-50 space-y-3.5 text-ink"
+            >
+              <div className="flex items-center justify-between gap-2 border-b border-dashed border-ink/25 pb-2">
+                <div>
+                  <h3 className="font-hand text-2xl font-bold leading-none text-ink">
+                    Select Semester &amp; Study Track
+                  </h3>
+                  <p className="text-xs text-dim mt-0.5 font-normal">
+                    LNJPIT Chapra · B.Tech Group A (CSE &amp; Mathematics &amp; Computing)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSemMenuOpen(false)}
+                  className="px-2.5 py-1 rounded-md border border-ink/30 bg-paper2 hover:bg-paper3 text-xs font-bold text-ink"
+                >
+                  Close
+                </button>
+              </div>
+
+              {/* 1. Semester Cards */}
+              <div>
+                <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-dim mb-1.5">
+                  1. Academic Semester
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSemNote(null);
+                      setSemMenuOpen(false);
+                    }}
+                    className="text-left p-2.5 rounded-lg border-2 border-ink bg-paper2 shadow-xs flex flex-col gap-1 whitespace-normal"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-hand text-xl font-bold text-ink">1st Semester</span>
+                      <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-paper">
+                        <CheckCircle2 className="w-3 h-3 text-[#ecc154]" aria-hidden="true" />
+                        Active
+                      </span>
+                    </div>
+                    <span className="text-xs text-dim font-normal">
+                      8 Subjects · 20 Credits · 43 Units
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedSemNote(
+                        '2nd Semester opens next term (Math-II, Engineering Chemistry, PPS-II & Group-B subjects).'
+                      )
+                    }
+                    className="text-left p-2.5 rounded-lg border border-ink/35 bg-paper hover:bg-paper2 flex flex-col gap-1 whitespace-normal transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-hand text-xl font-bold text-ink">2nd Semester</span>
+                      <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border border-ink/30 bg-paper2 text-dim">
+                        <Clock className="w-3 h-3" aria-hidden="true" />
+                        Soon
+                      </span>
+                    </div>
+                    <span className="text-xs text-dim font-normal">
+                      Core Sem-II Engineering Track
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedSemNote(
+                        'Semesters III–VIII (DSA, OS, DBMS, ML, Discrete Math & Electives) unlock on the degree roadmap.'
+                      )
+                    }
+                    className="text-left p-2.5 rounded-lg border border-ink/30 bg-paper hover:bg-paper2 flex flex-col gap-1 whitespace-normal transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-hand text-xl font-bold text-ink">Sem III–VIII</span>
+                      <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold px-1.5 py-0.5 rounded border border-ink/25 bg-paper2 text-dim">
+                        <Compass className="w-3 h-3" aria-hidden="true" />
+                        Roadmap
+                      </span>
+                    </div>
+                    <span className="text-xs text-dim font-normal">
+                      Full 4-Year B.Tech Progression
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 2. Study Track Choices */}
+              <div>
+                <span className="block font-mono text-[11px] font-bold uppercase tracking-wider text-dim mb-1.5">
+                  2. Sem-I Tracks &amp; Exam Hubs
+                </span>
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSemMenuOpen(false)}
+                    className="text-left p-2.5 rounded-lg border-2 border-accentTeal bg-accentTeal/10 flex flex-col gap-1 whitespace-normal"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <strong className="text-sm font-bold text-accentTeal">3D Study Notebook</strong>
+                      <span className="font-mono text-[10px] font-bold text-accentTeal">Current</span>
+                    </div>
+                    <span className="text-xs text-ink/80 font-normal">
+                      3D Scenes, 2D Sketches, Quiz &amp; AI Tutor
+                    </span>
+                  </button>
+
+                  <Link
+                    href="/midsem"
+                    onClick={() => setSemMenuOpen(false)}
+                    className="text-left p-2.5 rounded-lg border border-ink/40 bg-paper hover:bg-paper2 flex flex-col gap-1 whitespace-normal transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <strong className="text-sm font-bold text-ink">Mid-Sem Hub</strong>
+                      <ArrowRight className="w-3.5 h-3.5 text-accentRed" aria-hidden="true" />
+                    </div>
+                    <span className="text-xs text-dim font-normal">
+                      Units 1–3 Handbooks, CBT MCQs &amp; Tools
+                    </span>
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSelectedSemNote(
+                        'BEU End-Sem (19–30 Jan 2027 · Memo 2852): Dedicated Units 1–5 + 70-Mark Hub planned after `/` layout polish.'
+                      )
+                    }
+                    className="text-left p-2.5 rounded-lg border border-accentRed/40 bg-accentRed/5 hover:bg-accentRed/10 flex flex-col gap-1 whitespace-normal transition-colors"
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <strong className="text-sm font-bold text-accentRed">End-Sem Hub</strong>
+                      <span className="font-mono text-[10px] font-bold text-accentRed">
+                        19–30 Jan
+                      </span>
+                    </div>
+                    <span className="text-xs text-dim font-normal">
+                      Units 1–5 + 70M Pattern (Coming Next)
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {selectedSemNote && (
+                <div className="p-2.5 rounded-lg border border-accentTeal/40 bg-paper2 text-xs text-ink font-medium whitespace-normal">
+                  {selectedSemNote}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
