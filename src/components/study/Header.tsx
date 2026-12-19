@@ -644,7 +644,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Primary Action Button: Exam Plan */}
           <button
             type="button"
-            className="winter-snowcap btn red font-bold text-xs md:text-sm px-3 py-1.5 shadow-sketchy"
+            className="btn red font-bold text-xs md:text-sm px-3 py-1.5 shadow-sketchy"
             onClick={onOpenPlanModal}
             title="Six-Week Exam Countdown Plan"
           >

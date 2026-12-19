@@ -1,267 +1,288 @@
 'use client';
 
-import React from 'react';
-import { ResolvedTheme, TransitionPhase } from './ThemeProvider';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { ResolvedTheme, TransitionPhase } from './ThemeProvider';
+import {
+  buildCrackPaths,
+  buildIceShards,
+  getFrostCreepTexture,
+  getIceSheetTexture,
+} from './winterEffects';
+
+export interface WinterTransitionOrigin {
+  ox: string;
+  oy: string;
+}
 
 interface WinterTransitionOverlayProps {
   phase: TransitionPhase;
   targetTheme: ResolvedTheme | null;
+  origin?: WinterTransitionOrigin | null;
 }
 
-const GRID_COLS = 8;
-const GRID_ROWS = 6;
+interface GustSpec {
+  id: number;
+  gx: string;
+  gy: string;
+  gd: string;
+  gt: string;
+}
 
-const PIXEL_CELLS = Array.from({ length: GRID_COLS * GRID_ROWS }, (_, idx) => {
-  const row = Math.floor(idx / GRID_COLS);
-  const col = idx % GRID_COLS;
-  // Deterministic diagonal-wave stagger inspired by React Bits PixelTransition
-  const diag = row + col;
-  const jitter = ((idx * 17) % 5) * 14;
+interface GlintSpec {
+  id: number;
+  angle: string;
+  dist: string;
+  delay: string;
+  size: string;
+}
+
+const GUST_SPECS: GustSpec[] = Array.from({ length: 34 }, (_, i) => {
+  const row = (i * 29 + 11) % 94;
+  const col = (i * 19 + 7) % 85;
+  const delay = ((i * 53) % 750) + 180;
+  const len = 80 + ((i * 37) % 160);
   return {
-    idx,
-    row,
-    col,
-    inDelayMs: diag * 22 + jitter,
-    outDelayMs: (GRID_COLS + GRID_ROWS - diag) * 20 + jitter,
+    id: i,
+    gx: `${col}%`,
+    gy: `${3 + row}%`,
+    gd: `${delay}ms`,
+    gt: `${len}px`,
   };
 });
 
-const SHARDS = [
-  { clip: 'polygon(0% 0%, 44% 0%, 36% 38%, 6% 46%)', tx: '-26vw', ty: '-22vh', rot: '-24deg', delay: '0ms' },
-  { clip: 'polygon(44% 0%, 100% 0%, 92% 40%, 54% 34%)', tx: '24vw', ty: '-26vh', rot: '22deg', delay: '25ms' },
-  { clip: 'polygon(6% 46%, 48% 36%, 42% 72%, 0% 82%)', tx: '-32vw', ty: '12vh', rot: '-18deg', delay: '35ms' },
-  { clip: 'polygon(52% 34%, 94% 38%, 100% 78%, 56% 70%)', tx: '30vw', ty: '10vh', rot: '20deg', delay: '15ms' },
-  { clip: 'polygon(0% 82%, 44% 70%, 38% 100%, 0% 100%)', tx: '-20vw', ty: '34vh', rot: '-28deg', delay: '45ms' },
-  { clip: 'polygon(56% 70%, 100% 78%, 100% 100%, 48% 100%)', tx: '22vw', ty: '36vh', rot: '26deg', delay: '30ms' },
-  { clip: 'polygon(34% 26%, 64% 24%, 58% 60%, 32% 58%)', tx: '-10vw', ty: '-34vh', rot: '32deg', delay: '10ms' },
-  { clip: 'polygon(36% 56%, 62% 58%, 56% 92%, 34% 88%)', tx: '12vw', ty: '40vh', rot: '-30deg', delay: '40ms' },
-];
+const GLINT_SPECS: GlintSpec[] = Array.from({ length: 26 }, (_, i) => {
+  const deg = Math.round((i / 26) * 360 + ((i * 17) % 14));
+  const dist = 120 + ((i * 43) % 340);
+  const delay = (i * 11) % 140;
+  const size = 10 + ((i * 7) % 12);
+  return {
+    id: i,
+    angle: `${deg}deg`,
+    dist: `${dist}px`,
+    delay: `${delay}ms`,
+    size: `${size}px`,
+  };
+});
 
-const VEIL_BARS = [
-  { left: '4%', width: '7%', delay: '0ms' },
-  { left: '16%', width: '8%', delay: '50ms' },
-  { left: '31%', width: '6.5%', delay: '25ms' },
-  { left: '46%', width: '8.5%', delay: '65ms' },
-  { left: '61%', width: '7%', delay: '15ms' },
-  { left: '75%', width: '8%', delay: '45ms' },
-  { left: '88%', width: '7%', delay: '30ms' },
-];
+const CAPTION_LETTERS = 'WINTER LOOK'.split('');
 
 /**
- * Combined React Bits PixelTransition block mosaic + Frost Fern / Ice-Shard Shatter
- * (for applying Winter) and Diagonal Pixel Melt + Paper Lift (for removing Winter).
+ * Full-viewport Freeze & Shatter / Rounded-Curtain Thaw transition overlay
+ * reverse-engineered from reanime.cz's XmasSwitchOverlay choreography.
  */
 export const WinterTransitionOverlay: React.FC<WinterTransitionOverlayProps> = ({
   phase,
   targetTheme,
+  origin,
 }) => {
-  if (phase === 'idle') return null;
+  const [stripCount, setStripCount] = useState<number>(24);
 
-  const isApply = targetTheme === 'winter';
-  const pixelFill = isApply ? 'var(--frost-ice)' : 'var(--thaw-pixel)';
-  const pixelBorder = isApply ? 'var(--frost-crystal)' : 'var(--thaw-accent)';
+  const iceUrl = useMemo(() => {
+    if (phase === 'idle') return '';
+    return getIceSheetTexture();
+  }, [phase]);
+
+  const frostUrl = useMemo(() => {
+    if (phase === 'idle' || targetTheme !== 'winter') return '';
+    return getFrostCreepTexture();
+  }, [phase, targetTheme]);
+
+  const cracks = useMemo(() => buildCrackPaths(), []);
+  const shards = useMemo(() => buildIceShards(), []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const syncCols = () => {
+      setStripCount(window.innerWidth < 700 ? 13 : 24);
+    };
+    syncCols();
+    window.addEventListener('resize', syncCols);
+    return () => window.removeEventListener('resize', syncCols);
+  }, []);
+
+  if (phase === 'idle' || !targetTheme) {
+    return null;
+  }
+
+  const rootVars = {
+    '--xo-ox': origin?.ox || '50%',
+    '--xo-oy': origin?.oy || '24px',
+  } as React.CSSProperties;
+
+  if (targetTheme === 'paper') {
+    const mid = (stripCount - 1) / 2;
+    return (
+      <div
+        aria-hidden="true"
+        data-testid="winter-transition-overlay"
+        data-phase={phase}
+        data-target={targetTheme}
+        className="xo xo-melt"
+        style={rootVars}
+      >
+        <div
+          className="xo-strips"
+          style={{ gridTemplateColumns: `repeat(${stripCount}, minmax(0, 1fr))` }}
+        >
+          {Array.from({ length: stripCount }, (_, i) => {
+            const norm = mid > 0 ? Math.abs(i - mid) / mid : 0;
+            const dropDelayMs = 490 + Math.round((1 - norm) * 210 + (i % 3) * 35);
+            const dropDurMs = 1120 + (i % 4) * 90;
+            return (
+              <div
+                key={i}
+                className="xo-strip xo-ice"
+                style={
+                  {
+                    backgroundImage: iceUrl ? `url("${iceUrl}")` : undefined,
+                    '--xo-strip-delay': `${dropDelayMs}ms`,
+                    '--xo-strip-dur': `${dropDurMs}ms`,
+                  } as React.CSSProperties
+                }
+              />
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  const isCracking = phase === 'cracking' || phase === 'shattering';
+  const isShattering = phase === 'shattering';
 
   return (
     <div
       aria-hidden="true"
       data-testid="winter-transition-overlay"
       data-phase={phase}
-      data-direction={isApply ? 'apply' : 'remove'}
-      className="fixed inset-0 z-[70] pointer-events-none overflow-hidden print:hidden"
+      data-target={targetTheme}
+      className={[
+        'xo',
+        'xo-run',
+        isCracking ? 'xo-cracking' : '',
+        isShattering ? 'xo-shatter' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      style={rootVars}
     >
-      {phase === 'freezing' && (
-        <div
-          className="winter-anim-veil absolute inset-0 flex flex-col items-center justify-center"
-          style={{ backgroundColor: isApply ? 'var(--frost-veil)' : 'var(--thaw-veil)' }}
+      <div className="xo-ring" />
+      <div className="xo-ring xo-ring-b" />
+      <div className="xo-wash" />
+
+      {frostUrl && (
+        <>
+          <div className="xo-band xo-band-a" style={{ backgroundImage: `url("${frostUrl}")` }} />
+          <div className="xo-band xo-band-b" style={{ backgroundImage: `url("${frostUrl}")` }} />
+          <div className="xo-band xo-band-c" style={{ backgroundImage: `url("${frostUrl}")` }} />
+        </>
+      )}
+
+      <div className="xo-gust">
+        {GUST_SPECS.map((g) => (
+          <i
+            key={g.id}
+            style={
+              {
+                '--gx': g.gx,
+                '--gy': g.gy,
+                '--gd': g.gd,
+                '--gt': g.gt,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      <div
+        className="xo-cover xo-ice"
+        style={{ backgroundImage: iceUrl ? `url("${iceUrl}")` : undefined }}
+      />
+
+      <div className="xo-center">
+        <svg
+          className="xo-crystal"
+          viewBox="0 0 120 120"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         >
-          {/* React Bits PixelTransition staggered mosaic grid */}
-          <div
-            className="absolute inset-0 grid"
-            style={{
-              gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
-            }}
-          >
-            {PIXEL_CELLS.map((cell) => (
-              <div
-                key={cell.idx}
-                className="winter-anim-pixel-in border"
-                style={{
-                  backgroundColor: pixelFill,
-                  borderColor: pixelBorder,
-                  opacity: 0.35,
-                  animationDelay: `${cell.inDelayMs}ms`,
-                }}
-              />
-            ))}
-          </div>
-
-          {/* Corner vector ornaments (Frost ferns for apply; notebook corner brackets for remove) */}
-          {isApply && (
-            <>
-              <svg
-                viewBox="0 0 180 180"
-                className="winter-anim-fern absolute top-0 left-0 w-40 h-40 sm:w-56 sm:h-56"
-                style={{ color: 'var(--frost-crystal)' }}
-              >
-                <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none">
-                  <path d="M0 0 L150 150 M24 24 L80 8 M24 24 L8 80 M58 58 L122 36 M58 58 L36 122 M96 96 L152 78 M96 96 L78 152" />
-                </g>
-              </svg>
-              <svg
-                viewBox="0 0 180 180"
-                className="winter-anim-fern absolute top-0 right-0 w-40 h-40 sm:w-56 sm:h-56 -scale-x-100"
-                style={{ color: 'var(--frost-crystal)' }}
-              >
-                <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none">
-                  <path d="M0 0 L150 150 M24 24 L80 8 M24 24 L8 80 M58 58 L122 36 M58 58 L36 122 M96 96 L152 78 M96 96 L78 152" />
-                </g>
-              </svg>
-              <svg
-                viewBox="0 0 180 180"
-                className="winter-anim-fern absolute bottom-0 left-0 w-40 h-40 sm:w-56 sm:h-56 -scale-y-100"
-                style={{ color: 'var(--frost-crystal)' }}
-              >
-                <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none">
-                  <path d="M0 0 L150 150 M24 24 L80 8 M24 24 L8 80 M58 58 L122 36 M58 58 L36 122" />
-                </g>
-              </svg>
-              <svg
-                viewBox="0 0 180 180"
-                className="winter-anim-fern absolute bottom-0 right-0 w-40 h-40 sm:w-56 sm:h-56 -scale-100"
-                style={{ color: 'var(--frost-crystal)' }}
-              >
-                <g stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" fill="none">
-                  <path d="M0 0 L150 150 M24 24 L80 8 M24 24 L8 80 M58 58 L122 36 M58 58 L36 122" />
-                </g>
-              </svg>
-            </>
-          )}
-
-          {/* Center Emblem Card */}
-          <div className="winter-anim-emblem relative z-10 flex flex-col items-center gap-3 px-6 py-5 rounded-2xl border-2 border-ink bg-paper shadow-sketchLg">
-            {isApply ? (
-              <svg
-                viewBox="0 0 120 120"
-                className="w-20 h-20 sm:w-24 sm:h-24"
-                style={{ color: 'var(--frost-crystal)' }}
-              >
-                <g stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" fill="none">
-                  {[0, 60, 120, 180, 240, 300].map((deg) => (
-                    <g key={deg} transform={`rotate(${deg} 60 60)`}>
-                      <line x1="60" y1="60" x2="60" y2="12" />
-                      <path d="M48 30 L60 20 L72 30" />
-                      <path d="M51 44 L60 36 L69 44" />
-                    </g>
-                  ))}
-                  <circle cx="60" cy="60" r="9" fill="var(--paper)" />
-                </g>
-              </svg>
-            ) : (
-              <svg
-                viewBox="0 0 120 120"
-                className="w-20 h-20 sm:w-24 sm:h-24"
-                style={{ color: 'var(--thaw-accent)' }}
-              >
-                <g stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" fill="none">
-                  <circle cx="60" cy="60" r="22" fill="var(--surface-highlight)" />
-                  {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
-                    <line
-                      key={deg}
-                      x1="60"
-                      y1="26"
-                      x2="60"
-                      y2="12"
-                      transform={`rotate(${deg} 60 60)`}
-                    />
-                  ))}
-                </g>
-              </svg>
-            )}
-            <span className="font-mono text-xs sm:text-sm font-bold tracking-[0.2em] uppercase text-ink">
-              {isApply ? 'APPLYING WINTER LOOK' : 'REMOVING WINTER LOOK'}
+          <polygon points="60,48 70.4,54 70.4,66 60,72 49.6,66 49.6,54" />
+          {[0, 60, 120, 180, 240, 300].map((deg) => (
+            <g key={deg} transform={`rotate(${deg} 60 60)`}>
+              <line x1="60" y1="60" x2="60" y2="10" />
+              <polyline points="48,27 60,36 72,27" />
+              <polyline points="52,17 60,23 68,17" />
+            </g>
+          ))}
+        </svg>
+        <div className="xo-caption">
+          {CAPTION_LETTERS.map((ch, idx) => (
+            <span
+              key={idx}
+              style={{ '--ci': idx } as React.CSSProperties}
+              className={ch === ' ' ? 'xo-space' : undefined}
+            >
+              {ch === ' ' ? '\u00A0' : ch}
             </span>
-          </div>
+          ))}
         </div>
-      )}
+      </div>
 
-      {phase === 'shattering' && (
-        <div className="absolute inset-0">
-          {/* PixelTransition staggered pixel clear */}
+      <svg
+        className={['xo-cracks', isCracking ? 'xo-cracks-grow' : ''].filter(Boolean).join(' ')}
+        viewBox="0 0 1000 1000"
+        preserveAspectRatio="none"
+      >
+        <path className="xo-crack-glow" d={cracks.glowPath} />
+        <path className="xo-crack-fine" d={cracks.finePath} />
+      </svg>
+
+      <div className="xo-flash" />
+
+      <div className="xo-glints">
+        {GLINT_SPECS.map((g) => (
+          <i
+            key={g.id}
+            style={
+              {
+                '--ga': g.angle,
+                '--gr': g.dist,
+                '--gd': g.delay,
+                '--gs': g.size,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+      </div>
+
+      <div className="xo-sheet">
+        {shards.map((s) => (
           <div
-            className="absolute inset-0 grid"
-            style={{
-              gridTemplateColumns: `repeat(${GRID_COLS}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${GRID_ROWS}, minmax(0, 1fr))`,
-            }}
+            key={s.id}
+            className="xo-shard xo-ice"
+            style={
+              {
+                clipPath: s.clipPath,
+                backgroundImage: iceUrl ? `url("${iceUrl}")` : undefined,
+                '--sx': `${s.dx}vw`,
+                '--sy': `${s.dy}vh`,
+                '--sz': `${s.dz}px`,
+                '--rx': `${s.rx}deg`,
+                '--ry': `${s.ry}deg`,
+                '--rz': `${s.rz}deg`,
+                '--sd': `${s.delayMs}ms`,
+              } as React.CSSProperties
+            }
           >
-            {PIXEL_CELLS.map((cell) => (
-              <div
-                key={cell.idx}
-                className="winter-anim-pixel-out border"
-                style={{
-                  backgroundColor: pixelFill,
-                  borderColor: pixelBorder,
-                  animationDelay: `${cell.outDelayMs}ms`,
-                }}
-              />
-            ))}
+            <svg className="xo-shard-edge" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+              <polygon points={s.polyPoints} />
+            </svg>
           </div>
-
-          {isApply ? (
-            <>
-              {/* Breaking Ice Shards (Photo 5 look) */}
-              {SHARDS.map((s, idx) => (
-                <div
-                  key={idx}
-                  className="winter-anim-shard absolute inset-0 border-2"
-                  style={
-                    {
-                      clipPath: s.clip,
-                      backgroundColor: 'var(--frost-shard)',
-                      borderColor: 'var(--frost-crystal)',
-                      animationDelay: s.delay,
-                      '--tx': s.tx,
-                      '--ty': s.ty,
-                      '--rot': s.rot,
-                    } as React.CSSProperties
-                  }
-                />
-              ))}
-
-              {/* Dropping Vertical Frost Bars (Photo 6 look) */}
-              {VEIL_BARS.map((bar, idx) => (
-                <div
-                  key={idx}
-                  className="winter-anim-icicle absolute top-0 h-[78vh] rounded-b-full border-2"
-                  style={{
-                    left: bar.left,
-                    width: bar.width,
-                    backgroundColor: 'var(--frost-ice)',
-                    borderColor: 'var(--frost-crystal)',
-                    animationDelay: bar.delay,
-                  }}
-                />
-              ))}
-            </>
-          ) : (
-            /* Lifting Warm Paper Strips for Remove Winter Look */
-            VEIL_BARS.map((bar, idx) => (
-              <div
-                key={idx}
-                className="winter-anim-thaw-lift absolute bottom-0 h-[76vh] rounded-t-full border-2"
-                style={{
-                  left: bar.left,
-                  width: bar.width,
-                  backgroundColor: 'var(--thaw-pixel)',
-                  borderColor: 'var(--thaw-accent)',
-                  animationDelay: bar.delay,
-                }}
-              />
-            ))
-          )}
-        </div>
-      )}
+        ))}
+      </div>
     </div>
   );
 };

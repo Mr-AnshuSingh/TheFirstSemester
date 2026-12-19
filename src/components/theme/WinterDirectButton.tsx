@@ -1,13 +1,22 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
-import { ChevronDown, Snowflake } from 'lucide-react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { ChevronRight, Snowflake, X } from 'lucide-react';
 import { useTheme } from './ThemeProvider';
 
-export interface WinterDirectButtonProps {
+export const WINTER_HINT_STORAGE_KEY = 'thefirstsemester.xmasHint.v1';
+
+interface WinterDirectButtonProps {
   compact?: boolean;
 }
 
+/**
+ * Single 36x36 navbar snowflake button matching reanime.cz:
+ * - When OFF: 1 click triggers Freeze & Shatter reveal into Winter Look + Snowfall
+ *   (plus a dismissible 2.5s "WINTER LOOK / Try it >" hint callout on first visit).
+ * - When ON: subtle frost halo; click opens compact 272px popover with
+ *   Snowfall intensity slider (Off / % / Full) and "Switch the look off".
+ */
 export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact = false }) => {
   const {
     resolvedTheme,
@@ -15,153 +24,273 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
     snowIntensity,
     setSnowIntensity,
     prefersReducedMotion,
+    transitionPhase,
     triggerWinterTransition,
   } = useTheme();
 
-  const [open, setOpen] = useState<boolean>(false);
+  const [popOpen, setPopOpen] = useState(false);
+  const [showTip, setShowTip] = useState(false);
+  const [panelPos, setPanelPos] = useState<{ top: number; left: number; beakLeft: number } | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
-  const isWinter = resolvedTheme === 'winter';
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const sliderId = useId();
+
+  const computePanelPos = useCallback((panelWidth: number) => {
+    if (typeof window === 'undefined') return null;
+    const rect = btnRef.current?.getBoundingClientRect() ?? wrapRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const margin = 12;
+    const w = Math.min(panelWidth, window.innerWidth - margin * 2);
+    const left = Math.round(
+      Math.max(margin, Math.min(rect.right - w, window.innerWidth - w - margin))
+    );
+    const top = Math.round(rect.bottom + 10);
+    const btnCenter = rect.left + rect.width / 2;
+    const beakLeft = Math.round(Math.max(14, Math.min(w - 26, btnCenter - left - 6)));
+    return { top, left, beakLeft };
+  }, []);
 
   useEffect(() => {
-    const handleOutside = (e: MouseEvent) => {
+    if ((!popOpen && !showTip) || typeof window === 'undefined') return;
+    const width = popOpen ? 272 : 254;
+    const sync = () => setPanelPos(computePanelPos(width));
+    sync();
+    window.addEventListener('resize', sync, { passive: true });
+    window.addEventListener('scroll', sync, { passive: true });
+    return () => {
+      window.removeEventListener('resize', sync);
+      window.removeEventListener('scroll', sync);
+    };
+  }, [popOpen, showTip, computePanelPos]);
+
+  const isWinter = resolvedTheme === 'winter';
+  const isBusy = transitionPhase !== 'idle';
+
+  const markHintSeen = useCallback(() => {
+    setShowTip(false);
+    try {
+      localStorage.setItem(WINTER_HINT_STORAGE_KEY, '1');
+    } catch {
+      // Ignore storage errors
+    }
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('thefirstsemester:xmas-hint-seen'));
+    }
+  }, []);
+
+  // Show promo tooltip once after 2500ms if starting in Paper look
+  useEffect(() => {
+    if (isWinter || isBusy || compact) {
+      setShowTip(false);
+      return;
+    }
+
+    let seen = false;
+    try {
+      seen = localStorage.getItem(WINTER_HINT_STORAGE_KEY) === '1';
+    } catch {
+      seen = false;
+    }
+    if (seen) return;
+
+    const timer = window.setTimeout(() => {
+      setShowTip(true);
+    }, 2500);
+
+    const onSeen = () => setShowTip(false);
+    window.addEventListener('thefirstsemester:xmas-hint-seen', onSeen);
+
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('thefirstsemester:xmas-hint-seen', onSeen);
+    };
+  }, [isWinter, isBusy, compact]);
+
+  // Close popover when leaving Winter look
+  useEffect(() => {
+    if (!isWinter) {
+      setPopOpen(false);
+    }
+  }, [isWinter]);
+
+  // Outside click and Escape handling for popover
+  useEffect(() => {
+    if (!popOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
+        setPopOpen(false);
       }
     };
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPopOpen(false);
+        btnRef.current?.focus();
+      }
     };
-    if (open) {
-      document.addEventListener('mousedown', handleOutside);
-      document.addEventListener('keydown', handleEsc);
-    }
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('mousedown', handleOutside);
-      document.removeEventListener('keydown', handleEsc);
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
     };
-  }, [open]);
+  }, [popOpen]);
 
-  const handleDirectFreezeClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    setOpen(false);
-    triggerWinterTransition('toggle', true, { x: e.clientX, y: e.clientY });
+  const getClickOrigin = () => {
+    const rect = btnRef.current?.getBoundingClientRect();
+    if (!rect) return undefined;
+    return {
+      x: Math.round(rect.left + rect.width / 2),
+      y: Math.round(rect.top + rect.height / 2),
+    };
   };
 
+  const handleMainClick = () => {
+    if (isBusy) return;
+    if (!isWinter) {
+      markHintSeen();
+      triggerWinterTransition('winter', true, getClickOrigin());
+      return;
+    }
+    setPanelPos(computePanelPos(272));
+    setPopOpen((prev) => !prev);
+  };
+
+  const handleTryIt = () => {
+    if (isBusy || isWinter) return;
+    markHintSeen();
+    triggerWinterTransition('winter', true, getClickOrigin());
+  };
+
+  const handleSwitchOff = () => {
+    if (isBusy) return;
+    setPopOpen(false);
+    triggerWinterTransition('paper', true, getClickOrigin());
+  };
+
+  const displayIntensity = snowEnabled ? snowIntensity : 0;
+  const readout =
+    displayIntensity <= 0 ? 'Off' : displayIntensity >= 100 ? 'Full' : `${displayIntensity}%`;
+
   return (
-    <div ref={wrapRef} className="relative inline-flex items-center shrink-0">
-      <div
-        className={`inline-flex items-center rounded-full border-[1.5px] border-ink overflow-visible transition-colors ${
+    <div
+      ref={wrapRef}
+      className={['xt-wrap', compact ? 'xt-compact' : ''].filter(Boolean).join(' ')}
+    >
+      <button
+        ref={btnRef}
+        type="button"
+        data-testid="winter-direct-btn"
+        onClick={handleMainClick}
+        aria-pressed={isWinter}
+        aria-expanded={isWinter ? popOpen : undefined}
+        aria-haspopup={isWinter ? 'dialog' : undefined}
+        aria-busy={isBusy}
+        aria-label={
           isWinter
-            ? 'winter-snowcap bg-ink text-paper shadow-xs'
-            : 'bg-paper text-ink hover:bg-paper2'
-        }`}
+            ? 'Winter look is active — open snowfall and look controls'
+            : 'Apply Winter look and freeze the page'
+        }
+        title={isWinter ? 'Winter look (click to adjust or switch off)' : 'Try Winter look'}
+        className={['xt', isWinter ? 'xt-on' : ''].filter(Boolean).join(' ')}
       >
-        {/* 1-Click Direct Winter Apply / Remove Toggle Button */}
-        <button
-          type="button"
-          data-testid="winter-direct-btn"
-          aria-pressed={isWinter}
-          onClick={handleDirectFreezeClick}
-          title={
-            isWinter
-              ? 'Remove Winter look and return to Paper'
-              : 'Apply Winter look and let it snow'
-          }
-          className={`inline-flex items-center gap-1.5 font-semibold text-xs md:text-sm rounded-l-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-accentRed ${
-            compact ? 'px-2.5 py-1.5 min-h-[38px]' : 'px-2.5 py-1'
-          }`}
-        >
-          <Snowflake
-            className={`w-3.5 h-3.5 shrink-0 ${
-              isWinter ? 'text-[var(--chip-active-num)]' : 'text-accentBlue'
-            }`}
-            aria-hidden="true"
-          />
-          <span className="hidden sm:inline">{isWinter ? 'Winter On' : 'Winter'}</span>
-        </button>
+        {isWinter && <span aria-hidden="true" className="xt-halo" />}
+        <Snowflake
+          className="xt-svg"
+          size={compact ? 16 : 18}
+          strokeWidth={1.9}
+          aria-hidden="true"
+        />
+      </button>
 
-        {/* Attached Popover Caret for Snowfall Slider & Apply/Remove Action */}
-        <button
-          type="button"
-          data-testid="winter-popover-toggle"
-          aria-expanded={open}
-          aria-haspopup="true"
-          aria-label="Winter look and snowfall settings"
-          onClick={() => setOpen((v) => !v)}
-          title="Winter look & Snowfall settings"
-          className={`inline-flex items-center justify-center border-l rounded-r-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-accentRed ${
-            isWinter
-              ? 'border-paper/25 hover:bg-paper/15 text-paper'
-              : 'border-ink/25 hover:bg-paper3 text-dim hover:text-ink'
-          } ${compact ? 'px-2 py-1.5 min-h-[38px]' : 'px-1.5 py-1'}`}
-        >
-          <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
-            aria-hidden="true"
-          />
-        </button>
-      </div>
-
-      {/* Clean Winter Look & Snowfall Popover (No Mode Strip) */}
-      {open && (
+      {showTip && !isWinter && !isBusy && panelPos && (
         <div
-          role="region"
-          aria-label="Winter look controls"
-          className="fixed left-3 right-3 top-24 sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:w-72 rounded-xl border-2 border-ink bg-paper text-ink shadow-sketchy p-3.5 z-50 space-y-3 whitespace-normal"
+          role="status"
+          data-testid="winter-promo-tip"
+          className="xt-tip"
+          style={
+            {
+              top: `${panelPos.top}px`,
+              left: `${panelPos.left}px`,
+              '--xt-beak-left': `${panelPos.beakLeft}px`,
+            } as React.CSSProperties
+          }
         >
-          <div className="flex items-center justify-between gap-2 border-b border-dashed border-ink/25 pb-2">
-            <div className="flex items-center gap-1.5">
-              <Snowflake className="w-4 h-4 text-accentBlue" aria-hidden="true" />
-              <span className="font-hand text-xl font-bold leading-none">Winter look</span>
+          <div aria-hidden="true" className="xt-tip-beak" />
+          <div className="xt-tip-sheet">
+            <div className="xt-tip-row">
+              <span className="xt-tip-tag">WINTER LOOK</span>
+              <button type="button" onClick={handleTryIt} className="xt-tip-try">
+                <span>Try it</span>
+                <ChevronRight size={13} strokeWidth={2.4} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={markHintSeen}
+                aria-label="Dismiss Winter look hint"
+                className="xt-tip-close"
+              >
+                <X size={13} strokeWidth={2.2} aria-hidden="true" />
+              </button>
             </div>
-            <span className="font-mono text-[11px] font-bold px-2 py-0.5 rounded bg-paper2 border border-ink/25 text-ink">
-              {isWinter ? 'On' : 'Off'}
-            </span>
+            <p className="xt-tip-msg">Freeze the page and let it snow.</p>
+          </div>
+        </div>
+      )}
+
+      {popOpen && isWinter && panelPos && (
+        <div
+          role="dialog"
+          aria-label="Winter look settings"
+          data-testid="winter-popover-menu"
+          className="xt-pop"
+          style={{
+            top: `${panelPos.top}px`,
+            left: `${panelPos.left}px`,
+          }}
+        >
+          <div className="xt-pop-head">
+            <span className="xt-pop-title">Winter look</span>
           </div>
 
-          {/* Snowfall Intensity Slider */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-semibold">
-              <label htmlFor="winter-snowfall-slider" className="text-ink">
+          <div className="xt-pop-block">
+            <div className="xt-pop-row">
+              <label htmlFor={sliderId} className="xt-pop-label">
                 Snowfall
               </label>
-              <span className="font-mono text-accentBlue font-bold">
-                {prefersReducedMotion
-                  ? 'Reduced motion'
-                  : !snowEnabled || snowIntensity === 0
-                  ? 'Off'
-                  : snowIntensity >= 95
-                  ? 'Full'
-                  : `${snowIntensity}%`}
+              <span data-testid="winter-snowfall-readout" className="xt-pop-val">
+                {readout}
               </span>
             </div>
+
             <input
-              id="winter-snowfall-slider"
+              id={sliderId}
+              data-testid="winter-snowfall-slider"
               type="range"
               min={0}
               max={100}
-              step={10}
+              step={5}
+              value={displayIntensity}
               disabled={prefersReducedMotion}
-              value={snowEnabled ? snowIntensity : 0}
               onChange={(e) => setSnowIntensity(Number(e.target.value))}
-              className="w-full h-2 rounded-full bg-paper3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              aria-label="Snowfall intensity"
+              className="xt-range"
+              style={{ '--xt-fill': `${displayIntensity}%` } as React.CSSProperties}
             />
-            <p className="text-[11px] text-dim leading-snug">
+
+            <p className="xt-pop-note">
               {prefersReducedMotion
-                ? 'Disabled because Reduced Motion is enabled in your OS settings.'
+                ? 'Reduced motion is active on your device, so snowfall animation is paused.'
                 : 'Below Full it snows in showers, with rests in between. Lower is lighter on a phone.'}
             </p>
           </div>
 
-          {/* Single Apply / Remove Action Button */}
           <button
             type="button"
-            onClick={(e) => {
-              setOpen(false);
-              triggerWinterTransition('toggle', true, { x: e.clientX, y: e.clientY });
-            }}
-            className="winter-snowcap w-full py-2 px-3 rounded-lg border-2 border-ink bg-ink text-paper font-bold text-xs sm:text-sm hover:opacity-95 transition-opacity"
+            data-testid="winter-switch-off-btn"
+            onClick={handleSwitchOff}
+            className="xt-off-btn"
           >
-            {isWinter ? 'Switch the look off' : 'Switch the look on'}
+            Switch the look off
           </button>
         </div>
       )}

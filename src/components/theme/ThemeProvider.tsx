@@ -9,13 +9,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { SnowfallCanvas } from './SnowfallCanvas';
-import { WinterTransitionOverlay } from './WinterTransitionOverlay';
-import { ClickSparkBurst, SparkOrigin } from './ClickSparkBurst';
+import { SnowCapsController } from './SnowCapsController';
+import { XmasSnowOverlay } from './XmasSnowOverlay';
+import { WinterTransitionOrigin, WinterTransitionOverlay } from './WinterTransitionOverlay';
 
 export type ThemePreference = 'paper' | 'winter' | 'system-season';
 export type ResolvedTheme = 'paper' | 'winter';
-export type TransitionPhase = 'idle' | 'freezing' | 'shattering';
+export type TransitionPhase = 'idle' | 'freezing' | 'cracking' | 'shattering';
 
 export const THEME_STORAGE_KEY = 'thefirstsemester.theme.v1';
 export const SNOW_STORAGE_KEY = 'thefirstsemester.snow.v1';
@@ -62,26 +62,44 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function applyDomTheme(resolved: ResolvedTheme) {
+function applyDomTheme(resolved: ResolvedTheme, silentSwap = false) {
   if (typeof document === 'undefined') return;
-  document.documentElement.setAttribute('data-theme', resolved);
+  const root = document.documentElement;
+  if (silentSwap) {
+    root.classList.add('xmas-swap');
+  }
+  root.setAttribute('data-theme', resolved);
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) {
     meta.setAttribute('content', THEME_META_COLORS[resolved]);
   }
+  if (silentSwap) {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        root.classList.remove('xmas-swap');
+      });
+    });
+  }
+}
+
+function getDefaultIntensity(): number {
+  if (typeof window === 'undefined') return 70;
+  const coarse =
+    typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+  return coarse || window.innerWidth < 700 ? 35 : 70;
 }
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [themePref, setThemePrefState] = useState<ThemePreference>('paper');
   const [snowEnabled, setSnowEnabledState] = useState<boolean>(false);
-  const [snowIntensity, setSnowIntensityState] = useState<number>(80);
+  const [snowIntensity, setSnowIntensityState] = useState<number>(70);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
   const [hydrated, setHydrated] = useState<boolean>(false);
   const [transitionPhase, setTransitionPhase] = useState<TransitionPhase>('idle');
   const [transitionTarget, setTransitionTarget] = useState<ResolvedTheme | null>(null);
-  const [spark, setSpark] = useState<SparkOrigin | null>(null);
+  const [transitionOrigin, setTransitionOrigin] = useState<WinterTransitionOrigin | null>(null);
+  const [arriving, setArriving] = useState<boolean>(false);
   const timersRef = useRef<number[]>([]);
-  const sparkIdRef = useRef<number>(1);
 
   const clearTransitionTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -97,7 +115,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     let initialPref: ThemePreference = 'paper';
     let initialSnow = false;
-    let initialIntensity = 80;
+    let initialIntensity = getDefaultIntensity();
 
     try {
       const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
@@ -107,9 +125,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (localStorage.getItem(SNOW_STORAGE_KEY) === '1') {
         initialSnow = true;
       }
-      const rawInt = Number(localStorage.getItem(SNOW_INTENSITY_KEY));
-      if (Number.isFinite(rawInt) && rawInt >= 10 && rawInt <= 100) {
-        initialIntensity = Math.round(rawInt);
+      const rawIntStr = localStorage.getItem(SNOW_INTENSITY_KEY);
+      if (rawIntStr !== null) {
+        const rawInt = Number(rawIntStr);
+        if (Number.isFinite(rawInt) && rawInt >= 0 && rawInt <= 100) {
+          initialIntensity = Math.round(rawInt);
+        }
       }
     } catch {
       // Ignore storage errors
@@ -133,13 +154,19 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (!mq) return;
     const onMotionChange = (e: MediaQueryListEvent) => {
       setPrefersReducedMotion(e.matches);
+      if (e.matches) {
+        clearTransitionTimers();
+        setTransitionPhase('idle');
+        setTransitionTarget(null);
+        setTransitionOrigin(null);
+      }
     };
     if (typeof mq.addEventListener === 'function') {
       mq.addEventListener('change', onMotionChange);
       return () => mq.removeEventListener('change', onMotionChange);
     }
     return undefined;
-  }, []);
+  }, [clearTransitionTimers]);
 
   const resolvedTheme = useMemo<ResolvedTheme>(
     () => resolveThemePreference(themePref),
@@ -153,23 +180,28 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const w = window as unknown as { __snowLoopRunning?: boolean; __snowFrameCount?: number };
+    const w = window as unknown as {
+      __snowLoopRunning?: boolean;
+      __snowFrameCount?: number;
+      __snowMode?: string;
+    };
     if (!snowEnabled || snowIntensity <= 0 || prefersReducedMotion) {
       w.__snowLoopRunning = false;
+      w.__snowMode = 'none';
       if (typeof w.__snowFrameCount !== 'number') {
         w.__snowFrameCount = 0;
       }
     }
   }, [snowEnabled, snowIntensity, prefersReducedMotion]);
 
-  const setThemePref = useCallback((next: ThemePreference) => {
+  const setThemePref = useCallback((next: ThemePreference, silentSwap = false) => {
     const safeNext: ThemePreference = isValidThemePreference(next) ? next : 'paper';
     setThemePrefState(safeNext);
-    applyDomTheme(resolveThemePreference(safeNext));
+    applyDomTheme(resolveThemePreference(safeNext), silentSwap);
     try {
       localStorage.setItem(THEME_STORAGE_KEY, safeNext);
     } catch {
-      // ignore storage errors
+      // Ignore storage errors
     }
   }, []);
 
@@ -179,12 +211,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       localStorage.setItem(SNOW_STORAGE_KEY, safeNext ? '1' : '0');
     } catch {
-      // ignore storage errors
+      // Ignore storage errors
     }
   }, []);
 
   const setSnowIntensity = useCallback((next: number) => {
     const clamped = Math.max(0, Math.min(100, Math.round(next)));
+    setSnowIntensityState(clamped);
+    try {
+      localStorage.setItem(SNOW_INTENSITY_KEY, String(clamped));
+    } catch {
+      // Ignore storage errors
+    }
     if (clamped === 0) {
       setSnowEnabledState(false);
       try {
@@ -192,10 +230,8 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       } catch {}
       return;
     }
-    setSnowIntensityState(clamped);
     setSnowEnabledState(true);
     try {
-      localStorage.setItem(SNOW_INTENSITY_KEY, String(clamped));
       localStorage.setItem(SNOW_STORAGE_KEY, '1');
     } catch {}
   }, []);
@@ -213,11 +249,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
             : 'winter'
           : targetMode;
 
-      const applySwitch = () => {
-        setThemePref(nextTheme);
+      const applySwitch = (silentSwap: boolean) => {
+        setThemePref(nextTheme, silentSwap);
         if (toggleSnow) {
           if (nextTheme === 'winter') {
             setSnowEnabled(true);
+            setSnowIntensityState((curr) => (curr <= 0 ? getDefaultIntensity() : curr));
           } else {
             setSnowEnabled(false);
           }
@@ -228,47 +265,69 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         clearTransitionTimers();
         setTransitionPhase('idle');
         setTransitionTarget(null);
-        applySwitch();
+        setTransitionOrigin(null);
+        setArriving(false);
+        applySwitch(false);
         return;
       }
 
-      if (sparkCoords && (sparkCoords.x > 0 || sparkCoords.y > 0)) {
-        setSpark({
-          id: sparkIdRef.current++,
-          x: sparkCoords.x,
-          y: sparkCoords.y,
-          tone: nextTheme,
-        });
-      }
-
       clearTransitionTimers();
+      setArriving(false);
+      setTransitionOrigin(
+        sparkCoords && (sparkCoords.x > 0 || sparkCoords.y > 0)
+          ? { ox: `${sparkCoords.x}px`, oy: `${sparkCoords.y}px` }
+          : { ox: '50%', oy: '24px' }
+      );
       setTransitionTarget(nextTheme);
       setTransitionPhase('freezing');
 
-      const t1 = window.setTimeout(() => {
-        applySwitch();
-        setTransitionPhase('shattering');
-      }, 480);
+      if (nextTheme === 'winter') {
+        // reanime.cz Freeze -> Crack -> Shatter choreography
+        const tSwap = window.setTimeout(() => {
+          applySwitch(true);
+          setTransitionPhase('cracking');
+        }, 1640);
 
-      const t2 = window.setTimeout(() => {
-        setTransitionPhase('idle');
-        setTransitionTarget(null);
-      }, 1260);
+        const tShatter = window.setTimeout(() => {
+          setTransitionPhase('shattering');
+          setArriving(true);
+        }, 2550);
 
-      timersRef.current = [t1, t2];
+        const tEnd = window.setTimeout(() => {
+          setTransitionPhase('idle');
+          setTransitionTarget(null);
+          setTransitionOrigin(null);
+        }, 3350);
+
+        const tCalm = window.setTimeout(() => {
+          setArriving(false);
+        }, 8200);
+
+        timersRef.current = [tSwap, tShatter, tEnd, tCalm];
+      } else {
+        // reanime.cz Rounded Vertical Curtains Thaw back to Paper
+        const tSwap = window.setTimeout(() => {
+          applySwitch(true);
+          setTransitionPhase('shattering');
+        }, 500);
+
+        const tEnd = window.setTimeout(() => {
+          setTransitionPhase('idle');
+          setTransitionTarget(null);
+          setTransitionOrigin(null);
+        }, 2100);
+
+        timersRef.current = [tSwap, tEnd];
+      }
     },
     [resolvedTheme, prefersReducedMotion, clearTransitionTimers, setThemePref, setSnowEnabled]
   );
-
-  const handleSparkComplete = useCallback(() => {
-    setSpark(null);
-  }, []);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
       themePref,
       resolvedTheme,
-      setThemePref,
+      setThemePref: (next) => setThemePref(next, false),
       snowEnabled,
       setSnowEnabled,
       snowIntensity,
@@ -296,18 +355,18 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   return (
     <ThemeContext.Provider value={value}>
       {children}
-      <WinterTransitionOverlay phase={transitionPhase} targetTheme={transitionTarget} />
-      <ClickSparkBurst
-        spark={spark}
-        prefersReducedMotion={prefersReducedMotion}
-        onComplete={handleSparkComplete}
+      <WinterTransitionOverlay
+        phase={transitionPhase}
+        targetTheme={transitionTarget}
+        origin={transitionOrigin}
       />
-      <SnowfallCanvas
+      <XmasSnowOverlay
         enabled={snowEnabled && !prefersReducedMotion}
         intensity={snowIntensity}
-        resolvedTheme={resolvedTheme}
+        arriving={arriving}
         prefersReducedMotion={prefersReducedMotion}
       />
+      <SnowCapsController resolvedTheme={resolvedTheme} transitionPhase={transitionPhase} />
     </ThemeContext.Provider>
   );
 };
@@ -321,7 +380,7 @@ export function useTheme(): ThemeContextValue {
       setThemePref: () => {},
       snowEnabled: false,
       setSnowEnabled: () => {},
-      snowIntensity: 80,
+      snowIntensity: 70,
       setSnowIntensity: () => {},
       prefersReducedMotion: false,
       transitionPhase: 'idle',

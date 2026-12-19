@@ -22,6 +22,10 @@ const EXEMPTIONS: ExemptionRule[] = [
     reason: 'Theme registry definitions & pre-hydration default palette values',
   },
   {
+    filePattern: /^src\/components\/theme\/winterEffects\.ts$/,
+    reason: 'Procedural ice-sheet, frost-fern, snow-sprite, and Catmull-Rom SVG snow-cap textures',
+  },
+  {
     filePattern: /^src\/components\/canvas\/Builder\.ts$/,
     reason: 'Semantic Paper COL dictionary & runtime resolveCanvasColor mapper',
   },
