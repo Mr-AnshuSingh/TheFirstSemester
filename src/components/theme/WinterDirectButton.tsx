@@ -249,7 +249,10 @@ export const WinterDirectButton: React.FC<WinterDirectButtonProps> = ({ compact 
           }}
         >
           <div className="xt-pop-head">
-            <span className="xt-pop-title">Winter look</span>
+            <span className="xt-pop-head-title">
+              <Snowflake className="xt-pop-icon" size={18} strokeWidth={2.1} aria-hidden="true" />
+              <span className="xt-pop-title">Winter look</span>
+            </span>
           </div>
 
           <div className="xt-pop-block">

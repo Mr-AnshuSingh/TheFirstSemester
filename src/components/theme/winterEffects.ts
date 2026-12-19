@@ -347,31 +347,37 @@ export function buildIceShards(): IceShardSpec[] {
 
 /**
  * Generates a seeded Catmull-Rom to cubic Bezier SVG snow-cap data URI tailored to width w and rise.
+ * Builds a convex fluffy snow mound piling UPWARD from the button's top edge with a crisp frost rim
+ * so snow drapes right-side-up on both light and filled buttons.
  */
 export function buildSnowCapDataUri(width: number, rise: number, seedKey: string): string {
   const w = Math.max(30, Math.round(width));
-  const skirt = 9;
-  const h = rise + skirt;
+  const overhang = 6;
+  const h = rise + overhang;
+  const baseLine = rise + 0.8;
   const rng = mulberry32(fnv1a(seedKey));
 
-  const segments = Math.max(4, Math.min(12, Math.round(w / 24)));
+  // Build rounded convex snow lobes along top edge (higher snow crest toward middle, tapering neatly at sides)
+  const segments = Math.max(6, Math.min(14, Math.round(w / 18)));
   const topPts: [number, number][] = [];
 
+  const phase = rng() * Math.PI;
   for (let i = 0; i <= segments; i++) {
-    const x = (i / segments) * w;
+    const t = i / segments;
+    const x = t * w;
     let y: number;
     if (i === 0 || i === segments) {
-      y = rise + 1.5;
+      y = baseLine;
     } else {
-      const hump = Math.sin((i / segments) * Math.PI) * (rise * 0.55);
-      const wave = (rng() - 0.35) * (rise * 0.45);
-      y = Math.max(1.2, Math.min(rise - 0.8, rise - hump + wave));
+      const arch = Math.pow(Math.sin(t * Math.PI), 0.55) * (rise * 0.72);
+      const pillows = Math.abs(Math.sin(t * Math.PI * 2.5 + phase)) * (rise * 0.22) * Math.sin(t * Math.PI);
+      y = Math.max(1.1, Math.min(baseLine - 1.5, baseLine - arch - pillows));
     }
     topPts.push([Number(x.toFixed(1)), Number(y.toFixed(1))]);
   }
 
-  // Smooth Catmull-Rom spline along top drift
-  let d = `M 1.5 ${rise + 3} Q 0.5 ${rise} ${topPts[0][0]} ${topPts[0][1]}`;
+  // Smooth Catmull-Rom spline along convex upper snowbank pillows
+  let d = `M 1.0 ${(baseLine + 1.6).toFixed(1)} Q 0.6 ${baseLine.toFixed(1)} ${topPts[0][0]} ${topPts[0][1]}`;
   for (let i = 0; i < topPts.length - 1; i++) {
     const p0 = topPts[Math.max(0, i - 1)];
     const p1 = topPts[i];
@@ -384,18 +390,29 @@ export function buildSnowCapDataUri(width: number, rise: number, seedKey: string
     d += ` C ${cp1x} ${cp1y}, ${cp2x} ${cp2y}, ${p2[0]} ${p2[1]}`;
   }
 
-  // Right wrap + undulating bottom drip skirt
-  d += ` Q ${(w - 0.5).toFixed(1)} ${rise} ${(w - 1.5).toFixed(1)} ${rise + 3.2}`;
-  const drips = Math.max(1, Math.floor(w / 95));
-  const botSteps = drips * 2 + 2;
-  for (let j = botSteps; j >= 0; j--) {
-    const bx = ((j / botSteps) * (w - 4) + 2).toFixed(1);
-    const isDrip = j % 2 === 1 && j > 0 && j < botSteps;
-    const by = (rise + (isDrip ? 5.2 + rng() * 2.4 : 2.2 + rng() * 1.1)).toFixed(1);
-    d += ` L ${bx} ${by}`;
-  }
-  d += ' Z';
+  // Rounded right shoulder wrapping onto button top border
+  d += ` Q ${(w - 0.6).toFixed(1)} ${baseLine.toFixed(1)} ${(w - 1.0).toFixed(1)} ${(baseLine + 1.6).toFixed(1)}`;
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="#fff"/><stop offset=".82" stop-color="#dcebfb"/><stop offset="1" stop-color="#b9d7f4"/></linearGradient></defs><path d="${d}" transform="translate(0 1.8)" fill="#08305f" fill-opacity=".34"/><path d="${d}" fill="url(#g)" stroke="#628cb5" stroke-opacity=".55" stroke-width=".8"/></svg>`;
+  // Gentle downward pillowy overhang gripping button top border
+  const botSteps = Math.max(5, Math.min(11, Math.round(w / 26)));
+  const botPts: [number, number][] = [];
+  for (let j = botSteps; j >= 0; j--) {
+    const u = j / botSteps;
+    const bx = 1.4 + u * (w - 2.8);
+    const taper = Math.sin(u * Math.PI);
+    const dip = (j % 2 === 1 ? 2.4 : 1.0) * taper;
+    const by = baseLine + 1.2 + dip;
+    botPts.push([Number(bx.toFixed(1)), Number(by.toFixed(1))]);
+  }
+  for (let k = 0; k < botPts.length - 1; k++) {
+    const b0 = botPts[k];
+    const b1 = botPts[k + 1];
+    const mx = ((b0[0] + b1[0]) / 2).toFixed(1);
+    const my = ((b0[1] + b1[1]) / 2).toFixed(1);
+    d += ` Q ${b0[0]} ${b0[1]} ${mx} ${my}`;
+  }
+  d += ` L ${botPts[botPts.length - 1][0]} ${botPts[botPts.length - 1][1]} Z`;
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".62" stop-color="#ffffff"/><stop offset="1" stop-color="#d4e6f6"/></linearGradient></defs><path d="${d}" fill="url(#g)" stroke="#4c6f93" stroke-opacity=".82" stroke-width="1.15" stroke-linejoin="round"/></svg>`;
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
 }

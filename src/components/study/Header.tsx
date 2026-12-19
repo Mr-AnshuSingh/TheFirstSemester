@@ -604,6 +604,22 @@ export const Header: React.FC<HeaderProps> = ({
                   role="menuitem"
                   onClick={() => {
                     setToolsOpen(false);
+                    onOpenPlanModal();
+                  }}
+                  className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium"
+                >
+                  <Calendar className="w-4 h-4 text-accentRed shrink-0" />
+                  <div>
+                    <strong className="block text-ink">Exam Plan</strong>
+                    <span className="text-[11px] text-dim">Six-week exam countdown plan</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setToolsOpen(false);
                     onOpenBackupModal();
                   }}
                   className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium border-t border-dashed border-ink/20 pt-1.5"
@@ -640,16 +656,6 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* Direct Winter Freeze & Snowfall Control */}
           <WinterDirectButton />
-
-          {/* Primary Action Button: Exam Plan */}
-          <button
-            type="button"
-            className="btn red font-bold text-xs md:text-sm px-3 py-1.5 shadow-sketchy"
-            onClick={onOpenPlanModal}
-            title="Six-Week Exam Countdown Plan"
-          >
-            Exam plan
-          </button>
         </div>
       </div>
 

@@ -1752,7 +1752,7 @@ html.xmas-swap *::after {
   width: 36px;
   height: 36px;
   border-radius: 8px;
-  border: 1px solid rgba(var(--ink-rgb), 0.28);
+  border: 1px solid rgb(var(--ink-rgb) / 0.28);
   background: var(--paper);
   color: var(--ink);
   cursor: pointer;
@@ -1780,7 +1780,7 @@ html.xmas-swap *::after {
 }
 
 .xt.xt-on {
-  background: rgba(var(--blue-rgb), 0.14);
+  background: rgb(var(--blue-rgb) / 0.14);
   border-color: var(--blue);
   color: var(--blue);
 }
@@ -1789,8 +1789,8 @@ html.xmas-swap *::after {
   position: absolute;
   inset: -4px;
   border-radius: 11px;
-  border: 1.5px solid rgba(var(--blue-rgb), 0.45);
-  box-shadow: 0 0 10px rgba(var(--blue-rgb), 0.26);
+  border: 1.5px solid rgb(var(--blue-rgb) / 0.45);
+  box-shadow: 0 0 10px rgb(var(--blue-rgb) / 0.26);
   pointer-events: none;
   animation: xtHaloPulse 2.8s ease-in-out infinite;
 }
@@ -1806,12 +1806,13 @@ html.xmas-swap *::after {
   }
 }
 
-/* First-visit chamfered promo tooltip (.xt-tip) */
+/* First-visit notebook card promo tooltip (.xt-tip) */
 .xt-tip {
   position: fixed;
   width: max-content;
   max-width: min(270px, calc(100vw - 24px));
   z-index: 95;
+  font-family: var(--body);
   animation: xtPopIn 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
@@ -1822,23 +1823,21 @@ html.xmas-swap *::after {
   right: auto;
   width: 12px;
   height: 12px;
-  background: #141920;
-  border-left: 1px solid #5cb4ff;
-  border-top: 1px solid #5cb4ff;
+  background: var(--surface-card);
+  border-left: 2px solid var(--ink);
+  border-top: 2px solid var(--ink);
   transform: rotate(45deg);
-  z-index: 1;
+  z-index: 2;
 }
 
 .xt-tip-sheet {
   position: relative;
-  background: #141920;
-  color: #f4f7fb;
-  border: 1px solid rgba(92, 180, 255, 0.55);
-  border-top: 2px solid #5cb4ff;
-  border-radius: 6px;
+  background: var(--surface-card);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
   padding: 9px 11px 10px;
-  box-shadow: 0 12px 28px rgba(10, 18, 28, 0.36);
-  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+  box-shadow: 3px 3px 0 rgb(var(--ink-rgb) / 0.88);
 }
 
 .xt-tip-row {
@@ -1849,10 +1848,12 @@ html.xmas-swap *::after {
 }
 
 .xt-tip-tag {
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: #5cb4ff;
+  font-family: var(--hand);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--blue);
   margin-right: auto;
 }
 
@@ -1860,20 +1861,21 @@ html.xmas-swap *::after {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  font-size: 11px;
+  font-family: var(--body);
+  font-size: 11.5px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #f4f7fb;
-  background: rgba(92, 180, 255, 0.2);
-  border: 1px solid rgba(92, 180, 255, 0.45);
-  border-radius: 4px;
-  padding: 2px 7px;
+  color: var(--ink);
+  background: var(--paper2);
+  border: 1.5px solid var(--ink);
+  border-radius: 5px;
+  padding: 2px 8px;
+  box-shadow: 1.5px 1.5px 0 rgb(var(--ink-rgb) / 0.82);
   cursor: pointer;
+  transition: background-color 0.14s ease, transform 0.12s ease;
 }
 
 .xt-tip-try:hover {
-  background: rgba(92, 180, 255, 0.34);
+  background: var(--paper3);
 }
 
 .xt-tip-close {
@@ -1882,37 +1884,39 @@ html.xmas-swap *::after {
   justify-content: center;
   width: 22px;
   height: 22px;
-  border-radius: 4px;
-  color: #b7c4d3;
+  border-radius: 5px;
+  color: var(--dim);
   background: transparent;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
 }
 
 .xt-tip-close:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  color: var(--ink);
+  border-color: rgb(var(--ink-rgb) / 0.28);
+  background: var(--paper2);
 }
 
 .xt-tip-msg {
   margin: 0;
+  font-family: var(--body);
   font-size: 12.5px;
-  line-height: 1.4;
-  color: #dce5ef;
+  line-height: 1.45;
+  color: var(--dim);
 }
 
-/* Active Winter Look controls popover (.xt-pop) */
+/* Active Winter Look controls popover (.xt-pop) — matches notebook card aesthetic */
 .xt-pop {
   position: fixed;
   width: 272px;
   max-width: calc(100vw - 24px);
-  background: #141920;
-  color: #f4f7fb;
-  border: 1px solid rgba(92, 180, 255, 0.55);
-  border-top: 2px solid #5cb4ff;
-  border-radius: 10px;
+  background: var(--surface-card);
+  color: var(--ink);
+  font-family: var(--body);
+  border: 2px solid var(--ink);
+  border-radius: 9px;
   padding: 13px 14px 14px;
-  box-shadow: 0 16px 34px rgba(10, 18, 28, 0.42);
+  box-shadow: 3px 3px 0 rgb(var(--ink-rgb) / 0.88);
   z-index: 95;
   text-align: left;
   animation: xtPopIn 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -1936,50 +1940,67 @@ html.xmas-swap *::after {
   margin-bottom: 10px;
 }
 
+.xt-pop-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.xt-pop-icon {
+  color: var(--blue);
+  flex-shrink: 0;
+}
+
 .xt-pop-title {
-  font-size: 15px;
+  font-family: var(--hand);
+  font-size: 24px;
+  line-height: 1.05;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--ink);
 }
 
 .xt-pop-block {
   padding-bottom: 12px;
   margin-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  border-bottom: 1px dashed rgb(var(--ink-rgb) / 0.26);
 }
 
 .xt-pop-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   justify-content: space-between;
   margin-bottom: 8px;
 }
 
 .xt-pop-label {
-  font-size: 13px;
+  font-family: var(--body);
+  font-size: 13.5px;
   font-weight: 600;
-  color: #dce5ef;
+  color: var(--ink);
 }
 
 .xt-pop-val {
-  font-size: 13px;
+  font-family: var(--hand);
+  font-size: 22px;
+  line-height: 1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  color: #8fd0ff;
+  color: var(--blue);
 }
 
 .xt-range {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 5px;
+  height: 6px;
   border-radius: 999px;
+  border: 1px solid rgb(var(--ink-rgb) / 0.28);
   background: linear-gradient(
     to right,
-    #5cb4ff 0%,
-    #5cb4ff var(--xt-fill, 70%),
-    rgba(255, 255, 255, 0.18) var(--xt-fill, 70%),
-    rgba(255, 255, 255, 0.18) 100%
+    var(--blue) 0%,
+    var(--blue) var(--xt-fill, 70%),
+    rgb(var(--ink-rgb) / 0.16) var(--xt-fill, 70%),
+    rgb(var(--ink-rgb) / 0.16) 100%
   );
   outline: none;
   cursor: pointer;
@@ -1991,9 +2012,9 @@ html.xmas-swap *::after {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid #5cb4ff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  background: var(--surface-card);
+  border: 2px solid var(--ink);
+  box-shadow: 1.5px 1.5px 0 var(--ink);
   cursor: pointer;
 }
 
@@ -2001,39 +2022,47 @@ html.xmas-swap *::after {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #ffffff;
-  border: 2px solid #5cb4ff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  background: var(--surface-card);
+  border: 2px solid var(--ink);
+  box-shadow: 1.5px 1.5px 0 var(--ink);
   cursor: pointer;
 }
 
 .xt-pop-note {
   margin: 8px 0 0;
-  font-size: 11.5px;
+  font-family: var(--body);
+  font-size: 12px;
   line-height: 1.45;
-  color: #9fb0c3;
+  color: var(--dim);
 }
 
 .xt-off-btn {
   width: 100%;
   min-height: 36px;
   border-radius: 7px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background: rgba(255, 255, 255, 0.08);
-  color: #f4f7fb;
+  border: 1.5px solid var(--ink);
+  background: var(--paper2);
+  color: var(--ink);
+  font-family: var(--body);
   font-size: 13px;
   font-weight: 600;
+  box-shadow: 2px 2px 0 rgb(var(--ink-rgb) / 0.85);
   cursor: pointer;
-  transition: background-color 0.16s ease, border-color 0.16s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
 .xt-off-btn:hover {
-  background: rgba(255, 255, 255, 0.15);
-  border-color: rgba(92, 180, 255, 0.65);
+  background: rgb(var(--red-rgb) / 0.1);
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.xt-off-btn:active {
+  transform: translate(1px, 1px);
 }
 
 .xt-off-btn:focus-visible {
-  outline: 2px solid #5cb4ff;
+  outline: 2px solid var(--red);
   outline-offset: 2px;
 }
 

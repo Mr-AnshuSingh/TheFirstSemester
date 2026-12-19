@@ -42,8 +42,12 @@ test.describe('Accessibility (a11y) & Modal Keyboard Navigation', () => {
     await page.keyboard.press('Escape');
     await expect(notesModal).toBeHidden();
 
-    // 4. Open Exam Plan Modal from Header
-    const planBtn = page.locator('button:has-text("Exam Plan"), button:has-text("Plan")').first();
+    // 4. Open Exam Plan Modal from Tools menu
+    if (await toolsBtn.isVisible()) {
+      await toolsBtn.click();
+      await page.waitForTimeout(150);
+    }
+    const planBtn = page.locator('button:has-text("Exam Plan")').first();
     await planBtn.click();
 
     const planModal = page.locator('#modal[aria-label="Exam plan"]');

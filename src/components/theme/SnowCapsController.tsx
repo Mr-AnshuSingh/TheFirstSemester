@@ -117,10 +117,10 @@ export const SnowCapsController: React.FC<SnowCapsControllerProps> = ({
         cap.setAttribute('aria-hidden', 'true');
         cap.setAttribute('data-xf-w', String(roundW));
         const seedKey = `${text}|${el.getAttribute('aria-label') || ''}|${roundW}`;
-        cap.style.top = `-${rise}px`;
-        cap.style.left = tlRadius > 8 ? '4px' : '-2px';
-        cap.style.right = tlRadius > 8 ? '4px' : '-2px';
-        cap.style.height = `${rise + 9}px`;
+        cap.style.top = `-${Math.round(rise * 0.72)}px`;
+        cap.style.left = tlRadius > 8 ? '3px' : '-2px';
+        cap.style.right = tlRadius > 8 ? '3px' : '-2px';
+        cap.style.height = `${rise + 5}px`;
         cap.style.backgroundImage = buildSnowCapDataUri(w, rise, seedKey);
         el.appendChild(cap);
       });
