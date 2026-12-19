@@ -82,7 +82,13 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 3. Static Next.js assets (_next/static/...)
+  // Cache-first only for content-hashed production chunks; network-first for unhashed dev bundles.
   if (url.pathname.startsWith('/_next/static/')) {
+    const isHashedProdAsset = /[.-][0-9a-f]{8,}\./i.test(url.pathname);
+    if (!isHashedProdAsset) {
+      event.respondWith(fetch(event.request));
+      return;
+    }
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) => {
         return cache.match(event.request).then((cachedResponse) => {
