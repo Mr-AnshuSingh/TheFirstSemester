@@ -24,6 +24,7 @@ import {
   ArrowRight,
   Compass,
   Home,
+  FlaskConical,
 } from 'lucide-react';
 import { Subject } from '@/types/syllabus';
 import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
@@ -37,6 +38,8 @@ interface HeaderProps {
   totalClearedAll: number;
   totalTopicsAll: number;
   onSelectSubject: (idx: number) => void;
+  onSelectSubjectUnit?: (subIdx: number, unitIdx: number) => void;
+  unitDoneCount?: (subIdx: number, unitIdx: number) => number;
   onOpenNotesModal: () => void;
   onOpenPlanModal: () => void;
   onOpenCommandPalette: () => void;
@@ -57,6 +60,8 @@ export const Header: React.FC<HeaderProps> = ({
   totalClearedAll,
   totalTopicsAll,
   onSelectSubject,
+  onSelectSubjectUnit,
+  unitDoneCount,
   onOpenNotesModal,
   onOpenPlanModal,
   onOpenClassesModal,
@@ -729,6 +734,80 @@ export const Header: React.FC<HeaderProps> = ({
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
+
+      {/* Dedicated Separate Practical Tabs Strip (BEEE Practical & Physics Practical) */}
+      <nav
+        id="practical-tabs"
+        aria-label="Practical Labs"
+        className="flex items-center gap-2 border-t border-ink/15 bg-paper2/35 px-3 py-1 overflow-x-auto scrollbar-none"
+      >
+        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dim shrink-0">
+          Practicals:
+        </span>
+        {(() => {
+          const beeeIdx = subjects.findIndex((s) => s.id === 'beee');
+          const phyIdx = subjects.findIndex((s) => s.id === 'phy');
+          const practicalTabs = [
+            beeeIdx !== -1
+              ? {
+                  id: 'beee-practical',
+                  label: 'BEEE Practical',
+                  subIdx: beeeIdx,
+                  unitIdx: 5,
+                  total: subjects[beeeIdx].units[5]?.topics.length || 16,
+                }
+              : null,
+            phyIdx !== -1
+              ? {
+                  id: 'phy-practical',
+                  label: 'Physics Practical',
+                  subIdx: phyIdx,
+                  unitIdx: 5,
+                  total: subjects[phyIdx].units[5]?.topics.length || 12,
+                }
+              : null,
+          ].filter((t): t is NonNullable<typeof t> => t !== null);
+
+          return practicalTabs.map((tab) => {
+            const isActive =
+              activeSubjectIndex === tab.subIdx && activeUnitIndex === tab.unitIdx;
+            const done = unitDoneCount ? unitDoneCount(tab.subIdx, tab.unitIdx) : 0;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                data-testid={`header-tab-${tab.id}`}
+                aria-pressed={isActive}
+                onClick={() => {
+                  if (onSelectSubjectUnit) {
+                    onSelectSubjectUnit(tab.subIdx, tab.unitIdx);
+                  } else {
+                    onSelectSubject(tab.subIdx);
+                  }
+                }}
+                className={`shrink-0 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border text-xs font-bold transition-colors ${
+                  isActive
+                    ? 'border-accentTeal bg-accentTeal text-paper shadow-xs'
+                    : 'border-ink/35 bg-paper hover:bg-paper3 text-ink'
+                }`}
+              >
+                <FlaskConical
+                  className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-paper' : 'text-accentTeal'}`}
+                  aria-hidden="true"
+                />
+                <span>{tab.label}</span>
+                <span
+                  className={`font-mono text-[11px] font-semibold ${
+                    isActive ? 'text-paper/90' : 'text-dim'
+                  }`}
+                >
+                  {done}/{tab.total}
+                </span>
+              </button>
+            );
+          });
+        })()}
+      </nav>
       {/* ROW 3 (Mobile/Tablet): Active Subject · Unit Context Strip */}
       {activeSubject && activeUnit && (
         <div className="lg:hidden flex items-center justify-between gap-2 px-3 py-1.5 border-t border-ink/20 bg-paper text-xs">

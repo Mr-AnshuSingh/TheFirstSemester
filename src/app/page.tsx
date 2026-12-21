@@ -495,9 +495,9 @@ export default function SemesterOnePage() {
     setShowLanding(false);
   };
 
-  const handleSelectSubjectFromLanding = (subjectIdx: number) => {
+  const handleSelectSubjectFromLanding = (subjectIdx: number, unitIdx: number = 0) => {
     markOnboarded();
-    selectSubjectUnit(subjectIdx, 0);
+    selectSubjectUnit(subjectIdx, unitIdx);
     setShowLanding(false);
   };
 
@@ -519,9 +519,11 @@ export default function SemesterOnePage() {
       <LandingPortal
         subjects={SUBJECTS}
         subjectDoneCount={subjectDoneCount}
+        unitDoneCount={unitDoneCount}
         totalClearedAll={totalClearedAll}
         totalTopicsAll={totalTopicsAll}
-        onSelectSubjectNotebook={handleSelectSubjectFromLanding}
+        onSelectSubjectNotebook={(idx) => handleSelectSubjectFromLanding(idx, 0)}
+        onSelectSubjectUnit={(idx, uIdx) => handleSelectSubjectFromLanding(idx, uIdx)}
         onEnterNotebook={handleEnterNotebook}
       />
     );
@@ -543,6 +545,8 @@ export default function SemesterOnePage() {
         totalClearedAll={totalClearedAll}
         totalTopicsAll={totalTopicsAll}
         onSelectSubject={(idx) => selectSubjectUnit(idx, 0)}
+        onSelectSubjectUnit={(idx, uIdx) => selectSubjectUnit(idx, uIdx)}
+        unitDoneCount={unitDoneCount}
         onOpenNotesModal={() => setNotesModalOpen(true)}
         onOpenPlanModal={() => setPlanModalOpen(true)}
         onOpenClassesModal={() => setClassesModalOpen(true)}

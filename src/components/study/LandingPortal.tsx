@@ -11,6 +11,7 @@ import {
   Clock,
   Compass,
   Cpu,
+  FlaskConical,
   GraduationCap,
   Layers,
   Sparkles,
@@ -24,22 +25,26 @@ const MIDSEM_CODES = new Set(['100111', '100102', '100104', '100105', '100108', 
 interface LandingPortalProps {
   subjects: Subject[];
   subjectDoneCount: (idx: number) => number;
+  unitDoneCount: (subIdx: number, unitIdx: number) => number;
   totalClearedAll: number;
   totalTopicsAll: number;
   onSelectSubjectNotebook: (subjectIndex: number) => void;
+  onSelectSubjectUnit: (subjectIndex: number, unitIndex: number) => void;
   onEnterNotebook: () => void;
 }
 
 export const LandingPortal: React.FC<LandingPortalProps> = ({
   subjects,
   subjectDoneCount,
+  unitDoneCount,
   totalClearedAll,
   totalTopicsAll,
   onSelectSubjectNotebook,
+  onSelectSubjectUnit,
   onEnterNotebook,
 }) => {
   const [selectedSem, setSelectedSem] = useState<'sem1' | 'sem2' | 'roadmap'>('sem1');
-  const [selectedTrack, setSelectedTrack] = useState<'notebook' | 'midsem' | 'endsem'>('notebook');
+  const [selectedTrack, setSelectedTrack] = useState<'notebook' | 'midsem' | 'practicals' | 'endsem'>('notebook');
 
   const semNotice =
     selectedSem === 'sem2'
@@ -201,7 +206,7 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
             <span className="text-sm font-sans text-dim">Filters subject destinations below</span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <button
               type="button"
               aria-pressed={selectedTrack === 'notebook'}
@@ -263,6 +268,30 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
 
             <button
               type="button"
+              aria-pressed={selectedTrack === 'practicals'}
+              onClick={() => setSelectedTrack('practicals')}
+              className={`min-h-[44px] min-w-0 whitespace-normal text-left p-4 rounded-xl border-2 transition-colors flex flex-col gap-1.5 ${
+                selectedTrack === 'practicals'
+                  ? 'border-accentTeal bg-accentTeal/10 shadow-sketchy'
+                  : 'border-ink/35 bg-paper hover:bg-paper2'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="inline-flex items-center gap-2 font-sans text-base font-bold text-ink">
+                  <FlaskConical className="w-4 h-4 text-accentTeal shrink-0" aria-hidden="true" />
+                  Practical Labs
+                </span>
+                <span className="font-mono text-xs font-bold text-accentTeal">
+                  {selectedTrack === 'practicals' ? 'Selected' : '3 Labs'}
+                </span>
+              </div>
+              <p className="font-sans text-sm text-dim leading-relaxed">
+                Dedicated BEEE Practical (LE 1–16), Physics Practical (LE 1–12) &amp; PPS Lab
+              </p>
+            </button>
+
+            <button
+              type="button"
               aria-pressed={selectedTrack === 'endsem'}
               onClick={() => setSelectedTrack('endsem')}
               className={`min-h-[44px] min-w-0 whitespace-normal text-left p-4 rounded-xl border-2 transition-colors flex flex-col gap-1.5 ${
@@ -293,6 +322,107 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
               {semNotice}
             </div>
           )}
+        </section>
+
+        {/* Dedicated Lab Practicals Section (BEEE Practical, Physics Practical, PPS Lab) */}
+        <section aria-labelledby="landing-step-practicals" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="landing-step-practicals" className="font-hand text-2xl sm:text-[28px] font-bold text-ink">
+              Lab Practical Tabs (Direct Practical Access)
+            </h2>
+            <span className="text-sm font-sans text-dim">
+              Jump straight to viva questions, circuit diagrams &amp; experiment records
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            {(() => {
+              const beeeIdx = subjects.findIndex((s) => s.id === 'beee');
+              const phyIdx = subjects.findIndex((s) => s.id === 'phy');
+              const ppsIdx = subjects.findIndex((s) => s.id === 'pps');
+              const practicalCards = [
+                beeeIdx !== -1
+                  ? {
+                      id: 'beee-practical',
+                      code: subjects[beeeIdx].code,
+                      title: 'BEEE Practical',
+                      subtitle: subjects[beeeIdx].units[5]?.t || 'BEEE Lab (LE 1–16)',
+                      desc: '16 electrical & electronics lab experiments with viva key points and circuit setups.',
+                      subIdx: beeeIdx,
+                      unitIdx: 5,
+                      total: subjects[beeeIdx].units[5]?.topics.length || 16,
+                    }
+                  : null,
+                phyIdx !== -1
+                  ? {
+                      id: 'phy-practical',
+                      code: subjects[phyIdx].code,
+                      title: 'Physics Practical',
+                      subtitle: subjects[phyIdx].units[5]?.t || 'Engineering Physics Lab (LE 1–12)',
+                      desc: '12 optics, laser, Hall effect, Planck constant & semiconductor lab experiments.',
+                      subIdx: phyIdx,
+                      unitIdx: 5,
+                      total: subjects[phyIdx].units[5]?.topics.length || 12,
+                    }
+                  : null,
+                ppsIdx !== -1
+                  ? {
+                      id: 'pps-practical',
+                      code: subjects[ppsIdx].code,
+                      title: 'PPS Practical Lab',
+                      subtitle: subjects[ppsIdx].name,
+                      desc: '17 hands-on C programming lab experiments with code runner and output traces.',
+                      subIdx: ppsIdx,
+                      unitIdx: 0,
+                      total: subjects[ppsIdx].topN || 17,
+                    }
+                  : null,
+              ].filter((c): c is NonNullable<typeof c> => c !== null);
+
+              return practicalCards.map((card) => {
+                const done =
+                  card.id === 'pps-practical'
+                    ? subjectDoneCount(card.subIdx)
+                    : unitDoneCount(card.subIdx, card.unitIdx);
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    data-testid={`landing-${card.id}`}
+                    onClick={() => onSelectSubjectUnit(card.subIdx, card.unitIdx)}
+                    className={`min-h-[132px] min-w-0 whitespace-normal text-left rounded-xl border-2 p-4 shadow-sketchy flex flex-col justify-between gap-2.5 transition-colors ${
+                      selectedTrack === 'practicals'
+                        ? 'border-accentTeal bg-accentTeal/10 hover:bg-paper2'
+                        : 'border-ink bg-[#fffdf7] hover:bg-paper2'
+                    }`}
+                  >
+                    <div className="space-y-1 w-full min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-paper2 border border-ink/30 text-ink">
+                          {card.code} · Lab
+                        </span>
+                        <span className="text-xs font-mono font-semibold text-accentTeal">
+                          {card.total} Experiments
+                        </span>
+                      </div>
+                      <h3 className="font-hand text-2xl font-bold leading-tight text-ink flex items-center gap-1.5">
+                        <FlaskConical className="w-4 h-4 text-accentTeal shrink-0" aria-hidden="true" />
+                        <span>{card.title}</span>
+                      </h3>
+                      <p className="font-sans text-sm font-semibold text-ink/90 leading-snug">
+                        {card.subtitle}
+                      </p>
+                      <p className="font-sans text-sm text-dim leading-snug">{card.desc}</p>
+                    </div>
+                    <div className="pt-2 border-t border-dashed border-ink/20 flex items-center justify-between w-full text-xs font-bold text-accentTeal">
+                      <span>Open Practical ({done}/{card.total})</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </div>
+                  </button>
+                );
+              });
+            })()}
+          </div>
         </section>
 
         {/* Step 3: Subject Picker */}

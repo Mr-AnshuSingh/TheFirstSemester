@@ -68,6 +68,7 @@ test.describe('First-Visit Welcome Landing Portal', () => {
 
   test('deep link query parameters bypass landing portal directly and Mid-Sem track routes to /midsem subject', async ({
     page,
+    browser,
   }) => {
     // 1. Fresh context with ?subject=beee&unit=2 opens 3D Notebook directly
     await page.goto('/?subject=beee&unit=2');
@@ -75,15 +76,47 @@ test.describe('First-Visit Welcome Landing Portal', () => {
     await expect(page.locator('#app')).toBeVisible();
     await expect(page.locator('#subs button.chip.on')).toContainText('BEEE');
 
-    // 2. Fresh visit picking Mid-Sem Hub + BEEE opens /midsem?subject=100111
-    await page.evaluate(() => localStorage.clear());
+    // 2. Truly fresh context picking Mid-Sem Hub + BEEE opens /midsem?subject=100111
+    const freshCtx = await browser.newContext({ viewport: page.viewportSize() || { width: 1280, height: 720 } });
+    const freshPage = await freshCtx.newPage();
+    await freshPage.goto('/');
+    await expect(freshPage.locator('#landing-portal')).toBeVisible();
+
+    await freshPage.locator('button:has-text("Mid-Sem Hub")').first().click();
+    await freshPage.getByTestId('landing-subject-beee').click();
+
+    await expect(freshPage).toHaveURL(/\/midsem\?subject=100111/);
+    await expect(freshPage.locator('h1')).toContainText('Mid-Semester Exam Portal');
+    await freshCtx.close();
+  });
+
+  test('separate BEEE Practical and Physics Practical tabs open Lab units directly from Landing Portal and Header', async ({
+    page,
+  }) => {
     await page.goto('/');
     await expect(page.locator('#landing-portal')).toBeVisible();
 
-    await page.locator('button:has-text("Mid-Sem Hub")').first().click();
-    await page.getByTestId('landing-subject-beee').click();
+    // Dedicated Practical tabs visible on Landing Portal
+    const landingBeeeLab = page.getByTestId('landing-beee-practical');
+    const landingPhyLab = page.getByTestId('landing-phy-practical');
+    await expect(landingBeeeLab).toBeVisible();
+    await expect(landingPhyLab).toBeVisible();
 
-    await expect(page).toHaveURL(/\/midsem\?subject=100111/);
-    await expect(page.locator('h1')).toContainText('Mid-Semester Exam Portal');
+    // 1 click on BEEE Practical opens Unit 6 (BEEE Lab LE 1-16) directly
+    await landingBeeeLab.click();
+    await expect(page.locator('#app')).toBeVisible();
+    await expect(page.locator('#subs button.chip')).toHaveCount(8);
+
+    const headerBeeeLab = page.getByTestId('header-tab-beee-practical');
+    const headerPhyLab = page.getByTestId('header-tab-phy-practical');
+    await expect(headerBeeeLab).toHaveAttribute('aria-pressed', 'true');
+    await expect(headerPhyLab).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#stage')).toContainText('BEEE Lab (LE 1–16)');
+
+    // 1 click on Header Physics Practical tab opens Unit 6 (Engineering Physics Lab LE 1-12)
+    await headerPhyLab.click();
+    await expect(headerPhyLab).toHaveAttribute('aria-pressed', 'true');
+    await expect(headerBeeeLab).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#stage')).toContainText('Engineering Physics Lab (LE 1–12)');
   });
 });
