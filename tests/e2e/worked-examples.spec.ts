@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Worked Examples 100% Coverage & Modal Export', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('should display step-by-step worked numerical on Explain tab and contain all 43 worked examples in All Notes modal', async ({
     page,
   }) => {

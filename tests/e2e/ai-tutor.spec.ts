@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('AI Tutor Safe KaTeX Rendering & Resilience', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('should ask a doubt and render KaTeX display and inline math without unparsed artifacts', async ({
     page,
   }) => {

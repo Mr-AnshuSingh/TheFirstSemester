@@ -9,6 +9,7 @@ import dynamic from 'next/dynamic';
 import { KatexText } from '@/components/study/KatexRenderer';
 import { Header } from '@/components/study/Header';
 import { UnitSidebar } from '@/components/study/UnitSidebar';
+import { LandingPortal, ONBOARDED_STORAGE_KEY } from '@/components/study/LandingPortal';
 
 const NotebookCanvas3D = dynamic(
   () => import('@/components/canvas/NotebookCanvas3D').then((m) => m.NotebookCanvas3D),
@@ -123,9 +124,30 @@ export default function SemesterOnePage() {
   const [backupModalOpen, setBackupModalOpen] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
+  const [entryChecked, setEntryChecked] = useState<boolean>(false);
+  const [showLanding, setShowLanding] = useState<boolean>(false);
   const isLoadedRef = useRef<boolean>(false);
 
   useEffect(() => {
+    // Fast synchronous pre-check so deep links and returning users never wait on IndexedDB
+    let hasDeepParams = false;
+    let hasFastOnboard = false;
+    if (typeof window !== 'undefined') {
+      const p = new URLSearchParams(window.location.search);
+      hasDeepParams = Boolean(p.get('subject') || p.get('unit') || p.get('view') || p.get('step'));
+      try {
+        hasFastOnboard =
+          localStorage.getItem(ONBOARDED_STORAGE_KEY) === '1' ||
+          Boolean(localStorage.getItem('semester-taken-apart-v1'));
+      } catch {
+        hasFastOnboard = false;
+      }
+      if (hasDeepParams || hasFastOnboard) {
+        setShowLanding(false);
+        setEntryChecked(true);
+      }
+    }
+
     loadStudyState().then((loaded) => {
       setSt(loaded);
       let validSi = Math.min(SUBJECTS.length - 1, Math.max(0, loaded.at?.[0] || 0));
@@ -166,6 +188,18 @@ export default function SemesterOnePage() {
           }
         }
       }
+
+      const hasIdbProgress =
+        Object.keys(loaded.done || {}).length > 0 ||
+        Object.keys(loaded.customNotes || {}).length > 0 ||
+        Object.keys(loaded.unitViews || {}).length > 0;
+
+      if (!hasDeepParams && !hasFastOnboard && !hasIdbProgress) {
+        setShowLanding(true);
+      } else {
+        setShowLanding(false);
+      }
+      setEntryChecked(true);
 
       setSi(validSi);
       setUi(validUi);
@@ -223,12 +257,12 @@ export default function SemesterOnePage() {
 
   // Phase 4: Debounced persistence effect (~500ms debounce)
   useEffect(() => {
-    if (!isLoadedRef.current) return;
+    if (!isLoadedRef.current || showLanding) return;
     const timer = setTimeout(() => {
       saveStudyState(st);
     }, 500);
     return () => clearTimeout(timer);
-  }, [st]);
+  }, [st, showLanding]);
 
   // Immediate flush before tab close / unmount
   useEffect(() => {
@@ -363,14 +397,14 @@ export default function SemesterOnePage() {
 
   // Sync deep link query params to URL without reloading
   useEffect(() => {
-    if (!isLoadedRef.current || typeof window === 'undefined') return;
+    if (!isLoadedRef.current || showLanding || typeof window === 'undefined') return;
     const url = new URL(window.location.href);
     url.searchParams.set('subject', activeSubject.id);
     url.searchParams.set('unit', String(ui + 1));
     url.searchParams.set('view', currentUnitView.mode);
     url.searchParams.set('step', String(currentUnitView.step + 1));
     window.history.replaceState(null, '', url.toString());
-  }, [activeSubject.id, ui, currentUnitView.mode, currentUnitView.step]);
+  }, [activeSubject.id, ui, currentUnitView.mode, currentUnitView.step, showLanding]);
 
   // Current unit diagrams from activeSubject.dg and topicContent in syllabus order
   const currentUnitDiagrams = useMemo<UnitDiagramItem[]>(() => {
@@ -448,6 +482,51 @@ export default function SemesterOnePage() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [diagramModal]);
 
+  const markOnboarded = () => {
+    try {
+      localStorage.setItem(ONBOARDED_STORAGE_KEY, '1');
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const handleEnterNotebook = () => {
+    markOnboarded();
+    setShowLanding(false);
+  };
+
+  const handleSelectSubjectFromLanding = (subjectIdx: number) => {
+    markOnboarded();
+    selectSubjectUnit(subjectIdx, 0);
+    setShowLanding(false);
+  };
+
+  const handleOpenLandingPortal = () => {
+    setShowLanding(true);
+    if (typeof window !== 'undefined') {
+      const url = new URL(window.location.href);
+      url.search = '';
+      window.history.replaceState(null, '', url.toString());
+    }
+  };
+
+  if (!entryChecked) {
+    return <main aria-label="Loading Study Portal" className="min-h-screen bg-paper text-ink" />;
+  }
+
+  if (showLanding) {
+    return (
+      <LandingPortal
+        subjects={SUBJECTS}
+        subjectDoneCount={subjectDoneCount}
+        totalClearedAll={totalClearedAll}
+        totalTopicsAll={totalTopicsAll}
+        onSelectSubjectNotebook={handleSelectSubjectFromLanding}
+        onEnterNotebook={handleEnterNotebook}
+      />
+    );
+  }
+
   return (
     <main id="app" aria-label="Semester One Study Notebook" className="grid h-screen grid-cols-1 lg:grid-cols-[272px_minmax(0,1fr)_440px] grid-rows-[auto_minmax(0,1fr)]">
       <a
@@ -473,6 +552,7 @@ export default function SemesterOnePage() {
         onOpenFormulaSheet={() => setFormulaSheetModalOpen(true)}
         onOpenBackupModal={() => setBackupModalOpen(true)}
         onOpenAuthModal={() => setAuthModalOpen(true)}
+        onOpenLandingPortal={handleOpenLandingPortal}
       />
 
       <UnitSidebar

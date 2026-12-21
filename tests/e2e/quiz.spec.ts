@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Unit Quiz Flow', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('should open quiz tab, answer questions, finish quiz and calculate score', async ({
     page,
   }) => {

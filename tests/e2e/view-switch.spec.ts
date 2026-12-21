@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('2D/3D View Switch Stability & Rapid Toggling', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('rapid 30x toggling at desktop viewport (1280x720) without errors or blank canvas', async ({ page }) => {
     const consoleErrors: string[] = [];
     page.on('console', (msg) => {

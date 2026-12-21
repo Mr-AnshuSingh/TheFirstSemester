@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Topic Persistence', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('should tick a topic, persist across debounce, and remain ticked after reload', async ({
     page,
   }) => {

@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Accessibility (a11y) & Modal Keyboard Navigation', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('skip-to-content link, focus navigation, and Escape key modal closing', async ({ page }) => {
     await page.goto('/');
 

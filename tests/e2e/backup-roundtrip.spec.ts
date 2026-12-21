@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Backup Export and Import Roundtrip', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('should open backup modal, validate diagnostics, test malformed rejection and valid import', async ({
     page,
   }) => {

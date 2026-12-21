@@ -1,0 +1,403 @@
+'use client';
+
+import React, { useState } from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import {
+  ArrowRight,
+  BookOpen,
+  Calendar,
+  CheckCircle2,
+  Clock,
+  Compass,
+  Cpu,
+  GraduationCap,
+  Layers,
+  Sparkles,
+} from 'lucide-react';
+import { Subject } from '@/types/syllabus';
+
+export const ONBOARDED_STORAGE_KEY = 'thefirstsemester.onboarded.v1';
+
+const MIDSEM_CODES = new Set(['100111', '100102', '100104', '100105', '100108', '100109']);
+
+interface LandingPortalProps {
+  subjects: Subject[];
+  subjectDoneCount: (idx: number) => number;
+  totalClearedAll: number;
+  totalTopicsAll: number;
+  onSelectSubjectNotebook: (subjectIndex: number) => void;
+  onEnterNotebook: () => void;
+}
+
+export const LandingPortal: React.FC<LandingPortalProps> = ({
+  subjects,
+  subjectDoneCount,
+  totalClearedAll,
+  totalTopicsAll,
+  onSelectSubjectNotebook,
+  onEnterNotebook,
+}) => {
+  const [selectedSem, setSelectedSem] = useState<'sem1' | 'sem2' | 'roadmap'>('sem1');
+  const [selectedTrack, setSelectedTrack] = useState<'notebook' | 'midsem' | 'endsem'>('notebook');
+
+  const semNotice =
+    selectedSem === 'sem2'
+      ? '2nd Semester opens next term (Math-II, Engineering Chemistry, PPS-II & Group-B courses). Use 1st Semester tracks below right now.'
+      : selectedSem === 'roadmap'
+        ? 'Semesters III–VIII (DSA, OS, DBMS, ML, Discrete Math & Electives) unlock on the degree roadmap. Use 1st Semester below right now.'
+        : selectedTrack === 'endsem'
+          ? 'BEU End-Sem (19–30 Jan 2027 · Memo 2852): Dedicated Units 1–5 + 70-Mark Hub is planned next. Meanwhile all Units 1–5 are ready inside the 3D Study Notebook below.'
+          : null;
+
+  return (
+    <main
+      id="landing-portal"
+      aria-label="Welcome — Choose Semester, Track and Subject"
+      className="min-h-screen bg-paper text-ink overflow-x-hidden"
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 space-y-7">
+        {/* Hero Card */}
+        <section
+          aria-label="Introduction"
+          className="rounded-xl border-2 border-ink bg-paper2 p-5 sm:p-7 shadow-sketchy flex flex-col md:flex-row md:items-center justify-between gap-5"
+        >
+          <div className="space-y-2.5 max-w-2xl">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <Image
+                src="/logo.svg"
+                alt="The First Semester Logo"
+                width={42}
+                height={42}
+                priority
+                className="w-10 h-10 shrink-0"
+              />
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full border border-ink bg-paper text-xs font-mono font-bold tracking-wide text-ink">
+                Unofficial Study Hub · LNJPIT Chapra
+              </span>
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full border border-accentTeal bg-accentTeal/10 text-xs font-bold text-accentTeal">
+                B.Tech Group A · M&amp;C
+              </span>
+            </div>
+
+            <h1 className="font-hand text-4xl sm:text-5xl font-bold leading-none text-ink">
+              The First Semester
+            </h1>
+            <p className="font-sans text-base leading-[1.6] text-dim">
+              Hand-drawn 3D concepts, 2D sketches, exam-ready notes, quizzes, and your AI unit tutor.
+              Choose your semester, track, and subject below to start studying.
+            </p>
+          </div>
+
+          <div className="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end gap-2.5 shrink-0">
+            {totalClearedAll > 0 && (
+              <div className="px-3 py-1.5 rounded-lg border border-ink/30 bg-paper text-sm font-sans font-semibold text-ink text-center">
+                Saved progress: <strong className="font-hand text-xl text-accentTeal">{totalClearedAll}</strong> / {totalTopicsAll} topics
+              </div>
+            )}
+            <button
+              type="button"
+              data-testid="landing-enter-notebook"
+              onClick={onEnterNotebook}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl border-2 border-ink bg-ink text-paper font-sans text-sm sm:text-base font-bold shadow-sketchy hover:opacity-95 inline-flex items-center justify-center gap-2 transition-opacity"
+            >
+              <span>{totalClearedAll > 0 ? 'Continue in 3D Notebook' : 'Enter 3D Notebook'}</span>
+              <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+          </div>
+        </section>
+
+        {/* Step 1: Academic Semester */}
+        <section aria-labelledby="landing-step-sem" className="space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="landing-step-sem" className="font-hand text-2xl sm:text-[28px] font-bold text-ink">
+              1. Select Academic Semester
+            </h2>
+            <span className="text-sm font-sans text-dim">BEU 4-Year Track</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button
+              type="button"
+              aria-pressed={selectedSem === 'sem1'}
+              onClick={() => setSelectedSem('sem1')}
+              className={`min-h-[44px] min-w-0 whitespace-normal text-left p-4 rounded-xl border-2 transition-colors flex flex-col gap-1.5 ${
+                selectedSem === 'sem1'
+                  ? 'border-ink bg-paper2 shadow-sketchy'
+                  : 'border-ink/35 bg-paper hover:bg-paper2'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="inline-flex items-center gap-2 font-hand text-[26px] font-bold text-ink leading-none">
+                  <GraduationCap className="w-5 h-5 text-accentTeal shrink-0" aria-hidden="true" />
+                  1st Semester
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-bold px-2 py-0.5 rounded bg-ink text-paper shrink-0">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-accentGold" aria-hidden="true" />
+                  Active
+                </span>
+              </div>
+              <p className="font-sans text-sm text-dim leading-relaxed">
+                8 Subjects · 20 Credits · 43 Units · Complete syllabus &amp; 3D scenes
+              </p>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={selectedSem === 'sem2'}
+              onClick={() => setSelectedSem('sem2')}
+              className={`min-h-[44px] min-w-0 whitespace-normal text-left p-4 rounded-xl border-2 transition-colors flex flex-col gap-1.5 ${
+                selectedSem === 'sem2'
+                  ? 'border-ink bg-paper2 shadow-sketchy'
+                  : 'border-ink/35 bg-paper hover:bg-paper2'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="font-hand text-[26px] font-bold text-ink leading-none">
+                  2nd Semester
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-bold px-2 py-0.5 rounded border border-ink/30 bg-paper2 text-dim shrink-0">
+                  <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                  Soon
+                </span>
+              </div>
+              <p className="font-sans text-sm text-dim leading-relaxed">
+                Core Sem-II Engineering Track (Math-II, Chemistry &amp; PPS-II)
+              </p>
+            </button>
+
+            <button
+              type="button"
+              aria-pressed={selectedSem === 'roadmap'}
+              onClick={() => setSelectedSem('roadmap')}
+              className={`min-h-[44px] min-w-0 whitespace-normal text-left p-4 rounded-xl border-2 transition-colors flex flex-col gap-1.5 ${
+                selectedSem === 'roadmap'
+                  ? 'border-ink bg-paper2 shadow-sketchy'
+                  : 'border-ink/35 bg-paper hover:bg-paper2'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="font-hand text-[26px] font-bold text-ink leading-none">
+                  Sem III–VIII
+                </span>
+                <span className="inline-flex items-center gap-1 font-mono text-xs font-bold px-2 py-0.5 rounded border border-ink/30 bg-paper2 text-dim shrink-0">
+                  <Compass className="w-3.5 h-3.5" aria-hidden="true" />
+                  Roadmap
+                </span>
+              </div>
+              <p className="font-sans text-sm text-dim leading-relaxed">
+                Full 4-Year B.Tech Progression (DSA, OS, DBMS, ML &amp; Core)
+              </p>
+            </button>
+          </div>
+        </section>
+
+        {/* Step 2: Study Track / Exam Hub */}
+        <section aria-labelledby="landing-step-track" className="space-y-3">
+          <div className="flex items-baseline justify-between gap-2">
+            <h2 id="landing-step-track" className="font-hand text-2xl sm:text-[28px] font-bold text-ink">
+              2. Choose Study Track or Exam Hub
+            </h2>
+            <span className="text-sm font-sans text-dim">Filters subject destinations below</span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button
+              type="button"
+              aria-pressed={selectedTrack === 'notebook'}
+              onClick={() => setSelectedTrack('notebook')}
+              className={`min-h-[44px] min-w-0 whitespace-normal text-left p-4 rounded-xl border-2 transition-colors flex flex-col gap-1.5 ${
+                selectedTrack === 'notebook'
+                  ? 'border-accentTeal bg-accentTeal/10 shadow-sketchy'
+                  : 'border-ink/35 bg-paper hover:bg-paper2'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="inline-flex items-center gap-2 font-sans text-base font-bold text-accentTeal">
+                  <Layers className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  3D Study Notebook
+                </span>
+                <span className="font-mono text-xs font-bold text-accentTeal">
+                  {selectedTrack === 'notebook' ? 'Selected' : 'All 8 Subjects'}
+                </span>
+              </div>
+              <p className="font-sans text-sm text-ink/85 leading-relaxed">
+                Interactive 3D diagrams, 2D sketches, worked examples, quizzes &amp; AI Tutor
+              </p>
+            </button>
+
+            <div
+              className={`min-w-0 rounded-xl border-2 transition-colors flex flex-col justify-between p-4 gap-2 ${
+                selectedTrack === 'midsem'
+                  ? 'border-accentRed bg-accentRed/5 shadow-sketchy'
+                  : 'border-ink/35 bg-paper hover:bg-paper2'
+              }`}
+            >
+              <button
+                type="button"
+                aria-pressed={selectedTrack === 'midsem'}
+                onClick={() => setSelectedTrack('midsem')}
+                className="text-left flex flex-col gap-1.5 min-h-[44px] whitespace-normal w-full"
+              >
+                <div className="flex items-center justify-between gap-2 w-full">
+                  <span className="inline-flex items-center gap-2 font-sans text-base font-bold text-ink">
+                    <Sparkles className="w-4 h-4 text-accentRed shrink-0" aria-hidden="true" />
+                    Mid-Sem Hub
+                  </span>
+                  <span className="font-mono text-xs font-bold text-accentRed">
+                    {selectedTrack === 'midsem' ? 'Selected' : 'Units 1–3'}
+                  </span>
+                </div>
+                <p className="font-sans text-sm text-dim leading-relaxed">
+                  High-yield handbooks, CBT MCQ bank, timed mock tests &amp; calculators
+                </p>
+              </button>
+              <Link
+                href="/midsem"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-accentRed hover:underline min-h-[36px] self-start"
+              >
+                <span>Open Mid-Sem Portal directly</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
+
+            <button
+              type="button"
+              aria-pressed={selectedTrack === 'endsem'}
+              onClick={() => setSelectedTrack('endsem')}
+              className={`min-h-[44px] min-w-0 whitespace-normal text-left p-4 rounded-xl border-2 transition-colors flex flex-col gap-1.5 ${
+                selectedTrack === 'endsem'
+                  ? 'border-accentRed bg-accentRed/10 shadow-sketchy'
+                  : 'border-ink/35 bg-paper hover:bg-paper2'
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2 w-full">
+                <span className="inline-flex items-center gap-2 font-sans text-base font-bold text-accentRed">
+                  <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  End-Sem Hub
+                </span>
+                <span className="font-mono text-xs font-bold text-accentRed">19–30 Jan</span>
+              </div>
+              <p className="font-sans text-sm text-dim leading-relaxed">
+                Units 1–5 + 70M Pattern (Coming Next · Full syllabus active in 3D Notebook)
+              </p>
+            </button>
+          </div>
+
+          {semNotice && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-xl border border-accentTeal/50 bg-paper2 px-4 py-3 text-sm font-sans font-medium text-ink"
+            >
+              {semNotice}
+            </div>
+          )}
+        </section>
+
+        {/* Step 3: Subject Picker */}
+        <section aria-labelledby="landing-step-subject" className="space-y-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="landing-step-subject" className="font-hand text-2xl sm:text-[28px] font-bold text-ink">
+              3. Pick Your Subject ({subjects.length} Sem-I Subjects)
+            </h2>
+            <span className="text-sm font-sans text-dim">
+              {selectedTrack === 'midsem'
+                ? 'Select any Mid-Sem subject to jump straight to its Units 1–3 handbook'
+                : 'Select any subject to open its 3D workspace immediately'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {subjects.map((subj, idx) => {
+              const totalTopics = subj.topN ?? subj.units.reduce((a, u) => a + u.topics.length, 0);
+              const done = subjectDoneCount(idx);
+              const isMidsemSubject = MIDSEM_CODES.has(subj.code);
+              const isLabOrProject = subj.cr <= 1.5;
+
+              if (selectedTrack === 'midsem' && isMidsemSubject) {
+                return (
+                  <Link
+                    key={subj.id}
+                    href={`/midsem?subject=${encodeURIComponent(subj.code)}&unit=1&mode=notes`}
+                    data-testid={`landing-subject-${subj.id}`}
+                    className="min-h-[144px] min-w-0 whitespace-normal rounded-xl border-2 border-ink bg-[#fffdf7] hover:bg-paper2 p-4 shadow-sketchy flex flex-col justify-between gap-3 transition-colors"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-paper2 border border-ink/30 text-ink">
+                          {subj.code}
+                        </span>
+                        <span className="text-xs font-mono font-semibold text-accentRed">
+                          Units 1–3 · Mid-Sem
+                        </span>
+                      </div>
+                      <h3 className="font-hand text-2xl font-bold leading-tight text-ink">
+                        {subj.co}
+                      </h3>
+                      <p className="font-sans text-sm font-semibold text-ink/90 leading-snug">
+                        {subj.name}
+                      </p>
+                      <p className="font-sans text-sm text-dim leading-snug">
+                        {subj.tag}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 border-t border-dashed border-ink/20 flex items-center justify-between text-xs font-bold text-accentRed">
+                      <span>Open Mid-Sem Handbook</span>
+                      <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    </div>
+                  </Link>
+                );
+              }
+
+              return (
+                <button
+                  key={subj.id}
+                  type="button"
+                  data-testid={`landing-subject-${subj.id}`}
+                  onClick={() => onSelectSubjectNotebook(idx)}
+                  className="min-h-[144px] min-w-0 whitespace-normal text-left rounded-xl border-2 border-ink bg-[#fffdf7] hover:bg-paper2 p-4 shadow-sketchy flex flex-col justify-between gap-3 transition-colors"
+                >
+                  <div className="space-y-1.5 w-full min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-paper2 border border-ink/30 text-ink">
+                        {subj.code}
+                      </span>
+                      <span className="text-xs font-mono text-dim">
+                        {subj.cr} Cr · {subj.units.length} Units
+                      </span>
+                    </div>
+                    <h3 className="font-hand text-2xl font-bold leading-tight text-ink">
+                      {subj.co}
+                    </h3>
+                    <p className="font-sans text-sm font-semibold text-ink/90 leading-snug">
+                      {subj.name}
+                    </p>
+                    <p className="font-sans text-sm text-dim leading-snug">
+                      {subj.tag}
+                    </p>
+                  </div>
+
+                  <div className="pt-2 border-t border-dashed border-ink/20 flex items-center justify-between w-full text-xs font-bold text-accentTeal">
+                    <span className="inline-flex items-center gap-1.5">
+                      {isLabOrProject ? (
+                        <Cpu className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      ) : (
+                        <BookOpen className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      )}
+                      {selectedTrack === 'midsem'
+                        ? 'Open 3D Notebook (Full Sem)'
+                        : `${done}/${totalTopics} cleared`}
+                    </span>
+                    <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
+};

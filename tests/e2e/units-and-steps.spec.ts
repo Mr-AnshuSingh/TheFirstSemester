@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Units and 3D Steps Exploration', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('should load all subjects and cycle 3D scene steps', async ({ page }) => {
     await page.goto('/');
 

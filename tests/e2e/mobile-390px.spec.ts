@@ -3,6 +3,10 @@ import { test, expect } from '@playwright/test';
 test.describe('Mobile 390px Phone Layout & Responsiveness', () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('thefirstsemester.onboarded.v1', '1'));
+  });
+
   test('should have zero horizontal scroll and scale all diagrams properly on 390px screen', async ({
     page,
   }) => {

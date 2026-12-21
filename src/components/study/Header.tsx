@@ -23,6 +23,7 @@ import {
   Clock,
   ArrowRight,
   Compass,
+  Home,
 } from 'lucide-react';
 import { Subject } from '@/types/syllabus';
 import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
@@ -45,6 +46,7 @@ interface HeaderProps {
   onOpenBackupModal: () => void;
   onOpenClassesModal: () => void;
   onOpenAuthModal?: () => void;
+  onOpenLandingPortal?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -64,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenFormulaSheet,
   onOpenBackupModal,
   onOpenAuthModal,
+  onOpenLandingPortal,
 }) => {
   const [toolsOpen, setToolsOpen] = useState<boolean>(false);
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null);
@@ -210,6 +213,21 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
+            {onOpenLandingPortal && (
+              <button
+                type="button"
+                data-testid="header-open-landing"
+                onClick={() => {
+                  setSemMenuOpen(false);
+                  onOpenLandingPortal();
+                }}
+                className="px-2 py-1 rounded-md border border-ink/30 bg-paper hover:bg-paper3 text-ink font-medium text-xs shrink-0 inline-flex items-center gap-1 transition-colors"
+                title="Open Welcome Semester & Subject Selector"
+              >
+                <Home className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Start Page</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={onOpenClassesModal}
@@ -248,13 +266,28 @@ export const Header: React.FC<HeaderProps> = ({
                     LNJPIT Chapra · B.Tech Group A (CSE &amp; Mathematics &amp; Computing)
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSemMenuOpen(false)}
-                  className="px-2.5 py-1 rounded-md border border-ink/30 bg-paper2 hover:bg-paper3 text-xs font-bold text-ink"
-                >
-                  Close
-                </button>
+                <div className="flex items-center gap-1.5">
+                  {onOpenLandingPortal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSemMenuOpen(false);
+                        onOpenLandingPortal();
+                      }}
+                      className="px-2.5 py-1 rounded-md border border-ink/40 bg-paper2 hover:bg-paper3 text-xs font-bold text-ink inline-flex items-center gap-1"
+                    >
+                      <Home className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      Start Page
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSemMenuOpen(false)}
+                    className="px-2.5 py-1 rounded-md border border-ink/30 bg-paper2 hover:bg-paper3 text-xs font-bold text-ink"
+                  >
+                    Close
+                  </button>
+                </div>
               </div>
 
               {/* 1. Semester Cards */}
