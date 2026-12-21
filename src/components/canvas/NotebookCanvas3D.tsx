@@ -5,7 +5,7 @@ import { Builder, COL, PrimitiveItem, DynamicCallback, cos, sin, PI } from './Bu
 import { SceneDefinition, SvgDiagram, Vec3 } from '@/types/syllabus';
 import { SvgDiagramViewer, UnitDiagramItem } from '@/components/study/SvgDiagramViewer';
 import { StageErrorBoundary } from './StageErrorBoundary';
-import { BatteryCharging, BatteryLow, Zap, Link2, Check } from 'lucide-react';
+import { Zap } from 'lucide-react';
 
 export interface NotebookCanvas3DProps {
   scene: SceneDefinition;
@@ -82,39 +82,11 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     return [];
   }, [unitDiagrams, diagrams, subjectShortName]);
 
-  const [spin, setSpin] = useState<boolean>(initialSpin);
   const [playing, setPlaying] = useState<boolean>(initialPlaying);
   const [showHint, setShowHint] = useState<boolean>(true);
   const [slidersOpen, setSlidersOpen] = useState<boolean>(true);
   const [redrawMode, setRedrawMode] = useState<boolean>(false);
   const [canvasError, setCanvasError] = useState<string | null>(null);
-  const [copiedLink, setCopiedLink] = useState<boolean>(false);
-
-  const handleCopyLink = useCallback(() => {
-    if (typeof window === 'undefined') return;
-    const url = window.location.href;
-    const doFeedback = () => {
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(doFeedback).catch(doFeedback);
-    } else {
-      try {
-        const textArea = document.createElement('textarea');
-        textArea.value = url;
-        textArea.style.position = 'fixed';
-        textArea.style.opacity = '0';
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        doFeedback();
-      } catch {
-        doFeedback();
-      }
-    }
-  }, []);
 
   // Controlled mode state
   const stageMode = mode;
@@ -124,6 +96,13 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     },
     [onModeChange]
   );
+
+  // Keep latest callbacks in refs so RAF loop and listeners never tear down during drag/pinch
+  const onCameraChangeRef = useRef(onCameraChange);
+  onCameraChangeRef.current = onCameraChange;
+  const handleModeChangeRef = useRef(handleModeChange);
+  handleModeChangeRef.current = handleModeChange;
+  const cameraCommitTimerRef = useRef<number | null>(null);
 
   // Keyboard shortcut D / d to toggle 3D and 2D mode
   useEffect(() => {
@@ -194,16 +173,53 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     params: {},
   });
 
-  // Keep camera state synced
+  const scheduleCameraSync = useCallback((immediate = false) => {
+    if (cameraCommitTimerRef.current !== null) {
+      window.clearTimeout(cameraCommitTimerRef.current);
+      cameraCommitTimerRef.current = null;
+    }
+    const flush = () => {
+      const eng = engineRef.current;
+      onCameraChangeRef.current?.({ yaw: eng.yaw, pitch: eng.pitch, zoom: eng.zoom });
+    };
+    if (immediate) {
+      flush();
+    } else {
+      cameraCommitTimerRef.current = window.setTimeout(flush, 250);
+    }
+  }, []);
+
   useEffect(() => {
-    if (camera) {
-      engineRef.current.yaw = camera.yaw;
-      engineRef.current.pitch = camera.pitch;
-      engineRef.current.zoom = camera.zoom;
+    return () => {
+      if (cameraCommitTimerRef.current !== null) {
+        window.clearTimeout(cameraCommitTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Keep camera state synced without clobbering active drag/touch gestures
+  useEffect(() => {
+    const eng = engineRef.current;
+    if (!camera || eng.drag) return;
+    if (
+      Math.abs(eng.yaw - camera.yaw) > 0.001 ||
+      Math.abs(eng.pitch - camera.pitch) > 0.001 ||
+      Math.abs(eng.zoom - camera.zoom) > 0.001
+    ) {
+      eng.yaw = camera.yaw;
+      eng.pitch = camera.pitch;
+      eng.zoom = camera.zoom;
     }
   }, [camera]);
 
-  // Synchronize Scene definition & build static/dynamic primitives
+  // Build static/dynamic primitives ONLY when scene changes (prevents 60fps fade flicker and rebuild lag)
+  const initialStepRef = useRef(step);
+  initialStepRef.current = step;
+  const initialCamRef = useRef(camera);
+  initialCamRef.current = camera;
+  const initialSlidersRef = useRef(sliderValues);
+  initialSlidersRef.current = sliderValues;
+
   useEffect(() => {
     const B = new Builder(scene.steps);
     scene.build(B);
@@ -211,23 +227,28 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     eng.scene = scene;
     eng.stat = B.items;
     eng.dyns = B.dyns;
-    if (!camera) {
+    const cam = initialCamRef.current;
+    if (!cam) {
       eng.yaw = scene.cam?.yaw ?? -0.55;
       eng.pitch = scene.cam?.pitch ?? 0.3;
       eng.zoom = scene.cam?.zoom ?? 1;
+    } else {
+      eng.yaw = cam.yaw;
+      eng.pitch = cam.pitch;
+      eng.zoom = cam.zoom;
     }
     eng.idle = 0;
-    eng.step = step;
+    eng.step = initialStepRef.current;
     eng.stepT = performance.now();
 
     const initParams: Record<string, number> = {};
     if (scene.params) {
       for (const p of scene.params) {
-        initParams[p.id] = sliderValues?.[p.id] ?? p.defaultVal;
+        initParams[p.id] = initialSlidersRef.current?.[p.id] ?? p.defaultVal;
       }
     }
     eng.params = initParams;
-  }, [scene, camera, sliderValues, step]);
+  }, [scene]);
 
   useEffect(() => {
     if (sliderValues) {
@@ -239,10 +260,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     engineRef.current.step = Math.max(0, Math.min(scene.steps.length - 1, step));
     engineRef.current.stepT = performance.now();
   }, [step, scene.steps.length]);
-
-  useEffect(() => {
-    engineRef.current.spin = spin;
-  }, [spin]);
 
   useEffect(() => {
     engineRef.current.playing = playing;
@@ -262,8 +279,8 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     eng.pitch = newPitch;
     eng.zoom = newZoom;
     eng.idle = 0;
-    onCameraChange?.({ yaw: newYaw, pitch: newPitch, zoom: newZoom });
-  }, [onCameraChange]);
+    scheduleCameraSync(true);
+  }, [scheduleCameraSync]);
 
   const handleZoom = useCallback(
     (factor: number) => {
@@ -271,9 +288,9 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       const newZoom = Math.max(0.45, Math.min(3.2, eng.zoom * factor));
       eng.zoom = newZoom;
       eng.idle = 0;
-      onCameraChange?.({ yaw: eng.yaw, pitch: eng.pitch, zoom: newZoom });
+      scheduleCameraSync(false);
     },
-    [onCameraChange]
+    [scheduleCameraSync]
   );
 
   // Canvas Drawing & Lifecycle (Single Loop, ResizeObserver, Battery Saver)
@@ -679,7 +696,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
         drawErrorCountRef.current += 1;
         if (drawErrorCountRef.current >= 3) {
           setCanvasError('Repeated canvas drawing error. Switched to 2D Exam Sketchbook.');
-          handleModeChange('2d');
+          handleModeChangeRef.current?.('2d');
         }
       }
     };
@@ -712,7 +729,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       if (!eng.drag) eng.idle += dt;
       if (eng.spin && !eng.drag) {
         eng.yaw += dt * 0.35;
-        onCameraChange?.({ yaw: eng.yaw, pitch: eng.pitch, zoom: eng.zoom });
       }
       drawFrame();
 
@@ -774,7 +790,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
         eng.yaw += (e.touches[0].clientX - drag.x) * 0.008;
         eng.pitch = Math.max(-1.35, Math.min(1.35, eng.pitch + (e.touches[0].clientY - drag.y) * 0.006));
         eng.drag = { x: e.touches[0].clientX, y: e.touches[0].clientY };
-        onCameraChange?.({ yaw: eng.yaw, pitch: eng.pitch, zoom: eng.zoom });
       } else if (e.touches.length >= 2 && touchStartDist && touchStartDist > 0) {
         e.preventDefault();
         engineRef.current.drag = null;
@@ -785,7 +800,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
           const ratio = currentDist / touchStartDist;
           const nextZoom = Math.max(0.45, Math.min(3.2, touchStartZoom * ratio));
           engineRef.current.zoom = nextZoom;
-          onCameraChange?.({ yaw: engineRef.current.yaw, pitch: engineRef.current.pitch, zoom: nextZoom });
         }
       }
     };
@@ -798,6 +812,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       } else if (e.touches.length === 0) {
         engineRef.current.drag = null;
         touchStartDist = null;
+        scheduleCameraSync(true);
       }
     };
 
@@ -819,12 +834,12 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       eng.pitch = Math.max(-1.35, Math.min(1.35, eng.pitch + (e.clientY - eng.drag.y) * 0.006));
       eng.drag = { x: e.clientX, y: e.clientY };
       eng.idle = 0;
-      onCameraChange?.({ yaw: eng.yaw, pitch: eng.pitch, zoom: eng.zoom });
     };
 
     const onPointerUp = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return;
       engineRef.current.drag = null;
+      scheduleCameraSync(true);
       try {
         if (cv.hasPointerCapture(e.pointerId)) {
           cv.releasePointerCapture(e.pointerId);
@@ -838,7 +853,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       const nextZoom = Math.max(0.45, Math.min(3.2, eng.zoom * Math.exp(-e.deltaY * 0.0012)));
       eng.zoom = nextZoom;
       eng.idle = 0;
-      onCameraChange?.({ yaw: eng.yaw, pitch: eng.pitch, zoom: nextZoom });
+      scheduleCameraSync(false);
     };
 
     // Attach listeners
@@ -894,7 +909,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       cv.removeEventListener('touchmove', onTouchMove);
       cv.removeEventListener('touchend', onTouchEnd);
     };
-  }, [stageMode, batterySaver, onCameraChange, handleModeChange]);
+  }, [stageMode, batterySaver, scheduleCameraSync]);
 
   // Synchronize window test hooks for Playwright tests
   useEffect(() => {
@@ -907,7 +922,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       (window as any).__3dMode = stageMode;
       (window as any).__3dSliderValues = engineRef.current.params;
     }
-  });
+  }, [stageMode, step, sliderValues]);
 
   const currentStepObj = scene.steps[step] || scene.steps[0];
   const currentDiagramObj = activeDiagrams[Math.min(diagramIndex, Math.max(0, activeDiagrams.length - 1))];
@@ -938,10 +953,11 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
 
         {/* Viewport: Renders both 3D Canvas (NEVER unmounted) and 2D Viewer without layout shift */}
         <div id="stage-viewport">
-          {/* Persistent 3D Canvas */}
+          {/* Persistent 3D Canvas (double-click to reset view) */}
           <canvas
             ref={canvasRef}
             id="cv"
+            onDoubleClick={resetView}
             aria-label={`Interactive 3D diagram for ${unitTitle}`}
             style={{
               visibility: stageMode === '3d' ? 'visible' : 'hidden',
@@ -972,7 +988,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
               pointerEvents: 'none',
             }}
           >
-            drag to turn it, scroll or pinch to zoom
+            drag to turn · dbl-click to reset
           </div>
 
           {/* Persistent 2D SVG Diagram Viewer (overlaid when mode === '2d') */}
@@ -1026,53 +1042,9 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
               </button>
             </div>
 
-            {/* Copy Link to this Unit ("Open this unit") */}
-            <div className="relative">
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                aria-label="Open this unit"
-                title={copiedLink ? 'Link copied to clipboard!' : 'Open this unit (copy link)'}
-                className={`tl ${copiedLink ? 'on text-accentRed' : ''}`}
-              >
-                {copiedLink ? <Check className="w-4 h-4 text-accentRed" /> : <Link2 className="w-4 h-4" />}
-              </button>
-              {copiedLink && (
-                <span className="absolute top-full mt-1.5 right-0 text-[11px] font-mono font-bold text-accentRed bg-paper border border-ink/40 px-2 py-0.5 rounded shadow-sketchy whitespace-nowrap animate-fade-in pointer-events-none z-20">
-                  Link copied!
-                </span>
-              )}
-            </div>
-
-            {/* Battery Saver / Low Power Toggle */}
-            {onToggleBatterySaver && (
-              <button
-                type="button"
-                onClick={onToggleBatterySaver}
-                aria-pressed={batterySaver}
-                aria-label={batterySaver ? 'Battery Saver Active (30fps, 1x DPR)' : 'Toggle Battery Saver (caps 30fps)'}
-                title={batterySaver ? 'Battery Saver Active (30fps, 1x DPR)' : 'Toggle Battery Saver (caps 30fps)'}
-                className={`tl ${batterySaver ? 'on text-accentRed' : ''}`}
-              >
-                {batterySaver ? <BatteryCharging className="w-4 h-4 text-accentRed" /> : <BatteryLow className="w-4 h-4 text-ink" />}
-              </button>
-            )}
-
-            {/* 3D-Exclusive Camera Tools */}
+            {/* 3D-Exclusive Playback & Zoom Controls */}
             {stageMode === '3d' && (
               <>
-                <button
-                  type="button"
-                  onClick={() => setSpin((s) => !s)}
-                  aria-label="Toggle auto-spin"
-                  title="Spin 3D model"
-                  className={`tl ${spin ? 'on' : ''}`}
-                >
-                  <svg viewBox="0 0 24 24">
-                    <path d="M21 12a9 9 0 1 1-3-6.7" />
-                    <path d="M21 3v6h-6" />
-                  </svg>
-                </button>
                 <button
                   type="button"
                   onClick={() => setPlaying((p) => !p)}
@@ -1105,18 +1077,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
                   className="tl"
                 >
                   −
-                </button>
-                <button
-                  type="button"
-                  onClick={resetView}
-                  aria-label="Reset camera view"
-                  title="Reset view"
-                  className="tl"
-                >
-                  <svg viewBox="0 0 24 24">
-                    <path d="M3 12a9 9 0 1 0 3-6.7" />
-                    <path d="M3 3v6h6" />
-                  </svg>
                 </button>
               </>
             )}

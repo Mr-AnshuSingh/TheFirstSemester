@@ -10,6 +10,7 @@ import { KatexText } from '@/components/study/KatexRenderer';
 import { Header } from '@/components/study/Header';
 import { UnitSidebar } from '@/components/study/UnitSidebar';
 import { LandingPortal, ONBOARDED_STORAGE_KEY } from '@/components/study/LandingPortal';
+import { matchTopicToStepIndex } from '@/lib/topicStepMatch';
 
 const NotebookCanvas3D = dynamic(
   () => import('@/components/canvas/NotebookCanvas3D').then((m) => m.NotebookCanvas3D),
@@ -564,6 +565,22 @@ export default function SemesterOnePage() {
         activeUnitIndex={ui}
         unitDoneCount={(uIdx) => unitDoneCount(si, uIdx)}
         onSelectUnit={(uIdx) => selectSubjectUnit(si, uIdx)}
+        onSelectTopic={(tIdx) => {
+          persist((prev) => ({ ...prev, tab: 0 }));
+          const matched = matchTopicToStepIndex(
+            activeUnit.topics[tIdx] || '',
+            tIdx,
+            activeUnit.topics.length,
+            activeScene.steps
+          );
+          updateUnitView({ step: matched, mode: '3d' });
+          setTimeout(() => {
+            document.getElementById(`topic-card-${tIdx}`)?.scrollIntoView({
+              behavior: 'smooth',
+              block: 'start',
+            });
+          }, 50);
+        }}
       />
 
       <NotebookCanvas3D
@@ -608,9 +625,144 @@ export default function SemesterOnePage() {
         </div>
 
         <div id="tab-content" className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* TAB 0: EXPLAIN ("Understand it") */}
+          {/* TAB 0: EXPLAIN ("Understand it") — Topic-by-Topic + Matching 2D/3D Controls first */}
           {Math.min(st.tab, TABS.length - 1) === 0 && (
             <div className="space-y-5">
+              {/* Topics with Matching 3D Step Sync + Inline 2D Diagrams (shifted to top of Explain) */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between pb-1 border-b-2 border-ink flex-wrap gap-2">
+                  <div>
+                    <h3 className="font-hand text-2xl font-bold text-ink leading-tight">
+                      {(activeSubject.id === 'beee' || activeSubject.id === 'phy') && ui === 5
+                        ? 'Practical Experiments & Circuit Diagrams'
+                        : 'Topic-by-Topic Intuition, 2D Sketches & 3D Match'}
+                    </h3>
+                    <p className="text-xs font-sans text-dim">
+                      Click any topic&apos;s 3D Step button to focus its matching 3D simulation on canvas
+                    </p>
+                  </div>
+                  <span className="text-sm text-dim font-mono shrink-0">{activeUnit.topics.length} topics</span>
+                </div>
+
+                {activeUnit.topics.map((top, tIdx) => {
+                  const star = top.startsWith('★');
+                  const cleanTitle = star ? top.slice(1).trim() : top;
+                  const topicData = getTopicContent(activeSubject.id, ui, tIdx);
+                  const matchedStepIdx = matchTopicToStepIndex(
+                    cleanTitle,
+                    tIdx,
+                    activeUnit.topics.length,
+                    activeScene.steps
+                  );
+                  const matchedStepObj = activeScene.steps[matchedStepIdx];
+                  const isStepActive =
+                    currentUnitView.step === matchedStepIdx && currentUnitView.mode === '3d';
+                  const isLabTopic =
+                    ((activeSubject.id === 'beee' || activeSubject.id === 'phy') && ui === 5) ||
+                    activeSubject.id === 'pps';
+
+                  return (
+                    <div
+                      key={tIdx}
+                      id={`topic-card-${tIdx}`}
+                      data-testid={`explain-topic-${tIdx}`}
+                      className="topic-card p-3.5 bg-paper border-[1.5px] border-ink rounded-lg shadow-sketchy space-y-2.5"
+                    >
+                      <div className="flex items-start justify-between gap-2 pb-1.5 border-b border-dashed border-ink/20 flex-wrap">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-hand text-xl font-bold text-ink leading-snug">
+                            {star && <span className="text-accentRed mr-1">★</span>}
+                            {cleanTitle}
+                          </h4>
+                          {matchedStepObj && (
+                            <span className="text-xs font-sans text-dim block mt-0.5">
+                              3D Focus · Step {matchedStepIdx + 1}: {matchedStepObj.t}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="text-xs font-mono px-2 py-0.5 rounded border border-ink/30 bg-gold/10 text-dim">
+                            {isLabTopic ? `LE-${tIdx + 1}` : `Topic ${tIdx + 1}`}
+                          </span>
+                          <button
+                            type="button"
+                            data-testid={`topic-sync-3d-${tIdx}`}
+                            onClick={() => updateUnitView({ step: matchedStepIdx, mode: '3d' })}
+                            className={`text-xs font-bold px-2.5 py-1 rounded border transition-colors ${
+                              isStepActive
+                                ? 'border-accentRed bg-accentRed text-paper'
+                                : 'border-ink bg-paper2 hover:bg-paper3 text-ink'
+                            }`}
+                            title={`Focus 3D diagram on Step ${matchedStepIdx + 1}`}
+                          >
+                            {isStepActive ? `3D Step ${matchedStepIdx + 1} Active` : `Show 3D Step ${matchedStepIdx + 1}`}
+                          </button>
+                        </div>
+                      </div>
+
+                      {topicData ? (
+                        <div className="text-base text-ink/90 leading-relaxed font-sans space-y-2">
+                          {topicData.explain.map((sent, sIdx) => (
+                            <p key={sIdx}><KatexText htmlOrText={sent} /></p>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-sm text-dim not-italic">Concept overview being compiled...</p>
+                      )}
+
+                      {/* Inline Matching 2D Diagram */}
+                      {topicData?.diagram && (
+                        <div className="mt-2 pt-2 border-t border-dashed border-ink/20">
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            onClick={() =>
+                              setDiagramModal({
+                                svg: topicData.diagram!.svg,
+                                title: cleanTitle,
+                                caption: topicData.diagram!.caption,
+                              })
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setDiagramModal({
+                                  svg: topicData.diagram!.svg,
+                                  title: cleanTitle,
+                                  caption: topicData.diagram!.caption,
+                                });
+                              }
+                            }}
+                            title="Click to enlarge 2D diagram"
+                            dangerouslySetInnerHTML={{
+                              __html: (() => {
+                                let svg = topicData.diagram.svg;
+                                if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
+                                  svg = svg.replace(
+                                    /<svg\b([^>]*)>/i,
+                                    `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2b2a28" stroke="none"/></marker></defs>`
+                                  );
+                                }
+                                return svg.includes('aria-label')
+                                  ? svg
+                                  : svg.replace(
+                                      '<svg ',
+                                      `<svg aria-label="${(topicData.diagram.caption || cleanTitle).replace(/"/g, '&quot;')} diagram" `
+                                    );
+                              })(),
+                            }}
+                            className="w-full bg-paper rounded border border-ink/20 p-2 overflow-x-auto cursor-zoom-in [&_svg]:w-full [&_svg]:h-auto [&_svg_.l]:stroke-[#2b2a28] [&_svg_.l]:fill-none [&_svg_.l]:stroke-[1.8] [&_svg_.l]:stroke-linecap-round [&_svg_.l]:stroke-linejoin-round [&_svg_.a]:stroke-[#2b2a28] [&_svg_.a]:fill-none [&_svg_.a]:stroke-[2] [&_svg_.a]:stroke-linecap-round [&_svg_.a]:stroke-linejoin-round [&_svg_.d]:stroke-[#555046] [&_svg_.d]:fill-none [&_svg_.d]:stroke-dasharray-[4,3] [&_svg_.fa]:fill-[#f6e3b4] [&_svg_.fa]:stroke-[#2b2a28] [&_svg_.fa]:stroke-[1.6] [&_svg_.t]:fill-[#2b2a28] [&_svg_.t]:font-hand [&_svg_.t]:font-medium [&_svg_.t]:text-[13px] [&_svg_.ta]:fill-[#c85025] [&_svg_.ta]:font-bold [&_svg_.ta]:font-hand [&_svg_.ta]:text-[14px]"
+                          />
+                          <p className="text-sm text-dim font-hand mt-1 not-italic text-center">
+                            Figure {ui + 1}.{tIdx + 1}: {topicData.diagram.caption}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
               {/* In simple English / Big Picture */}
               {unitStory ? (
                 <div className="box space-y-3 bg-paper p-4 rounded-lg border-[1.5px] border-ink shadow-sketchy">
@@ -690,73 +842,6 @@ export default function SemesterOnePage() {
                   </ul>
                 </div>
               )}
-
-              {/* Topics with Inline 2D Hand-drawn Diagrams */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between pb-1 border-b-2 border-ink">
-                  <h3 className="font-hand text-xl font-bold">Topic-by-Topic Intuition &amp; 2D Diagrams</h3>
-                  <span className="text-sm text-dim font-mono">{activeUnit.topics.length} topics</span>
-                </div>
-
-                {activeUnit.topics.map((top, tIdx) => {
-                  const star = top.startsWith('★');
-                  const cleanTitle = star ? top.slice(1).trim() : top;
-                  const topicData = getTopicContent(activeSubject.id, ui, tIdx);
-
-                  return (
-                    <div key={tIdx} className="topic-card p-3.5 bg-paper border-[1.5px] border-ink rounded-lg shadow-sketchy space-y-2.5">
-                      <div className="flex items-start justify-between gap-2 pb-1 border-b border-dashed border-ink/20">
-                        <h4 className="font-hand text-xl font-bold text-ink leading-snug">
-                          {star && <span className="text-accentRed mr-1">★</span>}
-                          {cleanTitle}
-                        </h4>
-                        <span className="text-xs font-mono px-2 py-0.5 rounded border border-ink/30 bg-gold/10 text-dim shrink-0">
-                          Topic {tIdx + 1}
-                        </span>
-                      </div>
-
-                      {topicData ? (
-                        <div className="text-base text-ink/90 leading-relaxed font-sans space-y-2">
-                          {topicData.explain.map((sent, sIdx) => (
-                            <p key={sIdx}><KatexText htmlOrText={sent} /></p>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="text-sm text-dim not-italic">Concept overview being compiled...</p>
-                      )}
-
-                      {/* Inline 2D Diagram */}
-                      {topicData?.diagram && (
-                        <div className="mt-2 pt-2 border-t border-dashed border-ink/20">
-                          <div
-                            dangerouslySetInnerHTML={{
-                              __html: (() => {
-                                let svg = topicData.diagram.svg;
-                                if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
-                                  svg = svg.replace(
-                                    /<svg\b([^>]*)>/i,
-                                    `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2b2a28" stroke="none"/></marker></defs>`
-                                  );
-                                }
-                                return svg.includes('aria-label')
-                                  ? svg
-                                  : svg.replace(
-                                      '<svg ',
-                                      `<svg aria-label="${(topicData.diagram.caption || cleanTitle).replace(/"/g, '&quot;')} diagram" `
-                                    );
-                              })(),
-                            }}
-                            className="w-full bg-paper rounded border border-ink/20 p-2 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.l]:stroke-[#2b2a28] [&_svg_.l]:fill-none [&_svg_.l]:stroke-[1.8] [&_svg_.l]:stroke-linecap-round [&_svg_.l]:stroke-linejoin-round [&_svg_.a]:stroke-[#2b2a28] [&_svg_.a]:fill-none [&_svg_.a]:stroke-[2] [&_svg_.a]:stroke-linecap-round [&_svg_.a]:stroke-linejoin-round [&_svg_.d]:stroke-[#555046] [&_svg_.d]:fill-none [&_svg_.d]:stroke-dasharray-[4,3] [&_svg_.fa]:fill-[#f6e3b4] [&_svg_.fa]:stroke-[#2b2a28] [&_svg_.fa]:stroke-[1.6] [&_svg_.t]:fill-[#2b2a28] [&_svg_.t]:font-hand [&_svg_.t]:font-medium [&_svg_.t]:text-[13px] [&_svg_.ta]:fill-[#c85025] [&_svg_.ta]:font-bold [&_svg_.ta]:font-hand [&_svg_.ta]:text-[14px]"
-                          />
-                          <p className="text-sm text-dim font-hand mt-1 not-italic text-center">
-                            Figure {ui + 1}.{tIdx + 1}: {topicData.diagram.caption}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
 
               {workedExample && (
                 <div className="box space-y-2">

@@ -707,20 +707,30 @@ export const Header: React.FC<HeaderProps> = ({
           aria-label="Subjects"
           className="flex items-center gap-1.5 overflow-x-auto scrollbar-none flex-1 py-0.5 px-1 scroll-smooth"
         >
-          {subjects.map((s, idx) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => onSelectSubject(idx)}
-              className={`chip shrink-0 ${idx === activeSubjectIndex ? 'on' : ''}`}
-            >
-              <i>{s.num}</i>
-              <span>{s.co}</span>
-              <em>
-                {subjectDoneCount(idx)}/{s.topN}
-              </em>
-            </button>
-          ))}
+          {subjects.map((s, idx) => {
+            const hasLabUnit = (s.id === 'beee' || s.id === 'phy') && s.units.length > 5;
+            const displayTotal = hasLabUnit
+              ? s.units.slice(0, 5).reduce((acc, u) => acc + u.topics.length, 0)
+              : s.topN;
+            const displayDone =
+              hasLabUnit && unitDoneCount
+                ? s.units.slice(0, 5).reduce((acc, _, uIdx) => acc + unitDoneCount(idx, uIdx), 0)
+                : subjectDoneCount(idx);
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => onSelectSubject(idx)}
+                className={`chip shrink-0 ${idx === activeSubjectIndex ? 'on' : ''}`}
+              >
+                <i>{s.num}</i>
+                <span>{s.co}</span>
+                <em>
+                  {displayDone}/{displayTotal}
+                </em>
+              </button>
+            );
+          })}
         </nav>
 
         {/* Right Scroll Nudge Arrow */}
@@ -747,6 +757,7 @@ export const Header: React.FC<HeaderProps> = ({
         {(() => {
           const beeeIdx = subjects.findIndex((s) => s.id === 'beee');
           const phyIdx = subjects.findIndex((s) => s.id === 'phy');
+          const ppsIdx = subjects.findIndex((s) => s.id === 'pps');
           const practicalTabs = [
             beeeIdx !== -1
               ? {
@@ -755,6 +766,7 @@ export const Header: React.FC<HeaderProps> = ({
                   subIdx: beeeIdx,
                   unitIdx: 5,
                   total: subjects[beeeIdx].units[5]?.topics.length || 16,
+                  isPps: false,
                 }
               : null,
             phyIdx !== -1
@@ -764,14 +776,30 @@ export const Header: React.FC<HeaderProps> = ({
                   subIdx: phyIdx,
                   unitIdx: 5,
                   total: subjects[phyIdx].units[5]?.topics.length || 12,
+                  isPps: false,
+                }
+              : null,
+            ppsIdx !== -1
+              ? {
+                  id: 'pps-practical',
+                  label: 'PPS Practical Lab',
+                  subIdx: ppsIdx,
+                  unitIdx: 0,
+                  total: subjects[ppsIdx].topN || 17,
+                  isPps: true,
                 }
               : null,
           ].filter((t): t is NonNullable<typeof t> => t !== null);
 
           return practicalTabs.map((tab) => {
-            const isActive =
-              activeSubjectIndex === tab.subIdx && activeUnitIndex === tab.unitIdx;
-            const done = unitDoneCount ? unitDoneCount(tab.subIdx, tab.unitIdx) : 0;
+            const isActive = tab.isPps
+              ? activeSubjectIndex === tab.subIdx
+              : activeSubjectIndex === tab.subIdx && activeUnitIndex === tab.unitIdx;
+            const done = tab.isPps
+              ? subjectDoneCount(tab.subIdx)
+              : unitDoneCount
+                ? unitDoneCount(tab.subIdx, tab.unitIdx)
+                : 0;
             return (
               <button
                 key={tab.id}

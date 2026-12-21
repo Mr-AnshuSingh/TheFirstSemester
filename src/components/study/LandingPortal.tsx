@@ -440,8 +440,14 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
             {subjects.map((subj, idx) => {
-              const totalTopics = subj.topN ?? subj.units.reduce((a, u) => a + u.topics.length, 0);
-              const done = subjectDoneCount(idx);
+              const hasLabUnit = (subj.id === 'beee' || subj.id === 'phy') && subj.units.length > 5;
+              const theoryUnitCount = hasLabUnit ? 5 : subj.units.length;
+              const totalTopics = hasLabUnit
+                ? subj.units.slice(0, 5).reduce((a, u) => a + u.topics.length, 0)
+                : subj.topN ?? subj.units.reduce((a, u) => a + u.topics.length, 0);
+              const done = hasLabUnit
+                ? subj.units.slice(0, 5).reduce((a, _, uIdx) => a + unitDoneCount(idx, uIdx), 0)
+                : subjectDoneCount(idx);
               const isMidsemSubject = MIDSEM_CODES.has(subj.code);
               const isLabOrProject = subj.cr <= 1.5;
 
@@ -495,7 +501,7 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
                         {subj.code}
                       </span>
                       <span className="text-xs font-mono text-dim">
-                        {subj.cr} Cr · {subj.units.length} Units
+                        {subj.cr} Cr · {theoryUnitCount} Units{hasLabUnit ? ' (Theory)' : ''}
                       </span>
                     </div>
                     <h3 className="font-hand text-2xl font-bold leading-tight text-ink">
