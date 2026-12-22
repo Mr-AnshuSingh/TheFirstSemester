@@ -6,17 +6,68 @@
   font-family: var(--font-inter), 'Inter', system-ui, sans-serif;
   font-size: 16px;
   line-height: 1.6;
-  color: #2b2a28;
-  background-color: #f6f0e1;
+  color: var(--ink);
+  background-color: var(--paper);
 }
 
 /* Subtle contrast-safe AA palette refinements strictly inside /midsem */
 .midsem-shell .text-accentTeal {
-  color: #13534d !important;
+  color: var(--midsem-teal) !important;
+}
+
+.midsem-shell .text-accentGold {
+  color: var(--gold-text) !important;
 }
 
 .midsem-shell .bg-accentGold {
-  color: #2b2a28 !important;
+  color: var(--ink) !important;
+}
+
+/* Theme-reactive inline-hex SVG remapping for midsemDiagrams & quick-notes SVGs (without modifying src/data) */
+.midsem-diagram-svg svg [fill="#fcfaf3" i],
+.midsem-diagram-svg svg [fill="#f6f0e1" i],
+.midsem-diagram-svg svg [fill="#ffffff" i] {
+  fill: var(--surface-diagram) !important;
+}
+.midsem-diagram-svg svg [fill="#efe7d2" i] {
+  fill: var(--paper2) !important;
+}
+.midsem-diagram-svg svg [fill="#e6dcc3" i] {
+  fill: var(--paper3) !important;
+}
+.midsem-diagram-svg svg [fill="#2b2a28" i] {
+  fill: var(--ink) !important;
+}
+.midsem-diagram-svg svg [stroke="#2b2a28" i] {
+  stroke: var(--ink) !important;
+}
+.midsem-diagram-svg svg [fill="#555046" i] {
+  fill: var(--dim) !important;
+}
+.midsem-diagram-svg svg [stroke="#555046" i] {
+  stroke: var(--dim) !important;
+}
+.midsem-diagram-svg svg [fill="#9e3512" i] {
+  fill: var(--red) !important;
+}
+.midsem-diagram-svg svg [stroke="#9e3512" i] {
+  stroke: var(--red) !important;
+}
+.midsem-diagram-svg svg [fill="#1e6e67" i],
+.midsem-diagram-svg svg [fill="#13534d" i] {
+  fill: var(--midsem-teal) !important;
+}
+.midsem-diagram-svg svg [stroke="#1e6e67" i],
+.midsem-diagram-svg svg [stroke="#13534d" i] {
+  stroke: var(--midsem-teal) !important;
+}
+.midsem-diagram-svg svg [fill="#b8810b" i],
+.midsem-diagram-svg svg [fill="#8f6200" i] {
+  fill: var(--gold) !important;
+}
+.midsem-diagram-svg svg [stroke="#b8810b" i],
+.midsem-diagram-svg svg [stroke="#8f6200" i] {
+  stroke: var(--gold) !important;
 }
 
 /* Override globals.css nowrap & typography floor only within /midsem */
@@ -101,8 +152,8 @@
   left: -9999px;
   top: 0;
   z-index: 100;
-  background: #2b2a28;
-  color: #f6f0e1;
+  background: var(--ink);
+  color: var(--paper);
   padding: 12px 18px;
   border-radius: 0 0 10px 0;
   font-weight: 700;
@@ -111,7 +162,7 @@
 .midsem-skip-link:focus {
   left: 8px;
   top: 8px;
-  outline: 3px solid #9e3512;
+  outline: 3px solid var(--red);
   outline-offset: 2px;
 }
 
@@ -120,7 +171,7 @@
 .midsem-shell a:focus-visible,
 .midsem-shell input:focus-visible,
 .midsem-shell [role='tab']:focus-visible {
-  outline: 3px solid #9e3512 !important;
+  outline: 3px solid var(--red) !important;
   outline-offset: 2px !important;
 }
 

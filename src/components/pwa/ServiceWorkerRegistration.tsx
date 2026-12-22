@@ -8,7 +8,27 @@ export const ServiceWorkerRegistration: React.FC = () => {
   const [waitingWorker, setWaitingWorker] = useState<ServiceWorker | null>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined' && 'serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
+    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
+
+    // In dev mode, clean up any SW left behind by a local `next start` test run on the same port
+    if (process.env.NODE_ENV !== 'production') {
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.getRegistrations().then(async (regs) => {
+        if (regs.length === 0) return;
+        await Promise.all(regs.map((r) => r.unregister()));
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        }
+        if (hadController && !sessionStorage.getItem('sw-dev-reset')) {
+          sessionStorage.setItem('sw-dev-reset', '1');
+          window.location.reload();
+        }
+      });
+      return;
+    }
+
+    if (process.env.NODE_ENV === 'production') {
       const registerSW = () => {
         navigator.serviceWorker
           .register('/sw.js')

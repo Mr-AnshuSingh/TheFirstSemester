@@ -625,7 +625,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     return (
       <div
         key={msg.id}
-        className="p-4 rounded-xl bg-[#fff9e8] border-2 border-ink shadow-sketch space-y-3.5 text-base leading-relaxed animate-fadeIn"
+        className="p-4 rounded-xl bg-[var(--surface-note)] border-2 border-ink shadow-sketch space-y-3.5 text-base leading-relaxed animate-fadeIn"
       >
         {/* Header Status Bar */}
         <div className="flex items-center justify-between pb-2 border-b border-ink/20 flex-wrap gap-2">
@@ -633,7 +633,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             <span
               className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${
                 payload.isLiveAi
-                  ? 'bg-amber-100 text-amber-900 border-amber-400'
+                  ? 'bg-[var(--surface-highlight)] text-ink border-accentGold'
                   : 'bg-paper text-dim border-ink/30'
               }`}
             >
@@ -746,7 +746,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
         {/* Examiner Trap Warning */}
         {payload.trapWarning && (
-          <div className="p-3 rounded bg-[#fff1e8] border border-accentRed text-ink space-y-1">
+          <div className="p-3 rounded bg-[var(--surface-warn)] border border-accentRed text-ink space-y-1">
             <div className="flex items-center gap-1.5 text-accentRed font-bold font-mono text-xs">
               <AlertTriangle className="w-4 h-4" />
               <span>EXAMINER TRAP ALERT:</span>
@@ -1001,9 +1001,9 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
         {/* API Error / Rate Limit Banner */}
         {apiError && (
-          <div className="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs font-mono flex items-start justify-between gap-2 animate-fadeIn">
+          <div className="p-3 rounded-lg bg-[var(--surface-highlight)] border border-accentGold text-ink text-xs font-mono flex items-start justify-between gap-2 animate-fadeIn">
             <div className="flex items-start gap-2 min-w-0">
-              <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-4 h-4 text-accentGold shrink-0 mt-0.5" />
               <div className="break-words">
                 <span className="font-bold">Notice:</span> {apiError}
               </div>
@@ -1011,7 +1011,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             <button
               type="button"
               onClick={() => setApiError(null)}
-              className="text-amber-700 hover:text-amber-900 p-0.5 shrink-0"
+              className="text-dim hover:text-ink p-0.5 shrink-0"
               aria-label="Dismiss notice"
             >
               <X className="w-3.5 h-3.5" />
@@ -1115,7 +1115,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                   ? `Add specific instructions (e.g. "solve step 2 only"), or click Solve...`
                   : `Ask any question, numerical, or snap a photo of paper/textbook... (Ctrl+V to paste screenshot)`
               }
-              className="w-full px-3 py-2 text-sm sm:text-base bg-[#fffdf7] border-[1.5px] border-ink rounded-lg focus:outline-none focus:ring-1 focus:ring-ink font-sans resize-none"
+              className="w-full px-3 py-2 text-sm sm:text-base bg-[var(--surface-card)] border-[1.5px] border-ink rounded-lg focus:outline-none focus:ring-1 focus:ring-ink font-sans resize-none text-ink"
             />
             {isListening && (
               <span className="absolute bottom-2 right-2 text-xs font-mono text-accentRed animate-pulse flex items-center gap-1 bg-paper px-2 py-0.5 rounded border border-accentRed/40">
@@ -1169,8 +1169,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 onClick={toggleSpeechRecognition}
                 disabled={loading}
                 title="Speak your doubt via microphone"
-                className={`btn px-2.5 sm:px-3 py-1 text-xs sm:text-sm flex items-center gap-1 disabled:opacity-50 ${
-                  isListening ? 'bg-accentRed text-paper' : 'bg-paper hover:bg-gold/20'
+                className={`px-2.5 sm:px-3 py-1 text-xs sm:text-sm flex items-center gap-1 disabled:opacity-50 ${
+                  isListening ? 'btn red' : 'btn hover:bg-gold/20'
                 }`}
               >
                 {isListening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-ink" />}
@@ -1187,7 +1187,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 <button
                   type="button"
                   onClick={stopGeneration}
-                  className="btn px-4 py-1.5 text-sm bg-accentRed text-paper font-bold shadow-sm flex items-center gap-1.5 hover:bg-red-700 transition"
+                  className="btn red px-4 py-1.5 text-sm font-bold shadow-sm flex items-center gap-1.5 transition"
                   title="Stop generating response (Esc)"
                 >
                   <Square className="w-3.5 h-3.5 fill-current" />
@@ -1233,7 +1233,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             </div>
 
             {cameraError ? (
-              <div className="p-3 bg-[#fff1e8] rounded border border-accentRed text-xs space-y-2">
+              <div className="p-3 bg-[var(--surface-warn)] rounded border border-accentRed text-xs space-y-2">
                 <p className="text-accentRed font-bold">{cameraError}</p>
                 <div className="flex gap-2 flex-wrap">
                   <button

@@ -37,7 +37,7 @@ export class StageErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3 bg-[#fff1e8] border-2 border-accentRed rounded-xl m-2">
+        <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-3 bg-[var(--surface-warn)] border-2 border-accentRed rounded-xl m-2">
           <AlertTriangle className="w-8 h-8 text-accentRed" />
           <h4 className="font-hand text-xl font-bold text-ink">3D Stage Display Error</h4>
           <p className="text-xs sm:text-sm text-dim max-w-md font-sans">

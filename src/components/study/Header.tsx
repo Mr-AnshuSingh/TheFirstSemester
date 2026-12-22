@@ -29,6 +29,7 @@ import {
 import { Subject } from '@/types/syllabus';
 import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
 import { User as SupabaseUser } from '@supabase/supabase-js';
+import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
 
 interface HeaderProps {
   subjects: Subject[];
@@ -180,9 +181,9 @@ export const Header: React.FC<HeaderProps> = ({
               className="px-2.5 py-1 rounded-md border-[1.5px] border-ink bg-ink text-paper font-bold text-xs shrink-0 inline-flex items-center gap-1.5 hover:bg-ink/90 transition-colors"
               title="Switch semester or exam track"
             >
-              <GraduationCap className="w-3.5 h-3.5 text-[#ecc154] shrink-0" aria-hidden="true" />
+              <GraduationCap className="w-3.5 h-3.5 text-[var(--chip-active-num)] shrink-0" aria-hidden="true" />
               <span>1st Semester</span>
-              <span className="hidden sm:inline-block font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-[#ecc154] text-ink leading-tight">Active</span>
+              <span className="hidden sm:inline-block font-mono text-[10px] font-bold px-1.5 py-0.2 rounded bg-[var(--chip-active-num)] text-ink leading-tight">Active</span>
               <ChevronDown
                 className={`w-3.5 h-3.5 transition-transform ${semMenuOpen ? 'rotate-180' : ''}`}
                 aria-hidden="true"
@@ -312,7 +313,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <div className="flex items-center justify-between gap-1">
                       <span className="font-hand text-xl font-bold text-ink">1st Semester</span>
                       <span className="inline-flex items-center gap-0.5 font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-ink text-paper">
-                        <CheckCircle2 className="w-3 h-3 text-[#ecc154]" aria-hidden="true" />
+                        <CheckCircle2 className="w-3 h-3 text-[var(--chip-active-num)]" aria-hidden="true" />
                         Active
                       </span>
                     </div>
@@ -558,7 +559,7 @@ export const Header: React.FC<HeaderProps> = ({
             {toolsOpen && (
               <div
                 role="menu"
-                className="absolute right-0 top-full mt-1.5 w-60 bg-paper border-2 border-ink rounded-lg shadow-sketchy p-1.5 z-50 flex flex-col gap-1 font-sans text-xs text-ink animate-fadeIn"
+                className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] bg-paper border-2 border-ink rounded-lg shadow-sketchy p-1.5 z-50 flex flex-col gap-1 font-sans text-xs text-ink animate-fadeIn"
               >
                 <Link
                   href="/midsem"
@@ -641,6 +642,22 @@ export const Header: React.FC<HeaderProps> = ({
                   role="menuitem"
                   onClick={() => {
                     setToolsOpen(false);
+                    onOpenPlanModal();
+                  }}
+                  className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium"
+                >
+                  <Calendar className="w-4 h-4 text-accentRed shrink-0" />
+                  <div>
+                    <strong className="block text-ink">Exam Plan</strong>
+                    <span className="text-[11px] text-dim">Six-week exam countdown plan</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setToolsOpen(false);
                     onOpenBackupModal();
                   }}
                   className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium border-t border-dashed border-ink/20 pt-1.5"
@@ -675,15 +692,8 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          {/* Primary Action Button: Exam Plan */}
-          <button
-            type="button"
-            className="btn red font-bold text-xs md:text-sm px-3 py-1.5 shadow-sketchy"
-            onClick={onOpenPlanModal}
-            title="Six-Week Exam Countdown Plan"
-          >
-            Exam plan
-          </button>
+          {/* Direct Winter Freeze & Snowfall Control */}
+          <WinterDirectButton />
         </div>
       </div>
 

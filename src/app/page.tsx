@@ -737,12 +737,12 @@ export default function SemesterOnePage() {
                             dangerouslySetInnerHTML={{
                               __html: (() => {
                                 let svg = topicData.diagram.svg;
-                                if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
-                                  svg = svg.replace(
-                                    /<svg\b([^>]*)>/i,
-                                    `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#2b2a28" stroke="none"/></marker></defs>`
-                                  );
-                                }
+                                  if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
+                                    svg = svg.replace(
+                                      /<svg\b([^>]*)>/i,
+                                      `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" style="fill:var(--ink);stroke:none"/></marker></defs>`
+                                    );
+                                  }
                                 return svg.includes('aria-label')
                                   ? svg
                                   : svg.replace(
@@ -751,7 +751,7 @@ export default function SemesterOnePage() {
                                     );
                               })(),
                             }}
-                            className="w-full bg-paper rounded border border-ink/20 p-2 overflow-x-auto cursor-zoom-in [&_svg]:w-full [&_svg]:h-auto [&_svg_.l]:stroke-[#2b2a28] [&_svg_.l]:fill-none [&_svg_.l]:stroke-[1.8] [&_svg_.l]:stroke-linecap-round [&_svg_.l]:stroke-linejoin-round [&_svg_.a]:stroke-[#2b2a28] [&_svg_.a]:fill-none [&_svg_.a]:stroke-[2] [&_svg_.a]:stroke-linecap-round [&_svg_.a]:stroke-linejoin-round [&_svg_.d]:stroke-[#555046] [&_svg_.d]:fill-none [&_svg_.d]:stroke-dasharray-[4,3] [&_svg_.fa]:fill-[#f6e3b4] [&_svg_.fa]:stroke-[#2b2a28] [&_svg_.fa]:stroke-[1.6] [&_svg_.t]:fill-[#2b2a28] [&_svg_.t]:font-hand [&_svg_.t]:font-medium [&_svg_.t]:text-[13px] [&_svg_.ta]:fill-[#c85025] [&_svg_.ta]:font-bold [&_svg_.ta]:font-hand [&_svg_.ta]:text-[14px]"
+                            className="dg-themed w-full bg-paper rounded border border-ink/20 p-2 overflow-x-auto cursor-zoom-in [&_svg]:w-full [&_svg]:h-auto [&_svg_.t]:text-[13px] [&_svg_.ta]:text-[14px]"
                           />
                           <p className="text-sm text-dim font-hand mt-1 not-italic text-center">
                             Figure {ui + 1}.{tIdx + 1}: {topicData.diagram.caption}
@@ -936,7 +936,7 @@ export default function SemesterOnePage() {
                             </span>
                             <div
                               dangerouslySetInnerHTML={{ __html: topicData.diagram.svg }}
-                              className="w-full bg-paper rounded border border-ink/20 p-2 my-1 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.l]:stroke-[#2b2a28] [&_svg_.l]:fill-none [&_svg_.l]:stroke-[1.8] [&_svg_.a]:stroke-[#c85025] [&_svg_.a]:fill-none [&_svg_.a]:stroke-[2.2] [&_svg_.d]:stroke-[#6b665b] [&_svg_.d]:fill-none [&_svg_.d]:stroke-dasharray-[4,3] [&_svg_.fa]:fill-[#f6e3b4] [&_svg_.fa]:stroke-[#2b2a28] [&_svg_.t]:fill-[#2b2a28] [&_svg_.t]:text-[13px] [&_svg_.ta]:fill-[#c85025] [&_svg_.ta]:font-bold [&_svg_.ta]:text-[13.5px]"
+                              className="dg-themed w-full bg-paper rounded border border-ink/20 p-2 my-1 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)] [&_svg_.t]:text-[13px] [&_svg_.ta]:text-[13.5px]"
                             />
                           </div>
                         )}
@@ -1272,7 +1272,7 @@ export default function SemesterOnePage() {
             </div>
             <div
               dangerouslySetInnerHTML={{ __html: diagramModal.svg }}
-              className="w-full bg-paper rounded border border-ink/20 p-3 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.l]:stroke-[#2b2a28] [&_svg_.l]:fill-none [&_svg_.l]:stroke-[1.8] [&_svg_.a]:stroke-[#c85025] [&_svg_.a]:fill-none [&_svg_.a]:stroke-[2.2] [&_svg_.d]:stroke-[#555046] [&_svg_.d]:fill-none [&_svg_.d]:stroke-dasharray-[4,3] [&_svg_.fa]:fill-[#f6e3b4] [&_svg_.fa]:stroke-[#2b2a28] [&_svg_.t]:fill-[#2b2a28] [&_svg_.t]:text-xs [&_svg_.ta]:fill-[#c85025] [&_svg_.ta]:font-bold [&_svg_.ta]:text-xs"
+              className="dg-themed w-full bg-paper rounded border border-ink/20 p-3 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)] [&_svg_.t]:text-xs [&_svg_.ta]:text-xs"
             />
             <p className="text-sm font-hand text-dim not-italic text-center">
               {diagramModal.caption}

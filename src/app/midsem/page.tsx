@@ -44,6 +44,7 @@ import {
 } from '@/components/midsem/midsemTypes';
 import { SYLLABUS_CHAPTER_MAPPINGS } from '@/components/midsem/midsemChapterMappings';
 import { MidsemStickyBar } from '@/components/midsem/MidsemStickyBar';
+import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
 import { MidsemNotesView } from '@/components/midsem/MidsemNotesView';
 import {
   MidsemChaptersView,
@@ -393,17 +394,20 @@ export default function MidsemRevisionPage() {
               </div>
             </div>
 
-            {/* Resume Action Chip */}
-            {continueLabel && (
-              <button
-                type="button"
-                onClick={handleContinueResume}
-                className="midsem-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 border-ink bg-accentGold text-paper midsem-meta font-bold shadow-sketchy hover:opacity-95"
-              >
-                <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
-                <span>{continueLabel}</span>
-              </button>
-            )}
+            {/* Direct Winter Freeze & Optional Resume Action Chip */}
+            <div className="flex flex-wrap items-center gap-2.5">
+              <WinterDirectButton compact />
+              {continueLabel && (
+                <button
+                  type="button"
+                  onClick={handleContinueResume}
+                  className="midsem-tap inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border-2 border-ink bg-accentGold text-paper midsem-meta font-bold shadow-sketchy hover:opacity-95"
+                >
+                  <Play className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span>{continueLabel}</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Single-Source Sitting Countdown Card + Collapsible Exam Pattern */}

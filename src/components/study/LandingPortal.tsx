@@ -17,6 +17,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { Subject } from '@/types/syllabus';
+import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
 
 export const ONBOARDED_STORAGE_KEY = 'thefirstsemester.onboarded.v1';
 
@@ -95,11 +96,14 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
           </div>
 
           <div className="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end gap-2.5 shrink-0">
-            {totalClearedAll > 0 && (
-              <div className="px-3 py-1.5 rounded-lg border border-ink/30 bg-paper text-sm font-sans font-semibold text-ink text-center">
-                Saved progress: <strong className="font-hand text-xl text-accentTeal">{totalClearedAll}</strong> / {totalTopicsAll} topics
-              </div>
-            )}
+            <div className="flex items-center justify-end gap-2">
+              {totalClearedAll > 0 && (
+                <div className="px-3 py-1.5 rounded-lg border border-ink/30 bg-paper text-sm font-sans font-semibold text-ink text-center">
+                  Saved progress: <strong className="font-hand text-xl text-accentTeal">{totalClearedAll}</strong> / {totalTopicsAll} topics
+                </div>
+              )}
+              <WinterDirectButton compact />
+            </div>
             <button
               type="button"
               data-testid="landing-enter-notebook"
@@ -393,7 +397,7 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
                     className={`min-h-[132px] min-w-0 whitespace-normal text-left rounded-xl border-2 p-4 shadow-sketchy flex flex-col justify-between gap-2.5 transition-colors ${
                       selectedTrack === 'practicals'
                         ? 'border-accentTeal bg-accentTeal/10 hover:bg-paper2'
-                        : 'border-ink bg-[#fffdf7] hover:bg-paper2'
+                        : 'border-ink bg-[var(--surface-card)] hover:bg-paper2'
                     }`}
                   >
                     <div className="space-y-1 w-full min-w-0">
@@ -457,7 +461,7 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
                     key={subj.id}
                     href={`/midsem?subject=${encodeURIComponent(subj.code)}&unit=1&mode=notes`}
                     data-testid={`landing-subject-${subj.id}`}
-                    className="min-h-[144px] min-w-0 whitespace-normal rounded-xl border-2 border-ink bg-[#fffdf7] hover:bg-paper2 p-4 shadow-sketchy flex flex-col justify-between gap-3 transition-colors"
+                    className="min-h-[144px] min-w-0 whitespace-normal rounded-xl border-2 border-ink bg-[var(--surface-card)] hover:bg-paper2 p-4 shadow-sketchy flex flex-col justify-between gap-3 transition-colors"
                   >
                     <div className="space-y-1.5 min-w-0">
                       <div className="flex items-center justify-between gap-2">
@@ -493,7 +497,7 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
                   type="button"
                   data-testid={`landing-subject-${subj.id}`}
                   onClick={() => onSelectSubjectNotebook(idx)}
-                  className="min-h-[144px] min-w-0 whitespace-normal text-left rounded-xl border-2 border-ink bg-[#fffdf7] hover:bg-paper2 p-4 shadow-sketchy flex flex-col justify-between gap-3 transition-colors"
+                  className="min-h-[144px] min-w-0 whitespace-normal text-left rounded-xl border-2 border-ink bg-[var(--surface-card)] hover:bg-paper2 p-4 shadow-sketchy flex flex-col justify-between gap-3 transition-colors"
                 >
                   <div className="space-y-1.5 w-full min-w-0">
                     <div className="flex items-center justify-between gap-2">

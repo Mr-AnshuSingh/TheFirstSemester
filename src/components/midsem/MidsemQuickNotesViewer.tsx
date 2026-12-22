@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { Maximize2, Printer, X } from 'lucide-react';
 import { escapeHtml, renderMidsemMathHtml } from './MidsemKatexRenderer';
 import { MidsemMermaidFlowchart } from './MidsemMermaidFlowchart';
+import { ThemedNotesSvg } from './ThemedNotesSvg';
 
 type Block =
   | { type: 'heading'; level: 1 | 2 | 3 | 4; text: string }
@@ -327,8 +328,7 @@ export const MidsemQuickMarkdownRenderer: React.FC<{
             return (
               <figure key={idx} className="midsem-avoid-break my-4 rounded-2xl border-2 border-ink bg-paper2 p-3 sm:p-4 shadow-sketch">
                 <div className="relative w-full overflow-x-auto rounded-xl border border-ink/25 bg-paper p-2">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={block.src} alt={block.alt || 'Engineering diagram'} className="w-full h-auto block mx-auto rounded" />
+                  <ThemedNotesSvg src={block.src} alt={block.alt || 'Engineering diagram'} className="w-full h-auto block mx-auto rounded" />
                 </div>
                 <figcaption className="mt-2.5 flex items-center justify-between gap-2 pt-1 midsem-meta text-dim font-medium">
                   <span>{block.alt}</span>
@@ -444,8 +444,7 @@ export const MidsemQuickMarkdownRenderer: React.FC<{
               </button>
             </div>
             <div className="p-3 sm:p-5 overflow-auto flex-1 bg-paper">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={zoomImg.src} alt={zoomImg.alt} className="w-full h-auto mx-auto block" />
+              <ThemedNotesSvg src={zoomImg.src} alt={zoomImg.alt} className="w-full h-auto mx-auto block" />
             </div>
           </div>
         </div>

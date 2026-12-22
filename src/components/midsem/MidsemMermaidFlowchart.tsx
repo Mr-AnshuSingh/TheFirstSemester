@@ -306,17 +306,17 @@ export const MidsemMermaidFlowchart: React.FC<{ code: string }> = ({ code }) => 
       >
         <defs>
           <marker id="ms-arrow-end" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 1 L 9 5 L 0 9 z" fill="#1e6e67" />
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--teal)" />
           </marker>
           <marker id="ms-arrow-red" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-            <path d="M 0 1 L 9 5 L 0 9 z" fill="#9e3512" />
+            <path d="M 0 1 L 9 5 L 0 9 z" fill="var(--red)" />
           </marker>
         </defs>
 
         {layout.sgRects.map((sg) => (
           <g key={sg.id}>
-            <rect x={sg.x} y={sg.y} width={sg.w} height={sg.h} rx={10} fill="#efe7d2" fillOpacity={0.55} stroke="#b8810b" strokeWidth={1.5} strokeDasharray="5 3" />
-            <text x={sg.x + 12} y={sg.y + 18} fill="#9e3512" fontWeight="700" fontFamily="var(--font-caveat), cursive">
+            <rect x={sg.x} y={sg.y} width={sg.w} height={sg.h} rx={10} fill="var(--paper2)" fillOpacity={0.55} stroke="var(--gold)" strokeWidth={1.5} strokeDasharray="5 3" />
+            <text x={sg.x + 12} y={sg.y + 18} fill="var(--red)" fontWeight="700" fontFamily="var(--font-caveat), cursive">
               {sg.title}
             </text>
           </g>
@@ -356,7 +356,7 @@ export const MidsemMermaidFlowchart: React.FC<{ code: string }> = ({ code }) => 
               <path
                 d={d}
                 fill="none"
-                stroke={e.dashed ? '#9e3512' : '#1e6e67'}
+                stroke={e.dashed ? 'var(--red)' : 'var(--teal)'}
                 strokeWidth={2}
                 strokeDasharray={e.dashed ? '6 4' : undefined}
                 markerEnd={e.dashed ? 'url(#ms-arrow-red)' : 'url(#ms-arrow-end)'}
@@ -370,11 +370,11 @@ export const MidsemMermaidFlowchart: React.FC<{ code: string }> = ({ code }) => 
                     width={Math.min(230, e.label.length * 8 + 24)}
                     height={22}
                     rx={6}
-                    fill="#f6f0e1"
-                    stroke={e.dashed ? '#9e3512' : '#1e6e67'}
+                    fill="var(--paper)"
+                    stroke={e.dashed ? 'var(--red)' : 'var(--teal)'}
                     strokeWidth={1}
                   />
-                  <text x={labelX} y={labelY + 4} textAnchor="middle" fill={e.dashed ? '#9e3512' : '#1e6e67'} fontWeight="700" fontFamily="var(--font-sans), sans-serif">
+                  <text x={labelX} y={labelY + 4} textAnchor="middle" fill={e.dashed ? 'var(--red)' : 'var(--teal)'} fontWeight="700" fontFamily="var(--font-sans), sans-serif">
                     {e.label.length > 28 ? `${e.label.slice(0, 26)}…` : e.label}
                   </text>
                 </g>
@@ -388,8 +388,8 @@ export const MidsemMermaidFlowchart: React.FC<{ code: string }> = ({ code }) => 
           const startY = b.y + b.h / 2 - ((b.lines.length - 1) * 18) / 2 + 5;
           return (
             <g key={id}>
-              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={8} fill="#ffffff" stroke="#2b2a28" strokeWidth={2} />
-              <text x={b.x + b.w / 2} y={startY} textAnchor="middle" fill="#2b2a28" fontWeight="600" fontFamily="var(--font-sans), sans-serif">
+              <rect x={b.x} y={b.y} width={b.w} height={b.h} rx={8} fill="var(--surface-diagram)" stroke="var(--ink)" strokeWidth={2} />
+              <text x={b.x + b.w / 2} y={startY} textAnchor="middle" fill="var(--ink)" fontWeight="600" fontFamily="var(--font-sans), sans-serif">
                 {b.lines.map((ln, idx) => (
                   <tspan key={idx} x={b.x + b.w / 2} dy={idx === 0 ? 0 : 18}>
                     {ln}
