@@ -90,6 +90,12 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     await expect(page.getByTestId('topic-sync-3d-4')).toContainText('Active');
     await expect(eigenTopicCard.locator('[data-testid="topic-3d-slot"] #cv')).toBeVisible();
 
+    // ScrollReveal reveals cards smoothly without trapping elements invisible & sticky progress updates
+    await expect(page.getByTestId('explain-topic-0')).toHaveAttribute('data-revealed', 'true');
+    const customScrollbar = await page.evaluate(() => getComputedStyle(document.documentElement).scrollbarColor);
+    expect(customScrollbar).toContain('rgb');
+    await expect(page.getByTestId('study-scroll-progress')).toBeAttached();
+
     // Switching to Notes shows dedicated 2D diagrams and expands reading content full width without remounting canvas
     await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
     await expect(tabContent).not.toContainText('Personal Student Notes');

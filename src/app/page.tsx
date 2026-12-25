@@ -90,6 +90,7 @@ import {
 } from '@/lib/offlineStorage';
 import { UnitDiagramItem } from '@/components/study/SvgDiagramViewer';
 import { Scene3DSnapshotCanvas } from '@/components/canvas/Scene3DSnapshotCanvas';
+import { ScrollRevealCard, ScrollRevealText } from '@/components/ui/ScrollReveal';
 
 const TABS = ['Explain', 'Notes', 'Topics', 'Quiz', 'Exam', 'AI Tutor'] as const;
 const SHOW_PERSONAL_NOTES: boolean = false;
@@ -137,6 +138,7 @@ export default function SemesterOnePage() {
   const stageParkingRef = useRef<HTMLDivElement | null>(null);
   const stageHostRef = useRef<HTMLDivElement | null>(null);
   const activeTopicSlotRef = useRef<HTMLDivElement | null>(null);
+  const scrollProgressRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     // Fast synchronous pre-check so deep links and returning users never wait on IndexedDB
@@ -549,14 +551,33 @@ export default function SemesterOnePage() {
 
   const dockedStepIdx = topicStepAssignments[effectiveActiveTopicIdx] ?? 0;
 
-  // Track window scroll to show quick "Top" return button inside sticky #tabs bar
+  // Track window scroll to update sticky "Top" button and 60fps reading-progress bar
   useEffect(() => {
-    const onScroll = () => {
-      setIsScrolledPastTop(window.scrollY > 140);
+    let rafId: number | null = null;
+    const syncScrollUi = () => {
+      rafId = null;
+      const y = window.scrollY;
+      setIsScrolledPastTop(y > 140);
+      if (scrollProgressRef.current) {
+        const doc = document.documentElement;
+        const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
+        const pct = Math.min(1, Math.max(0, y / maxScroll));
+        scrollProgressRef.current.style.transform = `scaleX(${pct})`;
+      }
     };
-    onScroll();
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(syncScrollUi);
+      }
+    };
+    syncScrollUi();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
   }, []);
 
   // Dock single persistent <NotebookCanvas3D /> inside active matched topic card without unmounting
@@ -661,6 +682,17 @@ export default function SemesterOnePage() {
           data-testid="study-tabs-bar"
           className="sticky top-0 z-20 flex items-center justify-between border-b-2 border-ink bg-paper2"
         >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute left-0 right-0 bottom-0 h-[3px] bg-ink/10 overflow-hidden"
+          >
+            <div
+              ref={scrollProgressRef}
+              data-testid="study-scroll-progress"
+              className="h-full w-full origin-left bg-accentRed transition-transform duration-75 ease-out"
+              style={{ transform: 'scaleX(0)' }}
+            />
+          </div>
           <div id="tabs" role="tablist" className="flex overflow-x-auto flex-1 min-w-0">
             {TABS.map((tLabel, idx) => {
               const activeTab = Math.min(st.tab, TABS.length - 1);
@@ -831,9 +863,14 @@ export default function SemesterOnePage() {
                     <div className="flex items-center justify-between pb-1 border-b-2 border-ink flex-wrap gap-2">
                       <div>
                         <h3 className="font-hand text-2xl font-bold text-ink leading-tight">
-                          {(activeSubject.id === 'beee' || activeSubject.id === 'phy') && ui === 5
-                            ? 'Practical Experiments & 3D Circuit Models'
-                            : 'Topic-by-Topic Intuition & 3D Diagrams'}
+                          <ScrollRevealText
+                            text={
+                              (activeSubject.id === 'beee' || activeSubject.id === 'phy') && ui === 5
+                                ? 'Practical Experiments & 3D Circuit Models'
+                                : 'Topic-by-Topic Intuition & 3D Diagrams'
+                            }
+                            resetKey={`${activeSubject.id}:${ui}:0`}
+                          />
                         </h3>
                         <p className="text-xs font-sans text-dim">
                           3D hand-drawn models live here inside their matching topics (click any preview to rotate &amp; zoom; 2D exam sketches are in Notes)
@@ -861,9 +898,10 @@ export default function SemesterOnePage() {
                         activeSubject.id === 'pps';
 
                       return (
-                        <div
+                        <ScrollRevealCard
                           key={tIdx}
                           id={`topic-card-${tIdx}`}
+                          resetKey={`${activeSubject.id}:${ui}:0`}
                           data-testid={`explain-topic-${tIdx}`}
                           className={`topic-card scroll-mt-14 p-3.5 bg-paper border-[1.5px] rounded-lg shadow-sketchy space-y-3 ${
                             isDockedHere ? 'border-accentRed' : 'border-ink'
@@ -873,7 +911,10 @@ export default function SemesterOnePage() {
                             <div className="min-w-0 flex-1">
                               <h4 className="font-hand text-xl font-bold text-ink leading-snug">
                                 {star && <span className="text-accentRed mr-1">★</span>}
-                                {cleanTitle}
+                                <ScrollRevealText
+                                  text={cleanTitle}
+                                  resetKey={`${activeSubject.id}:${ui}:0`}
+                                />
                               </h4>
                               {matchedStepObj ? (
                                 <span className="text-xs font-sans text-dim block mt-0.5">
@@ -977,7 +1018,7 @@ export default function SemesterOnePage() {
                               )}
                             </div>
                           )}
-                        </div>
+                        </ScrollRevealCard>
                       );
                     })}
                   </div>
@@ -1082,7 +1123,12 @@ export default function SemesterOnePage() {
             <div className="space-y-6">
               <div className="flex items-center justify-between pb-1 border-b-2 border-ink">
                 <div>
-                  <h3 className="font-hand text-2xl font-bold">Exam Revision Notes · {activeSubject.co} U{ui + 1}</h3>
+                  <h3 className="font-hand text-2xl font-bold">
+                    <ScrollRevealText
+                      text={`Exam Revision Notes · ${activeSubject.co} U${ui + 1}`}
+                      resetKey={`${activeSubject.id}:${ui}:1`}
+                    />
+                  </h3>
                   <p className="text-sm text-dim">Structured definition, formulas, steps, diagrams &amp; marking schemes</p>
                 </div>
                 <button
@@ -1100,11 +1146,18 @@ export default function SemesterOnePage() {
                 const topicData = getTopicContent(activeSubject.id, ui, tIdx);
 
                 return (
-                  <div key={tIdx} className="topic-card p-4 bg-paper border-[1.5px] border-ink rounded-lg shadow-sketchy space-y-3 font-sans">
+                  <ScrollRevealCard
+                    key={tIdx}
+                    resetKey={`${activeSubject.id}:${ui}:1`}
+                    className="topic-card p-4 bg-paper border-[1.5px] border-ink rounded-lg shadow-sketchy space-y-3 font-sans"
+                  >
                     <div className="flex items-baseline justify-between border-b border-dashed border-ink/30 pb-1">
                       <h4 className="font-hand text-xl font-bold text-ink">
                         {star && <span className="text-accentRed mr-1">★</span>}
-                        {cleanTitle}
+                        <ScrollRevealText
+                          text={cleanTitle}
+                          resetKey={`${activeSubject.id}:${ui}:1`}
+                        />
                       </h4>
                       <span className="text-xs font-mono text-dim">Topic {tIdx + 1}</span>
                     </div>
@@ -1222,7 +1275,7 @@ export default function SemesterOnePage() {
                     ) : (
                       <p className="text-sm text-dim not-italic">Notes being compiled for this topic...</p>
                     )}
-                  </div>
+                  </ScrollRevealCard>
                 );
               })}
 

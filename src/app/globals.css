@@ -2668,4 +2668,97 @@ html.xmas-swap *::after {
   }
 }
 
+/* =========================================================================
+   Custom Theme-Matched Scrollbar (Paper & Winter) + ReactBits ScrollReveal
+   ========================================================================= */
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--ink-rgb) / 0.44) var(--paper2);
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 8px;
+}
+
+*::-webkit-scrollbar-track {
+  background: var(--paper2);
+  border-left: 1px solid rgb(var(--ink-rgb) / 0.14);
+}
+
+*::-webkit-scrollbar-thumb {
+  background: rgb(var(--ink-rgb) / 0.36);
+  border: 2px solid var(--paper2);
+  border-radius: 999px;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--red);
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background: var(--ink);
+}
+
+*::-webkit-scrollbar-corner {
+  background: var(--paper2);
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+}
+
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+
+/* ReactBits-inspired ScrollReveal word & card scroll transitions */
+.rb-scroll-reveal {
+  display: inline;
+}
+
+.rb-scroll-word {
+  display: inline-block;
+  opacity: 0.16;
+  filter: blur(2.5px);
+  transform: translate3d(0, 9px, 0) rotate(1.4deg);
+  transform-origin: 0% 70%;
+  transition:
+    opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.46s ease-out;
+  will-change: opacity, transform, filter;
+}
+
+.rb-scroll-reveal.is-revealed .rb-scroll-word {
+  opacity: 1;
+  filter: blur(0px);
+  transform: translate3d(0, 0, 0) rotate(0deg);
+}
+
+.rb-scroll-card {
+  opacity: 0.28;
+  transform: translate3d(0, 14px, 0);
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.rb-scroll-card.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rb-scroll-word,
+  .rb-scroll-card {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+
 
