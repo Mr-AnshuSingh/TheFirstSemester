@@ -385,7 +385,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       }
       eng.bg = b;
       // Shift 3D projection cleanly lower below the top #ovt title and #tools HUD
-      eng.ofsY = -Math.round(Math.min(44, Math.max(20, H * 0.065)));
+      eng.ofsY = -Math.round(Math.min(44, Math.max(20, eng.H * 0.065)));
 
       // Update test hook info
       if (typeof window !== 'undefined') {
