@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { GraduationCap } from 'lucide-react';
 import { Subject } from '@/types/syllabus';
 
 interface UnitSidebarProps {
@@ -31,8 +32,6 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
   const activeUnit = subject.units[activeUnitIndex] || subject.units[0];
   const activeTopics = activeUnit?.topics || [];
   const labTopics = isPracticalMode ? subject.units[5]?.topics || [] : [];
-  const labTotal = hasLabUnit ? subject.units[5]?.topics.length || 0 : 0;
-  const labDone = hasLabUnit ? unitDoneCount(5) : 0;
   const topicList = isPracticalMode ? labTopics : activeTopics;
 
   return (
@@ -41,50 +40,28 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
       aria-label="Units"
       className="w-full border-b-2 border-ink bg-paper2/85 flex flex-col"
     >
-      {/* Row 1: Subject Meta + Theory/Practical Switch + Horizontal Unit Strip */}
+      {/* Row 1: Subject Meta + Faculty Name + Horizontal Unit Strip */}
       <div className="flex items-center gap-2 overflow-x-auto scrollbar-none px-3 py-1.5">
-        <div className="shrink-0 flex items-center gap-1.5 pr-1 border-r border-ink/20">
-          <span className="font-hand text-lg font-bold text-ink leading-none whitespace-nowrap">
-            {isPracticalMode ? `${subject.co} Lab` : subject.co}
-          </span>
-          <span className="font-mono text-[11px] font-semibold text-dim whitespace-nowrap">
-            {isPpsLab ? `${subject.code} · 17 Lab Exp` : subject.code}
-          </span>
-        </div>
-
-        {hasLabUnit && (
-          <div
-            role="group"
-            aria-label="Unit track sections"
-            className="flex items-center gap-1 shrink-0 pr-1.5 border-r border-ink/20"
-            data-no-snow
-          >
-            <button
-              type="button"
-              onClick={() => onSelectUnit(0)}
-              aria-pressed={!isPracticalMode}
-              className={`px-2 py-1 rounded-md border text-xs font-bold whitespace-nowrap transition-colors ${
-                !isPracticalMode
-                  ? 'border-ink bg-ink text-paper'
-                  : 'border-ink/35 bg-paper hover:bg-paper3 text-ink'
-              }`}
-            >
-              Theory (U1–5)
-            </button>
-            <button
-              type="button"
-              onClick={() => onSelectUnit(5)}
-              aria-pressed={isPracticalMode}
-              className={`px-2 py-1 rounded-md border text-xs font-bold whitespace-nowrap transition-colors ${
-                isPracticalMode
-                  ? 'border-accentTeal bg-accentTeal text-paper'
-                  : 'border-accentTeal/45 bg-accentTeal/10 hover:bg-accentTeal/20 text-accentTeal'
-              }`}
-            >
-              Practical ({labDone}/{labTotal})
-            </button>
+        <div className="shrink-0 flex items-center gap-2 pr-2 border-r border-ink/20">
+          <div className="flex items-center gap-1.5">
+            <span className="font-hand text-lg font-bold text-ink leading-none whitespace-nowrap">
+              {isPracticalMode ? `${subject.co} Lab` : subject.co}
+            </span>
+            <span className="font-mono text-[11px] font-semibold text-dim whitespace-nowrap">
+              {isPpsLab ? `${subject.code} · 17 Lab Exp` : subject.code}
+            </span>
           </div>
-        )}
+          {subject.fac && (
+            <span
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-ink/25 bg-paper text-ink text-xs font-medium whitespace-nowrap"
+              title={`Faculty: ${subject.fac}`}
+              data-testid="unit-faculty-name"
+            >
+              <GraduationCap className="w-3.5 h-3.5 text-accentTeal shrink-0" aria-hidden="true" />
+              <span>{subject.fac}</span>
+            </span>
+          )}
+        </div>
 
         <div className="flex items-center gap-1.5 min-w-0">
           {visibleUnits.map(({ u, uIdx }) => {

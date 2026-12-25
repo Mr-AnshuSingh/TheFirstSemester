@@ -62,22 +62,22 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(studyBox).not.toBeNull();
     expect(studyBox!.width).toBeGreaterThan(vw * 0.95);
 
-    // 3D #stage lives inside #study (Explain), with #cap step bar & Matching Topic links
-    await expect(page.locator('#study [data-testid="explain-stage-pane"] #cv')).toBeVisible();
-    await expect(page.locator('#stage #cap')).toHaveCount(0);
-    const explainStepBar = tabContent.locator('#cap');
-    await expect(explainStepBar).toBeVisible();
-    await expect(explainStepBar).toContainText('Matching Topic:');
-
-    // Topic-by-Topic with matching 3D Step buttons right below step bar
+    // 3D #stage docks directly inside the matching Explain topic card, with #cap step bar below it
     const firstTopicCard = page.getByTestId('explain-topic-0');
     await expect(firstTopicCard).toBeVisible();
+    await expect(firstTopicCard.locator('[data-testid="topic-3d-slot"] [data-testid="explain-stage-pane"] #cv')).toBeVisible();
+    await expect(page.locator('#stage #cap')).toHaveCount(0);
+    const explainStepBar = firstTopicCard.locator('#cap');
+    await expect(explainStepBar).toBeVisible();
+    await expect(explainStepBar).toContainText('Matching Topic:');
     await expect(firstTopicCard).toContainText('3D Focus');
 
-    // Sync a later topic to its matching 3D step cleanly
+    // Clicking Topic 3's 3D button docks the single persistent #cv inside Topic 3 without remounting
+    const thirdTopicCard = page.getByTestId('explain-topic-2');
     const thirdSyncBtn = page.getByTestId('topic-sync-3d-2');
     await thirdSyncBtn.click();
     await expect(thirdSyncBtn).toContainText('Active');
+    await expect(thirdTopicCard.locator('[data-testid="topic-3d-slot"] #cv')).toBeVisible();
 
     // Switching to Notes expands reading content full width without remounting canvas
     await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
@@ -91,21 +91,63 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(mountCount).toBe(1);
   });
 
-  test('separates BEEE and Physics Theory vs Practical sections in Header and horizontal #units bar', async ({
+  test('removes Group A text, shows teacher name in #units without Theory/Practical buttons, and keeps Labs in Header', async ({
     page,
   }) => {
     await page.goto('/?subject=beee&unit=1');
+
+    // Header has no Group A text and places Sem I restore chip cleanly on the right if collapsed
+    await expect(page.locator('#hd')).not.toContainText('Group A');
+    await page.locator('button[aria-label="Hide semester guide bar"]').click();
+    const semRestoreBtn = page.locator('button[aria-label="Show semester selector bar"]');
+    await expect(semRestoreBtn).toBeVisible();
+    const brandBox = await page.locator('#brand').boundingBox();
+    const restoreBox = await semRestoreBtn.boundingBox();
+    expect(brandBox).not.toBeNull();
+    expect(restoreBox).not.toBeNull();
+    const isPlacedAwayFromBrand =
+      restoreBox!.y >= brandBox!.y + brandBox!.height - 2 ||
+      restoreBox!.x > brandBox!.x + brandBox!.width + 80;
+    expect(isPlacedAwayFromBrand).toBe(true);
 
     // Header explicitly labels Theory bar above Practicals bar
     await expect(page.locator('#hd')).toContainText('Theory:');
     await expect(page.locator('#hd')).toContainText('Practicals:');
 
-    // BEEE theory #units hides Lab Unit 6 (shows 5 theory units only)
+    // BEEE #units removes Theory/Practical buttons and shows the teacher's name
     const unitButtons = page.locator('#units button.un');
     await expect(unitButtons).toHaveCount(5);
     await expect(page.locator('#units')).not.toContainText('BEEE Lab (LE 1–16)');
-    await expect(page.locator('#units')).toContainText('Theory (U1–5)');
+    await expect(page.locator('#units')).not.toContainText('Theory (U1–5)');
+    await expect(page.locator('#units')).not.toContainText('Practical (');
+    await expect(page.getByTestId('unit-faculty-name')).toContainText('Vikash Kumar');
     await expect(page.locator('#units')).toContainText('Topics (8)');
+
+    // Inline 2D SVG in BEEE Topic 0 has non-overlapping Inductor vs Capacitor labels & fits cleanly
+    const svgMetrics = await page.evaluate(() => {
+      const svg = document.querySelector('#topic-card-0 [data-testid="topic-2d-diagram"] svg');
+      if (!svg) return null;
+      const texts = Array.from(svg.querySelectorAll('text')).map((el) => {
+        const b = (el as SVGTextElement).getBBox();
+        return {
+          text: el.textContent || '',
+          x: b.x,
+          right: b.x + b.width,
+        };
+      });
+      const ind = texts.find((t) => t.text.includes('Inductor'));
+      const cap = texts.find((t) => t.text.includes('Capacitor'));
+      const footer = texts.find((t) => t.text.includes('dissipates'));
+      return {
+        ind,
+        cap,
+        footer,
+        svgViewBoxWidth: (svg as SVGSVGElement).viewBox.baseVal.width || 360,
+      };
+    });
+    expect(svgMetrics).not.toBeNull();
+    expect(svgMetrics!.ind!.right).toBeLessThanOrEqual(svgMetrics!.cap!.x);
+    expect(svgMetrics!.footer!.right).toBeLessThanOrEqual(svgMetrics!.svgViewBoxWidth);
 
     // Separate BEEE Practical tab switches units exclusively to BEEE Lab (LE 1-16)
     await page.getByTestId('header-tab-beee-practical').click();

@@ -23,7 +23,7 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://the-first-semester.vercel.app'),
   title: 'Semester I, unit by unit, in 3D · LNJPIT Chapra',
   description:
-    'Interactive 3D notebook study platform for B.Tech Mathematics & Computing (Semester I, Group A) at LNJPIT Chapra. 100% offline-first with KaTeX derivations and AI tutor.',
+    'Interactive 3D notebook study platform for B.Tech Mathematics & Computing (Semester I) at LNJPIT Chapra. 100% offline-first with KaTeX derivations and AI tutor.',
   manifest: '/manifest.webmanifest',
   icons: {
     icon: [

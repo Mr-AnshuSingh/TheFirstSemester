@@ -21,7 +21,7 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
 
   const downloadTxt = () => {
     let t =
-      'SEMESTER I NOTES: Mathematics & Computing, LNJPIT Chapra (Group A, 2026-2030)\n' +
+      'SEMESTER I NOTES: Mathematics & Computing, LNJPIT Chapra (2026-2030)\n' +
       '='.repeat(70) +
       '\n\n';
     const strip = (x: string) => String(x).replace(/<br>/g, '\n').replace(/<[^>]+>/g, '');

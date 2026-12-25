@@ -103,7 +103,7 @@ export const MockTestModal: React.FC<MockTestModalProps> = ({
               Semester-I Comprehensive Mock Test
             </h2>
             <p className="text-sm text-dim">
-              20 questions spanning all 8 subjects · Strict LNJPIT Group A syllabus weighting
+              20 questions spanning all 8 subjects · Strict LNJPIT syllabus weighting
             </p>
           </div>
           <div className="flex items-center gap-4">

@@ -1642,6 +1642,16 @@ svg .ta {
   font-size: 14px !important;
 }
 
+/* Data-driven .dg-themed SVGs use narrow viewBoxes (~360-420px) that scale up cleanly on screen */
+.dg-themed svg text,
+.dg-themed svg .t {
+  font-size: 9.5px !important;
+}
+
+.dg-themed svg .ta {
+  font-size: 10px !important;
+}
+
 /* Prevent unwanted button, tab, and chip wrapping */
 button,
 [role="tab"],

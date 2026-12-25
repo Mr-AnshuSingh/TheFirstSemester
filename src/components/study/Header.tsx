@@ -279,7 +279,7 @@ export const Header: React.FC<HeaderProps> = ({
                     Select Semester &amp; Study Track
                   </h3>
                   <p className="text-xs text-dim mt-0.5 font-normal">
-                    LNJPIT Chapra · B.Tech Group A (CSE &amp; Mathematics &amp; Computing)
+                    LNJPIT Chapra · B.Tech CSE &amp; Mathematics &amp; Computing
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -454,21 +454,9 @@ export const Header: React.FC<HeaderProps> = ({
           <div id="brand" className="font-hand text-[22px] md:text-[24px] leading-none font-bold whitespace-nowrap">
             {SEMESTER_BRAND_TITLES[activeSemester]}
             <small className="block font-sans text-xs font-medium text-dim mt-0.5">
-              Mathematics &amp; Computing · LNJPIT Chapra · Group A
+              Mathematics &amp; Computing · LNJPIT Chapra
             </small>
           </div>
-          {semBarCollapsed && (
-            <button
-              type="button"
-              onClick={toggleSemBar}
-              className="ml-1 px-2 py-0.5 rounded-md border border-ink/40 bg-paper2 hover:bg-paper3 text-ink font-mono text-xs font-bold inline-flex items-center gap-1"
-              title="Show semester selector bar"
-              aria-label="Show semester selector bar"
-            >
-              <span>Sem I</span>
-              <ChevronDown className="w-3 h-3" aria-hidden="true" />
-            </button>
-          )}
         </div>
 
         {/* Center / Right Control Cluster */}
@@ -543,6 +531,20 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="hidden md:inline max-w-[90px] truncate">
                 {currentUser?.user_metadata?.full_name?.split(' ')[0] || (currentUser ? 'Account' : 'Sign in')}
               </span>
+            </button>
+          )}
+
+          {/* Restore Collapsed Semester Selector Bar */}
+          {semBarCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSemBar}
+              className="btn text-xs md:text-sm font-medium inline-flex items-center gap-1 border border-ink/35 bg-paper2 hover:bg-paper3 text-ink"
+              title="Show semester selector bar"
+              aria-label="Show semester selector bar"
+            >
+              <span className="font-mono text-xs font-bold">Sem I</span>
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
 

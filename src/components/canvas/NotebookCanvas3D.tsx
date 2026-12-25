@@ -915,10 +915,16 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     cv.addEventListener('pointercancel', onPointerUp);
     cv.addEventListener('wheel', onWheel, { passive: false });
 
-    // ResizeObserver
-    const resizeObserver = new ResizeObserver(() => rebuildPaperBackground());
+    // ResizeObserver & immediate redraw after canvas resize (avoids blank frames on reparent/battery-saver)
+    const onResize = () => {
+      rebuildPaperBackground();
+      if (stageMode === '3d') {
+        drawFrame();
+      }
+    };
+    const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(cv);
-    window.addEventListener('resize', rebuildPaperBackground);
+    window.addEventListener('resize', onResize);
 
     // Page visibility change handler
     const onVisibilityChange = () => {
@@ -962,7 +968,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('resize', rebuildPaperBackground);
+      window.removeEventListener('resize', onResize);
       cv.removeEventListener('pointerdown', onPointerDown);
       cv.removeEventListener('pointermove', onPointerMove);
       cv.removeEventListener('pointerup', onPointerUp);

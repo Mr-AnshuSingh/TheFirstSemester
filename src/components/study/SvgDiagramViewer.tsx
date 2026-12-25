@@ -160,7 +160,7 @@ export const SvgDiagramViewer: React.FC<SvgDiagramViewerProps> = ({
         title="Click to enlarge diagram"
       >
         <div
-          className="dg-themed w-full max-w-2xl flex-1 flex items-center justify-center overflow-auto [&_svg]:w-full [&_svg]:h-auto [&_svg]:max-h-[52vh] [&_svg_.t]:text-[13px] [&_svg_.ta]:text-[14px]"
+          className="dg-themed w-full max-w-2xl flex-1 flex items-center justify-center overflow-auto px-2 [&_svg]:w-full [&_svg]:h-auto [&_svg]:max-h-[52vh]"
           dangerouslySetInnerHTML={{ __html: renderSvgContent(current.svg) }}
         />
         {redrawMode && (
