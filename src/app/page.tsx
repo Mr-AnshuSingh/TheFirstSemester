@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import { SUBJECTS } from '@/data/subjects';
 import { SC } from '@/data/scenes';
 import { WORKED } from '@/data/worked';
@@ -125,6 +126,7 @@ export default function SemesterOnePage() {
   const [backupModalOpen, setBackupModalOpen] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
+  const [explainFullText, setExplainFullText] = useState<boolean>(false);
   const [entryChecked, setEntryChecked] = useState<boolean>(false);
   const [showLanding, setShowLanding] = useState<boolean>(false);
   const isLoadedRef = useRef<boolean>(false);
@@ -531,7 +533,11 @@ export default function SemesterOnePage() {
   }
 
   return (
-    <main id="app" aria-label="Semester One Study Notebook" className="grid h-screen grid-cols-1 lg:grid-cols-[272px_minmax(0,1fr)_440px] grid-rows-[auto_minmax(0,1fr)]">
+    <main
+      id="app"
+      aria-label="Semester One Study Notebook"
+      className="flex flex-col min-h-screen lg:h-screen lg:overflow-hidden"
+    >
       <a
         href="#study"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[9999] focus:bg-ink focus:text-paper focus:px-4 focus:py-2 focus:rounded-md focus:border-2 focus:border-gold font-bold shadow-lg"
@@ -583,48 +589,83 @@ export default function SemesterOnePage() {
         }}
       />
 
-      <NotebookCanvas3D
-        scene={activeScene}
-        subjectShortName={activeSubject.co}
-        unitIndex={ui}
-        totalUnits={activeSubject.units.length}
-        unitTitle={activeUnit.t}
-        mode={currentUnitView.mode}
-        onModeChange={(m) => updateUnitView({ mode: m })}
-        step={currentUnitView.step}
-        onStepChange={(s) => updateUnitView({ step: s })}
-        camera={currentUnitView.camera}
-        onCameraChange={(c) => updateUnitView({ camera: c })}
-        sliderValues={currentUnitView.sliderValues}
-        onSliderValuesChange={(vals) => updateUnitView({ sliderValues: vals })}
-        diagramIndex={currentUnitView.diagramIndex}
-        onDiagramIndexChange={(idx) => updateUnitView({ diagramIndex: idx })}
-        unitDiagrams={currentUnitDiagrams}
-        diagrams={activeSubject.dg}
-        batterySaver={st.batterySaver ?? false}
-        onToggleBatterySaver={() => persist((prev) => ({ ...prev, batterySaver: !prev.batterySaver }))}
-      />
-
-      <aside id="study" aria-label="Study this unit" className="border-l-2 border-ink flex flex-col min-h-0 bg-paper2">
-        <div id="tabs" role="tablist" className="flex border-b-2 border-ink overflow-x-auto">
-          {TABS.map((tLabel, idx) => {
-            const activeTab = Math.min(st.tab, TABS.length - 1);
-            return (
-              <button
-                key={tLabel}
-                type="button"
-                role="tab"
-                aria-selected={activeTab === idx}
-                onClick={() => persist((prev) => ({ ...prev, tab: idx }))}
-                className={activeTab === idx ? 'on' : ''}
-              >
-                {tLabel}
-              </button>
-            );
-          })}
+      <aside id="study" aria-label="Study this unit" className="w-full flex-1 flex flex-col min-h-0 bg-paper2">
+        <div className="flex items-center justify-between border-b-2 border-ink bg-paper2">
+          <div id="tabs" role="tablist" className="flex overflow-x-auto flex-1 min-w-0">
+            {TABS.map((tLabel, idx) => {
+              const activeTab = Math.min(st.tab, TABS.length - 1);
+              return (
+                <button
+                  key={tLabel}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === idx}
+                  onClick={() => persist((prev) => ({ ...prev, tab: idx }))}
+                  className={activeTab === idx ? 'on' : ''}
+                >
+                  {tLabel}
+                </button>
+              );
+            })}
+          </div>
+          {Math.min(st.tab, TABS.length - 1) === 0 && (
+            <button
+              type="button"
+              data-testid="explain-expand-toggle"
+              onClick={() => setExplainFullText((v) => !v)}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 mr-2 rounded-md border border-ink/40 bg-paper hover:bg-paper3 text-xs font-bold text-ink shrink-0 transition-colors"
+              title={explainFullText ? 'Show 3D/2D model beside Explain' : 'Expand Explain reading pane full width'}
+            >
+              {explainFullText ? (
+                <>
+                  <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Show 3D View</span>
+                </>
+              ) : (
+                <>
+                  <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Expand Explain</span>
+                </>
+              )}
+            </button>
+          )}
         </div>
 
-        <div id="tab-content" className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* Full-Width Study Body: on Explain (Tab 0), houses 3D/2D Stage + Explain Content; on Tabs 1..5, Tab Content expands 100% */}
+        <div className="relative flex-1 min-h-0 flex flex-col lg:flex-row">
+          <div
+            data-testid="explain-stage-pane"
+            aria-hidden={Math.min(st.tab, TABS.length - 1) !== 0 || explainFullText}
+            className={
+              Math.min(st.tab, TABS.length - 1) === 0 && !explainFullText
+                ? 'w-full lg:w-[46%] lg:min-w-[420px] h-[340px] sm:h-[420px] lg:h-full shrink-0 border-b-2 lg:border-b-0 lg:border-r-2 border-ink'
+                : 'fixed -left-[9999px] top-0 w-[600px] h-[600px] invisible pointer-events-none'
+            }
+          >
+            <NotebookCanvas3D
+              scene={activeScene}
+              subjectShortName={activeSubject.co}
+              unitIndex={ui}
+              totalUnits={activeSubject.units.length}
+              unitTitle={activeUnit.t}
+              mode={currentUnitView.mode}
+              onModeChange={(m) => updateUnitView({ mode: m })}
+              step={currentUnitView.step}
+              onStepChange={(s) => updateUnitView({ step: s })}
+              camera={currentUnitView.camera}
+              onCameraChange={(c) => updateUnitView({ camera: c })}
+              sliderValues={currentUnitView.sliderValues}
+              onSliderValuesChange={(vals) => updateUnitView({ sliderValues: vals })}
+              diagramIndex={currentUnitView.diagramIndex}
+              onDiagramIndexChange={(idx) => updateUnitView({ diagramIndex: idx })}
+              unitDiagrams={currentUnitDiagrams}
+              diagrams={activeSubject.dg}
+              batterySaver={st.batterySaver ?? false}
+              onToggleBatterySaver={() => persist((prev) => ({ ...prev, batterySaver: !prev.batterySaver }))}
+            />
+          </div>
+
+          <div id="tab-content" className="flex-1 min-w-0 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
           {/* TAB 0: EXPLAIN ("Understand it") — Moved Step Controls Bar + Topic-by-Topic + Matching 2D/3D Controls */}
           {Math.min(st.tab, TABS.length - 1) === 0 && (
             <div className="space-y-5">
@@ -1309,6 +1350,7 @@ export default function SemesterOnePage() {
               }}
             />
           )}
+          </div>
         </div>
       </aside>
 

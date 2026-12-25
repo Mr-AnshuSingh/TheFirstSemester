@@ -41,7 +41,12 @@ test.describe('Mobile 390px Phone Layout & Responsiveness', () => {
       }
     }
 
-    // 3. Verify stage 2D Exam Sketch toggle switches and scales diagrams within 390px
+    // 3. Return to Explain tab where the 3D/2D stage resides, and verify 2D sketch toggle fits 390px
+    const explainTabBtn = page.locator('#tabs button').filter({ hasText: 'Explain' }).first();
+    if (await explainTabBtn.isVisible()) {
+      await explainTabBtn.click();
+      await page.waitForTimeout(200);
+    }
     const toggle2DBtn = page.locator('#tools button').filter({ hasText: '2D' }).first();
     if (await toggle2DBtn.isVisible()) {
       await toggle2DBtn.click();

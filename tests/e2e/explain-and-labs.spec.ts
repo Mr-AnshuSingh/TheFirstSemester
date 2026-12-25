@@ -43,14 +43,27 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(errors).toEqual([]);
   });
 
-  test('moves step bar into Explain with matching topics and promotes Topic-by-Topic + 2D/3D Sync across subjects', async ({
+  test('puts units bar on top, puts 3D stage inside Explain, and expands Study panel full width', async ({
     page,
   }) => {
     await page.goto('/?subject=math&unit=1');
     const tabContent = page.locator('#tab-content');
     await expect(tabContent).toBeVisible();
 
-    // Step navigation bar (#cap) moved out of center #stage into Explain (#tab-content)
+    // Units shifted to horizontal top bar (no vertical left column)
+    const unitsBox = await page.locator('#units').boundingBox();
+    const vw = page.viewportSize()?.width ?? 1440;
+    expect(unitsBox).not.toBeNull();
+    expect(unitsBox!.width).toBeGreaterThan(vw * 0.9);
+    expect(unitsBox!.height).toBeLessThan(160);
+
+    // #study expands full width across viewport
+    const studyBox = await page.locator('#study').boundingBox();
+    expect(studyBox).not.toBeNull();
+    expect(studyBox!.width).toBeGreaterThan(vw * 0.95);
+
+    // 3D #stage lives inside #study (Explain), with #cap step bar & Matching Topic links
+    await expect(page.locator('#study [data-testid="explain-stage-pane"] #cv')).toBeVisible();
     await expect(page.locator('#stage #cap')).toHaveCount(0);
     const explainStepBar = tabContent.locator('#cap');
     await expect(explainStepBar).toBeVisible();
@@ -65,9 +78,19 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     const thirdSyncBtn = page.getByTestId('topic-sync-3d-2');
     await thirdSyncBtn.click();
     await expect(thirdSyncBtn).toContainText('Active');
+
+    // Switching to Notes expands reading content full width without remounting canvas
+    await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
+    const notesContentBox = await tabContent.boundingBox();
+    expect(notesContentBox).not.toBeNull();
+    expect(notesContentBox!.width).toBeGreaterThan(vw * 0.9);
+    const mountCount = await page.evaluate(
+      () => (window as unknown as { __3dCanvasMountCount?: number }).__3dCanvasMountCount
+    );
+    expect(mountCount).toBe(1);
   });
 
-  test('separates BEEE and Physics Theory vs Practical sections in Header and UnitSidebar', async ({
+  test('separates BEEE and Physics Theory vs Practical sections in Header and horizontal #units bar', async ({
     page,
   }) => {
     await page.goto('/?subject=beee&unit=1');
@@ -76,16 +99,14 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     await expect(page.locator('#hd')).toContainText('Theory:');
     await expect(page.locator('#hd')).toContainText('Practicals:');
 
-    // BEEE theory sidebar hides Lab Unit 6 (shows 5 theory units only)
+    // BEEE theory #units hides Lab Unit 6 (shows 5 theory units only)
     const unitButtons = page.locator('#units button.un');
     await expect(unitButtons).toHaveCount(5);
     await expect(page.locator('#units')).not.toContainText('BEEE Lab (LE 1–16)');
-    if ((page.viewportSize()?.width ?? 1440) >= 1024) {
-      await expect(page.locator('#units')).toContainText('Theory Units (5)');
-      await expect(page.locator('#units')).toContainText('Theory Topics (8)');
-    }
+    await expect(page.locator('#units')).toContainText('Theory (U1–5)');
+    await expect(page.locator('#units')).toContainText('Topics (8)');
 
-    // Separate BEEE Practical tab switches sidebar exclusively to BEEE Lab (LE 1-16)
+    // Separate BEEE Practical tab switches units exclusively to BEEE Lab (LE 1-16)
     await page.getByTestId('header-tab-beee-practical').click();
     await expect(unitButtons).toHaveCount(1);
     await expect(page.locator('#units')).toContainText('BEEE Lab (LE 1–16)');
