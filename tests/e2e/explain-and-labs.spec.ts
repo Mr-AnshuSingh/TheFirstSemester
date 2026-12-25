@@ -137,6 +137,16 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     await expect(page.locator('#units')).not.toContainText('Theory (U1–5)');
     await expect(page.locator('#units')).not.toContainText('Practical (');
     await expect(page.getByTestId('unit-faculty-name')).toContainText('Vikash Kumar');
+    const facBox = await page.getByTestId('unit-faculty-name').boundingBox();
+    const subjectLineBox = await page
+      .getByTestId('unit-subject-meta')
+      .locator('> div')
+      .first()
+      .boundingBox();
+    expect(facBox).not.toBeNull();
+    expect(subjectLineBox).not.toBeNull();
+    expect(facBox!.y).toBeGreaterThanOrEqual(subjectLineBox!.y + subjectLineBox!.height);
+    expect(facBox!.x).toBeLessThanOrEqual(subjectLineBox!.x + 12);
     await expect(page.locator('#units')).toContainText('Topics (8)');
 
     // 2D diagram is hidden in Explain and cleanly rendered in Notes with non-overlapping Inductor vs Capacitor labels

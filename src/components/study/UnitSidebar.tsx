@@ -40,20 +40,23 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
       aria-label="Units"
       className="w-full border-b-2 border-ink bg-paper2/85 flex flex-col"
     >
-      {/* Row 1: Subject Meta + Faculty Name + Horizontal Unit Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto scrollbar-none px-3 py-1.5">
-        <div className="shrink-0 flex items-center gap-2 pr-2 border-r border-ink/20">
-          <div className="flex items-center gap-1.5">
-            <span className="font-hand text-lg font-bold text-ink leading-none whitespace-nowrap">
+      {/* Row 1: Stacked Subject Meta + Teacher Name & Horizontal Unit Cards */}
+      <div className="flex items-stretch gap-2.5 overflow-x-auto scrollbar-none px-3 py-1.5">
+        <div
+          data-testid="unit-subject-meta"
+          className="shrink-0 flex flex-col justify-center gap-1 pr-3 border-r border-ink/20"
+        >
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-hand text-xl font-bold text-ink leading-none whitespace-nowrap">
               {isPracticalMode ? `${subject.co} Lab` : subject.co}
             </span>
-            <span className="font-mono text-[11px] font-semibold text-dim whitespace-nowrap">
+            <span className="font-mono text-[11px] font-semibold px-1.5 py-0.5 rounded bg-ink/5 border border-ink/15 text-dim leading-none whitespace-nowrap">
               {isPpsLab ? `${subject.code} · 17 Lab Exp` : subject.code}
             </span>
           </div>
           {subject.fac && (
             <span
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-ink/25 bg-paper text-ink text-xs font-medium whitespace-nowrap"
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-ink/25 bg-paper text-ink text-xs font-medium whitespace-nowrap w-fit"
               title={`Faculty: ${subject.fac}`}
               data-testid="unit-faculty-name"
             >
@@ -63,7 +66,7 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 min-w-0">
+        <div className="flex items-stretch gap-2 min-w-0 flex-1">
           {visibleUnits.map(({ u, uIdx }) => {
             const done = unitDoneCount(uIdx);
             const total = u.topics.length;

@@ -375,10 +375,11 @@ button {
   display: inline-flex;
   flex-direction: column;
   justify-content: space-between;
-  min-width: 168px;
-  max-width: 240px;
+  min-width: 175px;
+  max-width: 265px;
+  min-height: 54px;
   text-align: left;
-  padding: 5px 10px 6px;
+  padding: 6px 11px;
   border: 1.5px solid var(--hair);
   border-left: 4px solid var(--hair);
   border-radius: 6px;
