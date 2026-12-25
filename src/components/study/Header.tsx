@@ -500,17 +500,17 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Quick Schedule Badge */}
-          <button
-            type="button"
+          {/* Dedicated Schedule Page Link */}
+          <Link
+            href="/schedule"
+            data-testid="header-schedule-link"
             className="btn gold text-xs md:text-sm flex items-center gap-1.5"
-            onClick={onOpenClassesModal}
             title="Room 14 Class Schedule & 2026 University Holiday Calendar"
           >
             <span className="w-2 h-2 rounded-full bg-accentRed animate-ping inline-block" />
             <Calendar className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">Schedule</span>
-          </button>
+          </Link>
 
           {/* Mid-Sem Hub Link */}
           <Link
