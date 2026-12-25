@@ -12,11 +12,10 @@ test.describe('Backup Export and Import Roundtrip', () => {
 
     // Open Backup modal from header tools dropdown
     const toolsBtn = page.locator('button:has-text("Tools")').first();
-    if (await toolsBtn.isVisible()) {
-      await toolsBtn.click();
-      await page.waitForTimeout(200);
-    }
+    await expect(toolsBtn).toBeVisible();
+    await toolsBtn.click();
     const backupBtn = page.locator('button:has-text("Backup")').first();
+    await expect(backupBtn).toBeVisible();
     await backupBtn.click();
 
     // Verify modal heading
