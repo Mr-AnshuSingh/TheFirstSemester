@@ -92,6 +92,7 @@ import {
 import { UnitDiagramItem } from '@/components/study/SvgDiagramViewer';
 import { Scene3DSnapshotCanvas } from '@/components/canvas/Scene3DSnapshotCanvas';
 import { ScrollRevealCard, ScrollRevealText } from '@/components/ui/ScrollReveal';
+import { consumeOAuthUrlFeedback } from '@/lib/authRedirect';
 
 const TABS = ['Explain', 'Notes', 'Topics', 'Quiz', 'Exam', 'AI Tutor'] as const;
 const SHOW_PERSONAL_NOTES: boolean = false;
@@ -156,6 +157,7 @@ export default function SemesterOneWorkspace({
   const [formulaSheetModalOpen, setFormulaSheetModalOpen] = useState<boolean>(false);
   const [backupModalOpen, setBackupModalOpen] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
+  const [authInitialError, setAuthInitialError] = useState<string | null>(null);
   const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
   const [explainFullText, setExplainFullText] = useState<boolean>(false);
   const [isScrolledPastTop, setIsScrolledPastTop] = useState<boolean>(false);
@@ -178,10 +180,12 @@ export default function SemesterOneWorkspace({
   const scrollProgressRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    // Fast synchronous pre-check so deep links and returning users never wait on IndexedDB
+    // Fast synchronous pre-check so deep links, OAuth feedback, and returning users never wait on IndexedDB
     let hasDeepParams = false;
     let hasFastOnboard = false;
+    let oauthFeedbackError: string | null = null;
     if (typeof window !== 'undefined') {
+      oauthFeedbackError = consumeOAuthUrlFeedback();
       const p = new URLSearchParams(window.location.search);
       hasDeepParams = Boolean(p.get('subject') || p.get('unit') || p.get('view') || p.get('step'));
       try {
@@ -191,7 +195,12 @@ export default function SemesterOneWorkspace({
       } catch {
         hasFastOnboard = false;
       }
-      if (hasDeepParams || hasFastOnboard) {
+      if (oauthFeedbackError) {
+        setAuthInitialError(oauthFeedbackError);
+        setAuthModalOpen(true);
+        setShowLanding(false);
+        setEntryChecked(true);
+      } else if (hasDeepParams || hasFastOnboard) {
         setShowLanding(false);
         setEntryChecked(true);
       }
@@ -264,7 +273,7 @@ export default function SemesterOneWorkspace({
         Object.keys(loaded.customNotes || {}).length > 0 ||
         Object.keys(loaded.unitViews || {}).length > 0;
 
-      if (!initProps.forceSkipLanding && !hasDeepParams && !hasFastOnboard && !hasIdbProgress) {
+      if (!initProps.forceSkipLanding && !oauthFeedbackError && !hasDeepParams && !hasFastOnboard && !hasIdbProgress) {
         setShowLanding(true);
       } else {
         setShowLanding(false);
@@ -1630,6 +1639,8 @@ export default function SemesterOneWorkspace({
       <AuthModal
         open={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
+        initialError={authInitialError}
+        onClearInitialError={() => setAuthInitialError(null)}
         onSyncSuccess={() => {
           loadStudyState().then(setSt);
         }}

@@ -17,6 +17,7 @@ import { SUBJECTS } from '@/data/subjects';
 import { BrandLogo } from '@/components/theme/BrandLogo';
 import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
 import { getStudyUrl } from '@/lib/routes';
+import { consumeOAuthUrlFeedback } from '@/lib/authRedirect';
 import {
   DEFAULT_STUDY_STATE,
   PersistedStudyState,
@@ -38,9 +39,15 @@ export const DashboardClient: React.FC = () => {
   const [currentUser, setCurrentUser] = useState<SupabaseUser | null>(null);
   const [backupOpen, setBackupOpen] = useState<boolean>(false);
   const [authOpen, setAuthOpen] = useState<boolean>(false);
+  const [authInitialError, setAuthInitialError] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
+    const oauthErr = consumeOAuthUrlFeedback();
+    if (oauthErr) {
+      setAuthInitialError(oauthErr);
+      setAuthOpen(true);
+    }
     loadStudyState()
       .then((loaded) => {
         if (alive) setSt(loaded);
@@ -268,6 +275,8 @@ export const DashboardClient: React.FC = () => {
       <AuthModal
         open={authOpen}
         onClose={() => setAuthOpen(false)}
+        initialError={authInitialError}
+        onClearInitialError={() => setAuthInitialError(null)}
         onSyncSuccess={() => {
           loadStudyState()
             .then((loaded) => setSt(loaded))

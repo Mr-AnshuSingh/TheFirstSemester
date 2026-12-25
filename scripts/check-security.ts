@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { sanitizeRedirectPath } from '../src/lib/authRedirect';
+import { getReadableAuthError, sanitizeRedirectPath } from '../src/lib/authRedirect';
 import { isTestAuthAllowed } from '../src/lib/auth';
 import { progressSyncSchema } from '../src/lib/validations/progress';
 import { tutorRequestSchema } from '../src/lib/validations/tutor';
@@ -30,9 +30,11 @@ function runSecurityAndRouteUnitChecks() {
     assert.equal(sanitizeRedirectPath('javascript:alert(1)'), '/');
     assert.equal(sanitizeRedirectPath('/study\r\nSet-Cookie: evil=1'), '/');
     assert.equal(
-      sanitizeRedirectPath('/study/engineering-mathematics-i?unit=1'),
+      sanitizeRedirectPath('/study/engineering-mathematics-i?unit=1&auth_error=oauth_denied'),
       '/study/engineering-mathematics-i?unit=1'
     );
+    assert.ok(getReadableAuthError('oauth_denied').includes('OAuth provider'));
+    assert.ok(getReadableAuthError('validation_failed', 'provider is not enabled').includes('disabled in Supabase'));
   });
 
   // 2. Production test-auth block
