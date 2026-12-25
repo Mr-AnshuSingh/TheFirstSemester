@@ -81,6 +81,7 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
 
     // Switching to Notes expands reading content full width without remounting canvas
     await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
+    await expect(tabContent).not.toContainText('Personal Student Notes');
     const notesContentBox = await tabContent.boundingBox();
     expect(notesContentBox).not.toBeNull();
     expect(notesContentBox!.width).toBeGreaterThan(vw * 0.9);

@@ -91,6 +91,7 @@ import {
 import { UnitDiagramItem } from '@/components/study/SvgDiagramViewer';
 
 const TABS = ['Explain', 'Notes', 'Topics', 'Quiz', 'Exam', 'AI Tutor'] as const;
+const SHOW_PERSONAL_NOTES: boolean = false;
 
 const SUBJECT_DG_UNIT_MAP: Record<string, number[]> = {
   beee: [0, 1, 1, 2, 3, 3, 3, 4, 4],
@@ -1158,23 +1159,25 @@ export default function SemesterOnePage() {
                 );
               })}
 
-              {/* Free text personal notes */}
-              <div className="box mt-6">
-                <h3>Personal Student Notes (Synced to IndexedDB / Prisma)</h3>
-                <textarea
-                  rows={6}
-                  value={st.customNotes[`${activeSubject.id}:${ui}`] || ''}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    persist((prev) => ({
-                      ...prev,
-                      customNotes: { ...prev.customNotes, [`${activeSubject.id}:${ui}`]: val },
-                    }));
-                  }}
-                  placeholder={`Add personal lecturer tips, worked steps or doubts for ${activeUnit.t}...`}
-                  className="w-full p-2.5 text-base font-hand bg-paper border-[1.5px] border-ink rounded-lg"
-                />
-              </div>
+              {/* Free text personal notes (hidden until later update) */}
+              {SHOW_PERSONAL_NOTES && (
+                <div className="box mt-6">
+                  <h3>Personal Student Notes (Synced to IndexedDB / Prisma)</h3>
+                  <textarea
+                    rows={6}
+                    value={st.customNotes[`${activeSubject.id}:${ui}`] || ''}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      persist((prev) => ({
+                        ...prev,
+                        customNotes: { ...prev.customNotes, [`${activeSubject.id}:${ui}`]: val },
+                      }));
+                    }}
+                    placeholder={`Add personal lecturer tips, worked steps or doubts for ${activeUnit.t}...`}
+                    className="w-full p-2.5 text-base font-hand bg-paper border-[1.5px] border-ink rounded-lg"
+                  />
+                </div>
+              )}
             </div>
           )}
 
