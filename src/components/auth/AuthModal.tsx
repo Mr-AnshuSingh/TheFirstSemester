@@ -382,11 +382,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY="<your-anon-or-publishable-key>"`}
             </div>
 
             {/* Divider */}
-            <div className="relative flex items-center justify-center">
-              <div className="border-t border-dashed border-ink/30 w-full" />
-              <span className="bg-paper px-2 text-[11px] font-mono text-dim uppercase tracking-wider relative">
+            <div className="flex items-center gap-2">
+              <div className="flex-1 border-t border-dashed border-ink/30" />
+              <span className="text-[11px] font-mono text-dim uppercase tracking-wider shrink-0">
                 or sign in with email
               </span>
+              <div className="flex-1 border-t border-dashed border-ink/30" />
             </div>
 
             {/* Direct Option 2: Email & Password (Auto-Confirmed directly in Supabase) */}
@@ -430,7 +431,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY="<your-anon-or-publishable-key>"`}
                 <span>{emailLoading ? 'Connecting...' : isSignUp ? 'Create Account (Instant)' : 'Sign In with Email'}</span>
               </button>
 
-              <div className="flex items-center justify-between pt-1 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                 <button
                   type="button"
                   onClick={() => {
@@ -446,11 +447,12 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY="<your-anon-or-publishable-key>"`}
             </form>
 
             {/* Divider */}
-            <div className="relative flex items-center justify-center">
-              <div className="border-t border-dashed border-ink/30 w-full" />
-              <span className="bg-paper px-2 text-[11px] font-mono text-dim uppercase tracking-wider relative">
+            <div className="flex items-center gap-2">
+              <div className="flex-1 border-t border-dashed border-ink/30" />
+              <span className="text-[11px] font-mono text-dim uppercase tracking-wider shrink-0">
                 or with google
               </span>
+              <div className="flex-1 border-t border-dashed border-ink/30" />
             </div>
 
             {/* Google OAuth */}

@@ -62,7 +62,7 @@ export async function signInWithGoogle(
 
   if (url && key && typeof fetch !== 'undefined') {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2500);
+    const timer = setTimeout(() => controller.abort(), 6000);
     try {
       const settingsRes = await fetch(`${url.replace(/\/+$/, '')}/auth/v1/settings`, {
         headers: { apikey: key },
