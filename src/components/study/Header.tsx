@@ -170,7 +170,7 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header id="hd" className="col-span-full flex flex-col border-b-2 border-ink bg-paper select-none z-30">
+    <header id="hd" className="relative col-span-full flex flex-col border-b-2 border-ink bg-paper select-none z-40">
       {/* ROW 0: Start-Here Semester Selection & Interactive Track Switcher (Collapsible) */}
       {!semBarCollapsed && (
         <div

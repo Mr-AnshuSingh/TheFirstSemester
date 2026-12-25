@@ -211,13 +211,6 @@ button {
   min-height: 100vh;
 }
 
-@media (min-width: 1024px) {
-  #app {
-    height: 100vh;
-    overflow: hidden;
-  }
-}
-
 #hd {
   grid-column: 1 / -1;
   display: flex;
@@ -1464,9 +1457,6 @@ button {
     height: auto !important;
   }
   #hd {
-    position: sticky;
-    top: 0;
-    z-index: 30;
     padding: 0;
   }
   #brand {

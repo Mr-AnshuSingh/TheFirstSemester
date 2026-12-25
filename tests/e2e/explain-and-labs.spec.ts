@@ -97,6 +97,18 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     const notesContentBox = await tabContent.boundingBox();
     expect(notesContentBox).not.toBeNull();
     expect(notesContentBox!.width).toBeGreaterThan(vw * 0.9);
+
+    // Scrolling down smoothly hides Header & #units off-screen while #tabs stays sticky at top (full-screen study)
+    await page.evaluate(() => window.scrollTo(0, 420));
+    await page.waitForTimeout(150);
+    const scrolledUnitsBox = await page.locator('#units').boundingBox();
+    const stickyTabsBox = await page.getByTestId('study-tabs-bar').boundingBox();
+    expect(scrolledUnitsBox).not.toBeNull();
+    expect(stickyTabsBox).not.toBeNull();
+    expect(scrolledUnitsBox!.y + scrolledUnitsBox!.height).toBeLessThanOrEqual(4);
+    expect(stickyTabsBox!.y).toBeLessThanOrEqual(2);
+    await expect(page.getByTestId('study-scroll-top')).toBeVisible();
+
     const mountCount = await page.evaluate(
       () => (window as unknown as { __3dCanvasMountCount?: number }).__3dCanvasMountCount
     );

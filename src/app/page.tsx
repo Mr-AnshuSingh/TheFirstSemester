@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } from 'react';
-import { Maximize2, Minimize2, Box } from 'lucide-react';
+import { Maximize2, Minimize2, Box, ArrowUp } from 'lucide-react';
 import { SUBJECTS } from '@/data/subjects';
 import { SC } from '@/data/scenes';
 import { WORKED } from '@/data/worked';
@@ -129,6 +129,7 @@ export default function SemesterOnePage() {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
   const [explainFullText, setExplainFullText] = useState<boolean>(false);
+  const [isScrolledPastTop, setIsScrolledPastTop] = useState<boolean>(false);
   const [activeExplainTopicIdx, setActiveExplainTopicIdx] = useState<number | null>(null);
   const [entryChecked, setEntryChecked] = useState<boolean>(false);
   const [showLanding, setShowLanding] = useState<boolean>(false);
@@ -548,6 +549,16 @@ export default function SemesterOnePage() {
 
   const dockedStepIdx = topicStepAssignments[effectiveActiveTopicIdx] ?? 0;
 
+  // Track window scroll to show quick "Top" return button inside sticky #tabs bar
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolledPastTop(window.scrollY > 140);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   // Dock single persistent <NotebookCanvas3D /> inside active matched topic card without unmounting
   useLayoutEffect(() => {
     if (!entryChecked || showLanding) return;
@@ -593,7 +604,7 @@ export default function SemesterOnePage() {
     <main
       id="app"
       aria-label="Semester One Study Notebook"
-      className="flex flex-col min-h-screen lg:h-screen lg:overflow-hidden"
+      className="flex flex-col min-h-screen"
     >
       <a
         href="#study"
@@ -645,8 +656,11 @@ export default function SemesterOnePage() {
         }}
       />
 
-      <aside id="study" aria-label="Study this unit" className="w-full flex-1 flex flex-col min-h-0 bg-paper2">
-        <div className="flex items-center justify-between border-b-2 border-ink bg-paper2">
+      <aside id="study" aria-label="Study this unit" className="w-full flex-1 flex flex-col bg-paper2">
+        <div
+          data-testid="study-tabs-bar"
+          className="sticky top-0 z-20 flex items-center justify-between border-b-2 border-ink bg-paper2"
+        >
           <div id="tabs" role="tablist" className="flex overflow-x-auto flex-1 min-w-0">
             {TABS.map((tLabel, idx) => {
               const activeTab = Math.min(st.tab, TABS.length - 1);
@@ -664,31 +678,46 @@ export default function SemesterOnePage() {
               );
             })}
           </div>
-          {Math.min(st.tab, TABS.length - 1) === 0 && (
-            <button
-              type="button"
-              data-testid="explain-expand-toggle"
-              onClick={() => setExplainFullText((v) => !v)}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 mr-2 rounded-md border border-ink/40 bg-paper hover:bg-paper3 text-xs font-bold text-ink shrink-0 transition-colors"
-              title={explainFullText ? 'Show 3D/2D model beside Explain' : 'Expand Explain reading pane full width'}
-            >
-              {explainFullText ? (
-                <>
-                  <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Show 3D View</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Expand Explain</span>
-                </>
-              )}
-            </button>
-          )}
+          <div className="flex items-center gap-1.5 pr-2 shrink-0">
+            {isScrolledPastTop && (
+              <button
+                type="button"
+                data-testid="study-scroll-top"
+                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-ink/40 bg-paper hover:bg-ink hover:text-paper text-xs font-bold text-ink transition-colors"
+                title="Scroll back to subjects & units"
+                aria-label="Scroll back to top header and units"
+              >
+                <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Top</span>
+              </button>
+            )}
+            {Math.min(st.tab, TABS.length - 1) === 0 && (
+              <button
+                type="button"
+                data-testid="explain-expand-toggle"
+                onClick={() => setExplainFullText((v) => !v)}
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-ink/40 bg-paper hover:bg-paper3 text-xs font-bold text-ink shrink-0 transition-colors"
+                title={explainFullText ? 'Show 3D models inside topics' : 'Hide 3D diagrams for text-only focus'}
+              >
+                {explainFullText ? (
+                  <>
+                    <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Show 3D View</span>
+                  </>
+                ) : (
+                  <>
+                    <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Expand Explain</span>
+                  </>
+                )}
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Full-Width Study Body: Single persistent 3D/2D Stage docks directly inside its matching Explain topic card */}
-        <div className="relative flex-1 min-h-0 flex flex-col">
+        <div className="relative flex-1 flex flex-col">
           <div
             ref={stageParkingRef}
             className="fixed -left-[9999px] top-0 w-[600px] h-[600px] invisible pointer-events-none"
@@ -721,7 +750,7 @@ export default function SemesterOnePage() {
             </div>
           </div>
 
-          <div id="tab-content" className="flex-1 min-w-0 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
+          <div id="tab-content" className="flex-1 min-w-0 p-4 sm:p-5 space-y-4">
           {/* TAB 0: EXPLAIN ("Understand it") — Each Topic Shows Only Its Own Matching 2D & 3D Diagram */}
           {Math.min(st.tab, TABS.length - 1) === 0 && (
             <div className="space-y-5">
@@ -836,7 +865,7 @@ export default function SemesterOnePage() {
                           key={tIdx}
                           id={`topic-card-${tIdx}`}
                           data-testid={`explain-topic-${tIdx}`}
-                          className={`topic-card p-3.5 bg-paper border-[1.5px] rounded-lg shadow-sketchy space-y-3 ${
+                          className={`topic-card scroll-mt-14 p-3.5 bg-paper border-[1.5px] rounded-lg shadow-sketchy space-y-3 ${
                             isDockedHere ? 'border-accentRed' : 'border-ink'
                           }`}
                         >
