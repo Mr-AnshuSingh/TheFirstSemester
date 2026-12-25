@@ -90,12 +90,14 @@ export function renderRichMathHtml(rawText: string | null | undefined): string {
   const KATEX_OPTIONS_DISPLAY = {
     displayMode: true,
     throwOnError: false,
+    trust: false,
     macros: { '\\oiint': '\\oint\\!\\oint' },
   };
 
   const KATEX_OPTIONS_INLINE = {
     displayMode: false,
     throwOnError: false,
+    trust: false,
     macros: { '\\oiint': '\\oint\\!\\oint' },
   };
 
@@ -107,6 +109,7 @@ export function renderRichMathHtml(rawText: string | null | undefined): string {
       const rendered = katex.renderToString(processed.trim(), {
         displayMode: false,
         throwOnError: true,
+        trust: false,
         macros: { '\\oiint': '\\oint\\!\\oint' },
       });
       return `<span class="katex-formula-wrapper inline-block overflow-x-auto max-w-full align-middle">${rendered}</span>`;
@@ -115,12 +118,23 @@ export function renderRichMathHtml(rawText: string | null | undefined): string {
     }
   }
 
+  const placeholders: string[] = [];
+  const stash = (html: string): string => {
+    const id = `___RICH_PH_${placeholders.length}___`;
+    placeholders.push(html);
+    return id;
+  };
+
   // 1. Display math $$...$$
   processed = processed.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex) => {
     try {
-      return `<div class="katex-display my-2 overflow-x-auto text-center">${katex.renderToString(tex.trim(), KATEX_OPTIONS_DISPLAY)}</div>`;
+      return stash(
+        `<div class="katex-display my-2 overflow-x-auto text-center">${katex.renderToString(tex.trim(), KATEX_OPTIONS_DISPLAY)}</div>`
+      );
     } catch {
-      return `<div class="font-mono text-sm my-2 text-ink/90 overflow-x-auto">${escapeHtml(tex)}</div>`;
+      return stash(
+        `<div class="font-mono text-sm my-2 text-ink/90 overflow-x-auto">${escapeHtml(tex)}</div>`
+      );
     }
   });
 
@@ -132,7 +146,7 @@ export function renderRichMathHtml(rawText: string | null | undefined): string {
   // 3. Inline math $...$
   processed = processed.replace(/\$([^$\n]+?)\$/g, (_, tex) => {
     try {
-      return katex.renderToString(tex.trim(), KATEX_OPTIONS_INLINE);
+      return stash(katex.renderToString(tex.trim(), KATEX_OPTIONS_INLINE));
     } catch {
       return `$${tex}$`;
     }
@@ -146,7 +160,7 @@ export function renderRichMathHtml(rawText: string | null | undefined): string {
   ) {
     processed = processed.replace(/\\begin\{([a-zA-Z*]+)\}[\s\S]*?\\end\{\1\}/g, (match) => {
       try {
-        return katex.renderToString(match.trim(), KATEX_OPTIONS_DISPLAY);
+        return stash(katex.renderToString(match.trim(), KATEX_OPTIONS_DISPLAY));
       } catch {
         return match;
       }
@@ -155,7 +169,7 @@ export function renderRichMathHtml(rawText: string | null | undefined): string {
       /\\frac\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}/g,
       (match) => {
         try {
-          return katex.renderToString(match.trim(), KATEX_OPTIONS_INLINE);
+          return stash(katex.renderToString(match.trim(), KATEX_OPTIONS_INLINE));
         } catch {
           return match;
         }
@@ -165,12 +179,30 @@ export function renderRichMathHtml(rawText: string | null | undefined): string {
       /\\(?:to|implies|iff|approx|cdot|times|pm|mp|le|ge|ne|equiv|sim|subset|subseteq|in|notin|cap|cup|land|lor|neg|forall|exists|partial|nabla|infty)\b/g,
       (match) => {
         try {
-          return katex.renderToString(match.trim(), KATEX_OPTIONS_INLINE);
+          return stash(katex.renderToString(match.trim(), KATEX_OPTIONS_INLINE));
         } catch {
           return match;
         }
       }
     );
+  }
+
+  // 5. Preserve only strict attribute-free inline formatting tags, then escape all remaining HTML
+  processed = processed.replace(
+    /<(\/?(?:b|strong|i|em|sub|sup|code)|br\s*\/?)>/gi,
+    (_, inner: string) => {
+      const lower = inner.toLowerCase();
+      if (lower.startsWith('br')) {
+        return stash('<br />');
+      }
+      return stash(`<${lower}>`);
+    }
+  );
+
+  processed = escapeHtml(processed);
+
+  for (let i = 0; i < placeholders.length; i++) {
+    processed = processed.replaceAll(`___RICH_PH_${i}___`, () => placeholders[i]);
   }
 
   return processed;
@@ -352,10 +384,10 @@ export function renderSafeMarkdownAndMathHtml(rawText: string | null | undefined
 
   text = outLines.join('\n');
 
-  // 11. Re-inject KaTeX math placeholders
+  // 11. Re-inject KaTeX math placeholders safely via callback (avoids $&/$1 interpolation bugs)
   for (let i = 0; i < mathPlaceholders.length; i++) {
     const placeholder = `${placeholderPrefix}${i}___`;
-    text = text.replace(placeholder, mathPlaceholders[i]);
+    text = text.replaceAll(placeholder, () => mathPlaceholders[i]);
   }
 
   return text;
