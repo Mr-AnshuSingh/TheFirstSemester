@@ -77,7 +77,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const capRef = useRef<HTMLDivElement | null>(null);
 
   // Fallback for diagrams if unitDiagrams is empty
   const activeDiagrams = useMemo<UnitDiagramItem[]>(() => {
@@ -385,7 +384,8 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
         }
       }
       eng.bg = b;
-      eng.ofsY = typeof window !== 'undefined' && window.innerWidth > 900 && capRef.current ? Math.round(capRef.current.offsetHeight * 0.45) : 0;
+      // Shift 3D projection cleanly lower below the top #ovt title and #tools HUD
+      eng.ofsY = -Math.round(Math.min(44, Math.max(20, H * 0.065)));
 
       // Update test hook info
       if (typeof window !== 'undefined') {
@@ -987,8 +987,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     }
   }, [stageMode, step, sliderValues]);
 
-  const currentStepObj = scene.steps[step] || scene.steps[0];
-  const currentDiagramObj = activeDiagrams[Math.min(diagramIndex, Math.max(0, activeDiagrams.length - 1))];
   const labStepIndex = scene.steps.findIndex(
     (s) =>
       s.t.toLowerCase().includes('live parameter lab') ||
@@ -1241,86 +1239,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
             ) : null}
           </div>
         ) : null}
-
-        {/* Unified Caption & Navigation Dots Bar */}
-        <div ref={capRef} id="cap">
-          <div className="sn">
-            {stageMode === '3d' ? (
-              <>
-                <button
-                  type="button"
-                  className="sb"
-                  disabled={step === 0}
-                  onClick={() => onStepChange(step - 1)}
-                  aria-label="Previous step"
-                >
-                  ←
-                </button>
-                <div className="dots">
-                  {scene.steps.map((s, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => onStepChange(idx)}
-                      className={idx === step ? 'on' : idx < step ? 'done' : ''}
-                      title={s.t}
-                    >
-                      {idx + 1}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="sb"
-                  disabled={step === scene.steps.length - 1}
-                  onClick={() => onStepChange(step + 1)}
-                  aria-label="Next step"
-                >
-                  →
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  className="sb"
-                  disabled={diagramIndex === 0}
-                  onClick={() => onDiagramIndexChange?.(Math.max(0, diagramIndex - 1))}
-                  aria-label="Previous diagram"
-                >
-                  ←
-                </button>
-                <div className="dots">
-                  {activeDiagrams.map((d, idx) => (
-                    <button
-                      key={idx}
-                      type="button"
-                      onClick={() => onDiagramIndexChange?.(idx)}
-                      className={idx === diagramIndex ? 'on' : idx < diagramIndex ? 'done' : ''}
-                      title={d.title}
-                    >
-                      {idx + 1}
-                    </button>
-                  ))}
-                </div>
-                <button
-                  type="button"
-                  className="sb"
-                  disabled={diagramIndex === activeDiagrams.length - 1}
-                  onClick={() =>
-                    onDiagramIndexChange?.(Math.min(activeDiagrams.length - 1, diagramIndex + 1))
-                  }
-                  aria-label="Next diagram"
-                >
-                  →
-                </button>
-              </>
-            )}
-          </div>
-
-          <h2>{stageMode === '3d' ? currentStepObj.t : currentDiagramObj?.title || '2D Exam Diagram'}</h2>
-          <p>{stageMode === '3d' ? currentStepObj.d : currentDiagramObj?.caption || ''}</p>
-        </div>
       </section>
     </StageErrorBoundary>
   );

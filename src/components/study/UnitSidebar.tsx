@@ -36,14 +36,62 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
         ? `${subject.code} · Units 1–5 Theory · ${subject.fac}`
         : `${subject.code} · ${subject.cr} credits · ${subject.fac}`;
 
+  const activeUnit = subject.units[activeUnitIndex] || subject.units[0];
+  const activeTopics = activeUnit?.topics || [];
   const labTopics = isPracticalMode ? subject.units[5]?.topics || [] : [];
+  const labTotal = hasLabUnit ? subject.units[5]?.topics.length || 0 : 0;
+  const labDone = hasLabUnit ? unitDoneCount(5) : 0;
 
   return (
     <aside id="units" aria-label="Units" className="border-r-2 border-ink overflow-y-auto p-3 bg-paper2">
       <h2 className="font-hand text-[26px] leading-tight mx-1 mb-0.5 hidden lg:block">
         {isPracticalMode ? `${subject.co} Practical Lab` : subject.name}
       </h2>
-      <p className="meta text-sm text-dim mx-1 mb-3 hidden lg:block">{subtitleLabel}</p>
+      <p className="meta text-sm text-dim mx-1 mb-2.5 hidden lg:block">{subtitleLabel}</p>
+
+      {/* Equal Theory vs Practical section switcher (for BEEE / Physics) */}
+      {hasLabUnit && (
+        <div
+          role="group"
+          aria-label="Unit track sections"
+          className="grid grid-cols-2 gap-1.5 mb-3 hidden lg:grid"
+          data-no-snow
+        >
+          <button
+            type="button"
+            onClick={() => onSelectUnit(0)}
+            aria-pressed={!isPracticalMode}
+            className={`px-2 py-1.5 rounded-lg border text-xs font-bold text-center transition-colors ${
+              !isPracticalMode
+                ? 'border-ink bg-ink text-paper'
+                : 'border-ink/35 bg-paper hover:bg-paper3 text-ink'
+            }`}
+          >
+            Theory (U1–5)
+          </button>
+          <button
+            type="button"
+            onClick={() => onSelectUnit(5)}
+            aria-pressed={isPracticalMode}
+            className={`px-2 py-1.5 rounded-lg border text-xs font-bold text-center transition-colors ${
+              isPracticalMode
+                ? 'border-accentTeal bg-accentTeal text-paper'
+                : 'border-accentTeal/45 bg-accentTeal/10 hover:bg-accentTeal/20 text-accentTeal'
+            }`}
+          >
+            Practical ({labDone}/{labTotal})
+          </button>
+        </div>
+      )}
+
+      {/* Explicit Section Heading matching Theory vs Practical */}
+      <div className="hidden lg:flex items-center justify-between px-1 mb-1.5">
+        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dim">
+          {isPracticalMode || isPpsLab
+            ? `Practical Units (${visibleUnits.length})`
+            : `Theory Units (${visibleUnits.length})`}
+        </span>
+      </div>
 
       {visibleUnits.map(({ u, uIdx }) => {
         const done = unitDoneCount(uIdx);
@@ -72,8 +120,8 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
         );
       })}
 
-      {/* Dedicated Experiment Index when viewing BEEE Practical or Physics Practical */}
-      {isPracticalMode && labTopics.length > 0 && (
+      {/* Dedicated Clickable Theory Topics or Practical Experiments Section */}
+      {isPracticalMode && labTopics.length > 0 ? (
         <div className="mt-3 pt-3 border-t border-dashed border-ink/25 space-y-1.5">
           <div className="flex items-center justify-between px-1">
             <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dim">
@@ -104,22 +152,32 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
             );
           })}
         </div>
-      )}
-
-      {/* Subtle shortcut from BEEE / Physics theory units to Practical Lab */}
-      {hasLabUnit && !isPracticalMode && (
-        <div className="mt-3 pt-2.5 border-t border-dashed border-ink/25 hidden lg:block">
-          <button
-            type="button"
-            onClick={() => onSelectUnit(5)}
-            className="w-full text-left px-3 py-2 rounded-lg border border-accentTeal/50 bg-accentTeal/10 hover:bg-accentTeal/20 text-xs font-bold text-accentTeal flex items-center justify-between transition-colors"
-          >
-            <span>Open {subject.co} Practical Lab →</span>
-            <span className="font-mono">
-              {unitDoneCount(5)}/{subject.units[5]?.topics.length || 0}
-            </span>
-          </button>
-        </div>
+      ) : (
+        activeTopics.length > 0 && (
+          <div className="mt-3 pt-3 border-t border-dashed border-ink/25 space-y-1.5 hidden lg:block">
+            <div className="flex items-center justify-between px-1">
+              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dim">
+                {isPpsLab ? `Lab Experiments (${activeTopics.length})` : `Theory Topics (${activeTopics.length})`}
+              </span>
+            </div>
+            {activeTopics.map((top, tIdx) => {
+              const clean = top.replace(/^★\s*/, '');
+              return (
+                <button
+                  key={tIdx}
+                  type="button"
+                  onClick={() => onSelectTopic?.(tIdx)}
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg border border-ink/20 bg-paper hover:bg-paper3 text-xs font-sans text-ink flex items-start gap-2 whitespace-normal transition-colors"
+                >
+                  <span className="font-mono font-bold text-accentRed shrink-0">
+                    {isPpsLab ? `LE-${tIdx + 1}` : `T-${tIdx + 1}`}
+                  </span>
+                  <span className="min-w-0 leading-snug">{clean}</span>
+                </button>
+              );
+            })}
+          </div>
+        )
       )}
     </aside>
   );

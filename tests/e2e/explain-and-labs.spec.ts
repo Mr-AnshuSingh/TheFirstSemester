@@ -43,14 +43,20 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(errors).toEqual([]);
   });
 
-  test('places Topic-by-Topic + 2D Diagram + 3D Step Match at top of Explain across subjects', async ({
+  test('moves step bar into Explain with matching topics and promotes Topic-by-Topic + 2D/3D Sync across subjects', async ({
     page,
   }) => {
     await page.goto('/?subject=math&unit=1');
     const tabContent = page.locator('#tab-content');
     await expect(tabContent).toBeVisible();
 
-    // First section inside Explain is Topic-by-Topic with matching 3D Step buttons
+    // Step navigation bar (#cap) moved out of center #stage into Explain (#tab-content)
+    await expect(page.locator('#stage #cap')).toHaveCount(0);
+    const explainStepBar = tabContent.locator('#cap');
+    await expect(explainStepBar).toBeVisible();
+    await expect(explainStepBar).toContainText('Matching Topic:');
+
+    // Topic-by-Topic with matching 3D Step buttons right below step bar
     const firstTopicCard = page.getByTestId('explain-topic-0');
     await expect(firstTopicCard).toBeVisible();
     await expect(firstTopicCard).toContainText('3D Focus');
@@ -61,15 +67,23 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     await expect(thirdSyncBtn).toContainText('Active');
   });
 
-  test('separates BEEE and Physics Lab topics out of theory units into Practical tabs', async ({
+  test('separates BEEE and Physics Theory vs Practical sections in Header and UnitSidebar', async ({
     page,
   }) => {
     await page.goto('/?subject=beee&unit=1');
+
+    // Header explicitly labels Theory bar above Practicals bar
+    await expect(page.locator('#hd')).toContainText('Theory:');
+    await expect(page.locator('#hd')).toContainText('Practicals:');
 
     // BEEE theory sidebar hides Lab Unit 6 (shows 5 theory units only)
     const unitButtons = page.locator('#units button.un');
     await expect(unitButtons).toHaveCount(5);
     await expect(page.locator('#units')).not.toContainText('BEEE Lab (LE 1–16)');
+    if ((page.viewportSize()?.width ?? 1440) >= 1024) {
+      await expect(page.locator('#units')).toContainText('Theory Units (5)');
+      await expect(page.locator('#units')).toContainText('Theory Topics (8)');
+    }
 
     // Separate BEEE Practical tab switches sidebar exclusively to BEEE Lab (LE 1-16)
     await page.getByTestId('header-tab-beee-practical').click();

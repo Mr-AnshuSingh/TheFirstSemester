@@ -625,10 +625,161 @@ export default function SemesterOnePage() {
         </div>
 
         <div id="tab-content" className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* TAB 0: EXPLAIN ("Understand it") — Topic-by-Topic + Matching 2D/3D Controls first */}
+          {/* TAB 0: EXPLAIN ("Understand it") — Moved Step Controls Bar + Topic-by-Topic + Matching 2D/3D Controls */}
           {Math.min(st.tab, TABS.length - 1) === 0 && (
             <div className="space-y-5">
-              {/* Topics with Matching 3D Step Sync + Inline 2D Diagrams (shifted to top of Explain) */}
+              {/* Step / Diagram Navigation Bar (#cap) moved from Center Stage into Explain with Matching Topics */}
+              {(() => {
+                const capStepIdx = currentUnitView.step;
+                const capStepObj = activeScene.steps[capStepIdx] || activeScene.steps[0];
+                const capDiagramIdx = Math.min(
+                  currentUnitView.diagramIndex,
+                  Math.max(0, currentUnitDiagrams.length - 1)
+                );
+                const capDiagramObj = currentUnitDiagrams[capDiagramIdx];
+                const matchedTopicIndices = activeUnit.topics
+                  .map((top, idx) => ({ top, idx }))
+                  .filter(
+                    ({ top, idx }) =>
+                      matchTopicToStepIndex(
+                        top.replace(/^★\s*/, '').trim(),
+                        idx,
+                        activeUnit.topics.length,
+                        activeScene.steps
+                      ) === capStepIdx
+                  );
+
+                return (
+                  <div id="cap" data-testid="explain-step-bar">
+                    <div className="sn">
+                      {currentUnitView.mode === '3d' ? (
+                        <>
+                          <button
+                            type="button"
+                            className="sb"
+                            disabled={capStepIdx === 0}
+                            onClick={() => updateUnitView({ step: Math.max(0, capStepIdx - 1) })}
+                            aria-label="Previous step"
+                            title="Previous step"
+                          >
+                            ←
+                          </button>
+                          <div className="dots">
+                            {activeScene.steps.map((s, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => updateUnitView({ step: idx })}
+                                className={idx === capStepIdx ? 'on' : idx < capStepIdx ? 'done' : ''}
+                                title={s.t}
+                              >
+                                {idx + 1}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            className="sb"
+                            disabled={capStepIdx >= activeScene.steps.length - 1}
+                            onClick={() =>
+                              updateUnitView({
+                                step: Math.min(activeScene.steps.length - 1, capStepIdx + 1),
+                              })
+                            }
+                            aria-label="Next step"
+                            title="Next step"
+                          >
+                            →
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="sb"
+                            disabled={capDiagramIdx === 0}
+                            onClick={() =>
+                              updateUnitView({ diagramIndex: Math.max(0, capDiagramIdx - 1) })
+                            }
+                            aria-label="Previous diagram"
+                            title="Previous diagram"
+                          >
+                            ←
+                          </button>
+                          <div className="dots">
+                            {currentUnitDiagrams.map((d, idx) => (
+                              <button
+                                key={idx}
+                                type="button"
+                                onClick={() => updateUnitView({ diagramIndex: idx })}
+                                className={
+                                  idx === capDiagramIdx ? 'on' : idx < capDiagramIdx ? 'done' : ''
+                                }
+                                title={d.title}
+                              >
+                                {idx + 1}
+                              </button>
+                            ))}
+                          </div>
+                          <button
+                            type="button"
+                            className="sb"
+                            disabled={capDiagramIdx >= currentUnitDiagrams.length - 1}
+                            onClick={() =>
+                              updateUnitView({
+                                diagramIndex: Math.min(
+                                  currentUnitDiagrams.length - 1,
+                                  capDiagramIdx + 1
+                                ),
+                              })
+                            }
+                            aria-label="Next diagram"
+                            title="Next diagram"
+                          >
+                            →
+                          </button>
+                        </>
+                      )}
+                    </div>
+
+                    <h2>
+                      {currentUnitView.mode === '3d'
+                        ? capStepObj?.t
+                        : capDiagramObj?.title || '2D Exam Diagram'}
+                    </h2>
+                    <p id="cap-text">
+                      {currentUnitView.mode === '3d'
+                        ? capStepObj?.d
+                        : capDiagramObj?.caption || ''}
+                    </p>
+
+                    {currentUnitView.mode === '3d' && matchedTopicIndices.length > 0 && (
+                      <div className="mt-2.5 pt-2 border-t border-dashed border-ink/20 flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dim">
+                          Matching Topic:
+                        </span>
+                        {matchedTopicIndices.map(({ top, idx }) => (
+                          <button
+                            key={idx}
+                            type="button"
+                            onClick={() => {
+                              document.getElementById(`topic-card-${idx}`)?.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start',
+                              });
+                            }}
+                            className="text-xs font-bold px-2 py-0.5 rounded border border-accentRed/45 bg-accentRed/10 hover:bg-accentRed/20 text-accentRed transition-colors whitespace-normal text-left"
+                          >
+                            Topic {idx + 1}: {top.replace(/^★\s*/, '')} ↓
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* Topics with Matching 3D Step Sync + Inline 2D Diagrams */}
               <div className="space-y-4">
                 <div className="flex items-center justify-between pb-1 border-b-2 border-ink flex-wrap gap-2">
                   <div>

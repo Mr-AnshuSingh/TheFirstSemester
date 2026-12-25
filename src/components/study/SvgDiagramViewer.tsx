@@ -110,7 +110,7 @@ export const SvgDiagramViewer: React.FC<SvgDiagramViewerProps> = ({
   };
 
   return (
-    <div className="w-full h-full flex flex-col justify-between overflow-y-auto pt-3 pb-3 px-3 sm:px-5 bg-paper space-y-2">
+    <div className="w-full h-full flex flex-col justify-between overflow-y-auto pt-12 sm:pt-14 pb-4 px-3 sm:px-5 bg-paper space-y-2.5">
       {/* 2D Viewer Controls Header with right clearance for floating #tools */}
       <div className="flex items-center justify-between gap-2 flex-wrap border-b border-dashed border-ink/20 pb-1.5 pr-28 sm:pr-40 min-h-[40px]">
         <div className="min-w-0 flex-1">

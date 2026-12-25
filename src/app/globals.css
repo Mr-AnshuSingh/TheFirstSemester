@@ -484,7 +484,7 @@ button {
   min-width: 0;
   min-height: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
   background: var(--paper);
 }
@@ -602,19 +602,21 @@ button {
   position: static;
   max-width: none;
   width: 100%;
-  min-height: 86px;
-  padding: 12px 18px 14px;
+  padding: 12px 14px;
   background: var(--paper);
-  border-top: 2px solid var(--ink);
-  border-radius: 0;
-  box-shadow: none;
-  z-index: 10;
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 2px 2px 0 rgb(var(--ink-rgb) / 0.85);
   box-sizing: border-box;
 }
 
 #cap h2,
 #cap h3 {
-  min-height: 28px;
+  font-family: var(--hand);
+  font-size: 24px;
+  line-height: 1.1;
+  font-weight: 700;
+  margin-top: 4px;
 }
 
 #cap-text {
@@ -1570,10 +1572,6 @@ button {
     position: static;
     max-width: none;
     margin: 0;
-    border-radius: 0;
-    border-top: 2px solid var(--ink);
-    border-bottom: 2px solid var(--ink);
-    box-shadow: none;
   }
   #ovt {
     top: 10px;

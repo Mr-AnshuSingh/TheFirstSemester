@@ -704,8 +704,11 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* ROW 2: Dedicated Full-Width Subject Scroller */}
-      <div className="relative flex items-center w-full bg-paper2/50 px-2 py-0.5 min-h-[36px] overflow-hidden">
+      {/* ROW 2: Dedicated Full-Width Theory Subject Scroller */}
+      <div className="relative flex items-center gap-1.5 w-full bg-paper2/50 px-3 py-0.5 min-h-[36px] overflow-hidden">
+        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dim shrink-0">
+          Theory:
+        </span>
         {/* Left Scroll Nudge Arrow */}
         <button
           type="button"
