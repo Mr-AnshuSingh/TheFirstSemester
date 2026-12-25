@@ -31,10 +31,19 @@ import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
 import { User as SupabaseUser } from '@supabase/supabase-js';
 import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
 
+export type SemesterKey = 'sem1' | 'sem2' | 'sem3_8';
+
+const SEMESTER_BRAND_TITLES: Record<SemesterKey, string> = {
+  sem1: 'Semester I',
+  sem2: 'Semester II',
+  sem3_8: 'Semesters III–VIII',
+};
+
 interface HeaderProps {
   subjects: Subject[];
   activeSubjectIndex: number;
   activeUnitIndex?: number;
+  activeSemester?: SemesterKey;
   subjectDoneCount: (idx: number) => number;
   totalClearedAll: number;
   totalTopicsAll: number;
@@ -57,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
   subjects,
   activeSubjectIndex,
   activeUnitIndex = 0,
+  activeSemester = 'sem1',
   subjectDoneCount,
   totalClearedAll,
   totalTopicsAll,
@@ -442,7 +452,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="w-7 h-7 md:w-8 md:h-8 shrink-0 drop-shadow-xs"
           />
           <div id="brand" className="font-hand text-[22px] md:text-[24px] leading-none font-bold whitespace-nowrap">
-            Semester I, unit by unit
+            {SEMESTER_BRAND_TITLES[activeSemester]}
             <small className="block font-sans text-xs font-medium text-dim mt-0.5">
               Mathematics &amp; Computing · LNJPIT Chapra · Group A
             </small>

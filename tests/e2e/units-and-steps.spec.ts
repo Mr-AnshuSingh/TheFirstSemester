@@ -9,7 +9,8 @@ test.describe('Units and 3D Steps Exploration', () => {
     await page.goto('/');
 
     // 1. Verify header and brand
-    await expect(page.locator('#brand')).toContainText('Semester I, unit by unit');
+    await expect(page.locator('#brand')).toContainText('Semester I');
+    await expect(page.locator('#brand')).not.toContainText('unit by unit');
 
     // 2. Verify subject chips exist and are clickable
     const subjectChips = page.locator('#subs button.chip');

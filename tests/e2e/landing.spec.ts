@@ -55,7 +55,8 @@ test.describe('First-Visit Welcome Landing Portal', () => {
 
     await expect(page.locator('#landing-portal')).toHaveCount(0);
     await expect(page.locator('#app')).toBeVisible();
-    await expect(page.locator('#brand')).toContainText('Semester I, unit by unit');
+    await expect(page.locator('#brand')).toContainText('Semester I');
+    await expect(page.locator('#brand')).not.toContainText('unit by unit');
     await expect(page.locator('#subs button.chip.on')).toContainText('Physics');
 
     // Reload stays inside 3D Notebook cleanly
