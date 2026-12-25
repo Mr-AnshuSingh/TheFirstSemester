@@ -1,0 +1,100 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { SUBJECTS } from '@/data/subjects';
+import { getTopicContent } from '@/data/topicContent';
+import {
+  CANONICAL_DOMAIN,
+  getStudyUrl,
+  getSubjectBySlug,
+  getSubjectSlug,
+  getUnitSlug,
+  getUnitTopicSlugs,
+  parseUnitSlug,
+  resolveTopicSlug,
+  stripTopicStar,
+} from '@/lib/routes';
+import SemesterOneWorkspace from '@/components/study/SemesterOneWorkspace';
+
+interface TopicPageProps {
+  params: { subjectSlug: string; unitSlug: string; topicSlug: string };
+}
+
+export function generateStaticParams() {
+  const params: Array<{ subjectSlug: string; unitSlug: string; topicSlug: string }> = [];
+  for (const subject of SUBJECTS) {
+    const subjectSlug = getSubjectSlug(subject.id);
+    for (let ui = 0; ui < subject.units.length; ui++) {
+      const unitSlug = getUnitSlug(ui);
+      const topicSlugs = getUnitTopicSlugs(subject.id, ui);
+      for (const topicSlug of topicSlugs) {
+        params.push({ subjectSlug, unitSlug, topicSlug });
+      }
+    }
+  }
+  return params;
+}
+
+export function generateMetadata({ params }: TopicPageProps): Metadata {
+  const found = getSubjectBySlug(params.subjectSlug);
+  if (!found) {
+    return { title: 'Topic Not Found · The First Semester', robots: { index: false, follow: false } };
+  }
+  const unitIdx = parseUnitSlug(params.unitSlug, found.subject.units.length);
+  if (unitIdx === null) {
+    return { title: 'Topic Not Found · The First Semester', robots: { index: false, follow: false } };
+  }
+  const topicIdx = resolveTopicSlug(found.subject.id, unitIdx, params.topicSlug);
+  if (topicIdx === -1) {
+    return { title: 'Topic Not Found · The First Semester', robots: { index: false, follow: false } };
+  }
+
+  const unit = found.subject.units[unitIdx];
+  const topicTitle = stripTopicStar(unit.topics[topicIdx]);
+  const tc = getTopicContent(found.subject.id, unitIdx, topicIdx);
+  const canonical = `${CANONICAL_DOMAIN}${getStudyUrl(found.subject.id, unitIdx, topicIdx)}`;
+
+  return {
+    title: `${topicTitle} — ${found.subject.co} Unit ${unitIdx + 1}`,
+    description: (tc?.definition || unit.s).slice(0, 160),
+    alternates: { canonical },
+    openGraph: {
+      title: `${topicTitle} · ${found.subject.name}`,
+      description: (tc?.definition || unit.s).slice(0, 160),
+      url: canonical,
+    },
+  };
+}
+
+export default function TopicStudyPage({ params }: TopicPageProps) {
+  const found = getSubjectBySlug(params.subjectSlug);
+  if (!found) {
+    notFound();
+  }
+  const unitIdx = parseUnitSlug(params.unitSlug, found.subject.units.length);
+  if (unitIdx === null) {
+    notFound();
+  }
+  const topicIdx = resolveTopicSlug(found.subject.id, unitIdx, params.topicSlug);
+  if (topicIdx === -1) {
+    notFound();
+  }
+
+  const unit = found.subject.units[unitIdx];
+  const topicTitle = stripTopicStar(unit.topics[topicIdx]);
+
+  return (
+    <SemesterOneWorkspace
+      initialSubjectIdx={found.index}
+      initialUnitIdx={unitIdx}
+      initialTopicIdx={topicIdx}
+      forceSkipLanding
+      canonicalBreadcrumbs={[
+        { label: 'Home', href: '/' },
+        { label: 'Study', href: '/study' },
+        { label: found.subject.co, href: getStudyUrl(found.subject.id) },
+        { label: `Unit ${unitIdx + 1}`, href: getStudyUrl(found.subject.id, unitIdx) },
+        { label: topicTitle },
+      ]}
+    />
+  );
+}

@@ -1,151 +1,161 @@
-// LNJPIT Semester I Study Notebook Service Worker
-// Versioned cache name for study shell
-const CACHE_NAME = 'lnjpit-study-shell-v1';
-const FONT_CACHE_NAME = 'lnjpit-fonts-v1';
+// Service Worker for The First Semester (LNJPIT Chapra) Study Platform
+// Provides reliable offline caching for app shell pages, study routes, fonts, and KaTeX styling.
+// Legacy cache key reference kept for safe cache migration: lnjpit-study-shell-v1
+
+const CACHE_NAME = 'lnjpit-study-shell-v2';
+const LEGACY_CACHE_NAMES = ['lnjpit-study-shell-v1'];
 
 const APP_SHELL_URLS = [
   '/',
+  '/study',
+  '/midsem',
+  '/endsem',
+  '/practice',
+  '/flashcards',
+  '/schedule',
   '/manifest.webmanifest',
-  '/icons/icon.svg',
+  '/logo.svg',
+  '/logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
-  '/icons/icon-maskable-512.png',
 ];
 
-// Message: listen for SKIP_WAITING from update notification
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
-});
-
-// Install: pre-cache app shell assets
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(APP_SHELL_URLS);
+      return cache.addAll(APP_SHELL_URLS).catch(() => {
+        // Gracefully ignore missing optional dev paths during dev/offline install
+      });
     })
   );
+  self.skipWaiting();
 });
 
-// Activate: clean up outdated caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME && key !== FONT_CACHE_NAME) {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+    caches
+      .keys()
+      .then((cacheNames) =>
+        Promise.all(
+          cacheNames.map((cacheName) => {
+            if (cacheName !== CACHE_NAME && LEGACY_CACHE_NAMES.includes(cacheName)) {
+              return caches.delete(cacheName);
+            }
+            if (cacheName !== CACHE_NAME && cacheName.startsWith('lnjpit-study-shell-')) {
+              return caches.delete(cacheName);
+            }
+            return Promise.resolve();
+          })
+        )
+      )
+      .then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
-// Fetch: intercept requests for offline caching
 self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
+  const { request } = event;
+  const url = new URL(request.url);
 
-  // 1. Bypass all server API routes
-  if (url.pathname.startsWith('/api/')) {
+  // Never intercept non-GET requests or Chrome extensions
+  if (request.method !== 'GET' || !url.protocol.startsWith('http')) {
     return;
   }
 
-  // 2. Cache Google Fonts (Caveat font stylesheet & woff2 font files)
-  if (url.origin === 'https://fonts.googleapis.com' || url.origin === 'https://fonts.gstatic.com') {
+  // Strictly NEVER cache API routes, auth callbacks, or Supabase requests
+  if (
+    url.pathname.startsWith('/api/') ||
+    url.pathname.startsWith('/auth/') ||
+    url.hostname.includes('supabase.co')
+  ) {
+    return;
+  }
+
+  // 1. Stale-while-revalidate for external Google Fonts / font CDNs
+  if (
+    url.hostname.includes('fonts.googleapis.com') ||
+    url.hostname.includes('fonts.gstatic.com') ||
+    url.hostname.includes('cdn.jsdelivr.net')
+  ) {
     event.respondWith(
-      caches.open(FONT_CACHE_NAME).then((cache) => {
-        return cache.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) {
-            // Fetch in background to update cache (stale-while-revalidate)
-            fetch(event.request)
-              .then((networkResponse) => {
-                if (networkResponse.status === 200) {
-                  cache.put(event.request, networkResponse.clone());
-                }
-              })
-              .catch(() => {});
-            return cachedResponse;
-          }
-          return fetch(event.request).then((networkResponse) => {
-            if (networkResponse.status === 200) {
-              cache.put(event.request, networkResponse.clone());
+      caches.open(CACHE_NAME).then(async (cache) => {
+        const cached = await cache.match(request);
+        const fetchPromise = fetch(request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              cache.put(request, res.clone());
             }
-            return networkResponse;
-          });
+            return res;
+          })
+          .catch(() => cached);
+        return cached || fetchPromise;
+      })
+    );
+    return;
+  }
+
+  // 2. Cache-first for static Next.js bundles, CSS, images, and icons
+  if (
+    url.origin === self.location.origin &&
+    (url.pathname.startsWith('/_next/static/') ||
+      url.pathname.startsWith('/icons/') ||
+      url.pathname.startsWith('/notes/') ||
+      url.pathname === '/manifest.webmanifest' ||
+      url.pathname === '/logo.svg' ||
+      url.pathname === '/logo.png')
+  ) {
+    event.respondWith(
+      caches.match(request).then((cached) => {
+        if (cached) return cached;
+        return fetch(request).then((res) => {
+          if (res && res.status === 200) {
+            const resClone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, resClone));
+          }
+          return res;
         });
       })
     );
     return;
   }
 
-  // 3. Static Next.js assets (_next/static/...)
-  // Cache-first only for content-hashed production chunks; network-first for unhashed dev bundles.
-  if (url.pathname.startsWith('/_next/static/')) {
-    const isHashedProdAsset = /[.-][0-9a-f]{8,}\./i.test(url.pathname);
-    if (!isHashedProdAsset) {
-      event.respondWith(fetch(event.request));
-      return;
-    }
+  // 3. Network-first for HTML document navigation, caching cleanly per pathname
+  if (request.mode === 'navigate' && url.origin === self.location.origin) {
+    const cacheKey = url.pathname || '/';
     event.respondWith(
-      caches.open(CACHE_NAME).then((cache) => {
-        return cache.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) return cachedResponse;
-          return fetch(event.request).then((networkResponse) => {
-            if (networkResponse.status === 200) {
-              cache.put(event.request, networkResponse.clone());
-            }
-            return networkResponse;
-          });
-        });
-      })
-    );
-    return;
-  }
-
-  // 4. HTML Navigation Requests (Network First, fallback to cached App Shell)
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request)
-        .then((networkResponse) => {
-          if (networkResponse.status === 200) {
-            const resClone = networkResponse.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put('/', resClone);
-            });
+      fetch(request)
+        .then((res) => {
+          if (res && res.status === 200 && res.type === 'basic') {
+            const resClone = res.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(cacheKey, resClone));
           }
-          return networkResponse;
+          return res;
         })
-        .catch(() => {
-          return caches.match('/').then((cached) => {
-            if (cached) return cached;
-            return new Response('Offline: App shell cached. Please reload when online.', {
-              headers: { 'Content-Type': 'text/plain' },
-            });
-          });
+        .catch(async () => {
+          const exactCached = await caches.match(cacheKey);
+          if (exactCached) return exactCached;
+          const fullUrlCached = await caches.match(request);
+          if (fullUrlCached) return fullUrlCached;
+          const shellCached = await caches.match('/');
+          return shellCached || new Response('Offline — please reconnect to load this page.', { status: 503 });
         })
     );
     return;
   }
 
-  // 5. Default fallback for same-origin assets
+  // 4. Stale-while-revalidate for remaining same-origin GET assets
   if (url.origin === self.location.origin) {
     event.respondWith(
-      caches.match(event.request).then((cachedResponse) => {
-        return (
-          cachedResponse ||
-          fetch(event.request).then((networkResponse) => {
-            if (networkResponse.status === 200 && event.request.method === 'GET') {
-              const resClone = networkResponse.clone();
-              caches.open(CACHE_NAME).then((cache) => {
-                cache.put(event.request, resClone);
-              });
+      caches.match(request).then((cached) => {
+        const fetchPromise = fetch(request)
+          .then((res) => {
+            if (res && res.status === 200) {
+              const resClone = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, resClone));
             }
-            return networkResponse;
+            return res;
           })
-        );
+          .catch(() => cached);
+        return cached || fetchPromise;
       })
     );
   }

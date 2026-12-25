@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'The First Semester — Unit by Unit, in 3D',
     description:
-      'Official interactive 3D study companion for B.Tech Mathematics & Computing at LNJPIT Chapra. Live syllabus notes, KaTeX formulas, and multimodal AI tutor.',
+      'Interactive 3D study companion for B.Tech Mathematics & Computing at LNJPIT Chapra. Syllabus notes, KaTeX formulas, and multimodal AI tutor.',
     url: 'https://the-first-semester.vercel.app',
     siteName: 'The First Semester',
     images: [
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
     card: 'summary',
     title: 'The First Semester — Unit by Unit, in 3D',
     description:
-      'Official study companion for B.Tech Mathematics & Computing at LNJPIT Chapra. Live on Vercel.',
+      'Student study companion for B.Tech Mathematics & Computing at LNJPIT Chapra.',
     images: ['/logo.png'],
   },
   appleWebApp: {

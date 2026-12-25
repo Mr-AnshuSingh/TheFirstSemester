@@ -53,7 +53,7 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
       : selectedSem === 'roadmap'
         ? 'Semesters III–VIII (DSA, OS, DBMS, ML, Discrete Math & Electives) unlock on the degree roadmap. Use 1st Semester below right now.'
         : selectedTrack === 'endsem'
-          ? 'BEU End-Sem (19–30 Jan 2027 · Memo 2852): Dedicated Units 1–5 + 70-Mark Hub is planned next. Meanwhile all Units 1–5 are ready inside the 3D Study Notebook below.'
+          ? 'BEU End-Sem (Units 1–5): Open the dedicated End-Sem Hub above or select any subject below for full Units 1–5 preparation.'
           : null;
 
   return (
@@ -280,27 +280,38 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
               </p>
             </button>
 
-            <button
-              type="button"
-              aria-pressed={selectedTrack === 'endsem'}
-              onClick={() => setSelectedTrack('endsem')}
-              className={`min-h-[44px] min-w-0 whitespace-normal text-left p-4 rounded-xl border-2 transition-colors flex flex-col gap-1.5 ${
+            <div
+              className={`min-w-0 rounded-xl border-2 transition-colors flex flex-col justify-between p-4 gap-2 ${
                 selectedTrack === 'endsem'
                   ? 'border-accentRed bg-accentRed/10 shadow-sketchy'
                   : 'border-ink/35 bg-paper hover:bg-paper2'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 w-full">
-                <span className="inline-flex items-center gap-2 font-sans text-base font-bold text-accentRed">
-                  <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
-                  End-Sem Hub
-                </span>
-                <span className="font-mono text-xs font-bold text-accentRed">19–30 Jan</span>
-              </div>
-              <p className="font-sans text-sm text-dim leading-relaxed">
-                Units 1–5 + 70M Pattern (Coming Next · Full syllabus active in 3D Notebook)
-              </p>
-            </button>
+              <button
+                type="button"
+                aria-pressed={selectedTrack === 'endsem'}
+                onClick={() => setSelectedTrack('endsem')}
+                className="text-left flex flex-col gap-1.5 min-h-[44px] whitespace-normal w-full"
+              >
+                <div className="flex items-center justify-between gap-2 w-full">
+                  <span className="inline-flex items-center gap-2 font-sans text-base font-bold text-accentRed">
+                    <Calendar className="w-4 h-4 shrink-0" aria-hidden="true" />
+                    End-Sem Hub
+                  </span>
+                  <span className="font-mono text-xs font-bold text-accentRed">Units 1–5</span>
+                </div>
+                <p className="font-sans text-sm text-dim leading-relaxed">
+                  Full 8-subject syllabus breakdown, frequent questions &amp; worked examples
+                </p>
+              </button>
+              <Link
+                href="/endsem"
+                className="inline-flex items-center gap-1.5 text-sm font-bold text-accentRed hover:underline min-h-[36px] self-start"
+              >
+                <span>Open End-Sem Hub</span>
+                <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+              </Link>
+            </div>
           </div>
 
           {semNotice && (

@@ -12,6 +12,7 @@ interface FlashcardsModalProps {
   progressMap: Record<string, FlashcardProgress>;
   onUpdateProgress: (cardId: string, progress: FlashcardProgress) => void;
   onClose: () => void;
+  inline?: boolean;
 }
 
 export const FlashcardsModal: React.FC<FlashcardsModalProps> = ({
@@ -20,8 +21,9 @@ export const FlashcardsModal: React.FC<FlashcardsModalProps> = ({
   progressMap,
   onUpdateProgress,
   onClose,
+  inline = false,
 }) => {
-  const modalRef = useModalA11y(open, onClose);
+  const modalRef = useModalA11y(open && !inline, onClose);
   const [selectedSubId, setSelectedSubId] = useState<string>('all');
   const [filterDueOnly, setFilterDueOnly] = useState<boolean>(false);
   const [currentIdx, setCurrentIdx] = useState<number>(0);
@@ -111,15 +113,23 @@ export const FlashcardsModal: React.FC<FlashcardsModalProps> = ({
   return (
     <div
       ref={modalRef}
-      role="dialog"
-      aria-modal="true"
+      role={inline ? undefined : 'dialog'}
+      aria-modal={inline ? undefined : 'true'}
       aria-label="SM-2 Spaced Repetition Flashcards"
-      onClick={onClose}
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-3 md:p-6"
+      onClick={inline ? undefined : onClose}
+      className={
+        inline
+          ? 'w-full'
+          : 'fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-3 md:p-6'
+      }
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl bg-paper border-2 border-ink rounded-lg shadow-2xl overflow-hidden font-sans text-ink flex flex-col max-h-[92vh]"
+        className={
+          inline
+            ? 'relative w-full bg-paper border-2 border-ink rounded-xl shadow-sketchy overflow-hidden font-sans text-ink flex flex-col'
+            : 'relative w-full max-w-2xl bg-paper border-2 border-ink rounded-lg shadow-2xl overflow-hidden font-sans text-ink flex flex-col max-h-[92vh]'
+        }
       >
         {/* Header */}
         <div className="p-4 border-b-2 border-ink flex items-center justify-between bg-gold/10">
@@ -136,14 +146,16 @@ export const FlashcardsModal: React.FC<FlashcardsModalProps> = ({
               {totalDueCount} cards due today · Flip to review formulas, definitions, and theorems
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="text-2xl font-bold text-dim hover:text-ink leading-none px-2"
-            aria-label="Close modal"
-          >
-            ✕
-          </button>
+          {!inline && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="text-2xl font-bold text-dim hover:text-ink leading-none px-2"
+              aria-label="Close modal"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* Filter bar */}

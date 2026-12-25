@@ -10,14 +10,16 @@ interface MockTestModalProps {
   open: boolean;
   onClose: () => void;
   onRecordWeakSpots?: (weakUnits: { subjectId: string; unitIndex: number }[]) => void;
+  inline?: boolean;
 }
 
 export const MockTestModal: React.FC<MockTestModalProps> = ({
   open,
   onClose,
   onRecordWeakSpots,
+  inline = false,
 }) => {
-  const modalRef = useModalA11y(open, onClose);
+  const modalRef = useModalA11y(open && !inline, onClose);
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
   const [userAnswers, setUserAnswers] = useState<Record<string, number>>({});
   const [currentIdx, setCurrentIdx] = useState<number>(0);
@@ -86,15 +88,23 @@ export const MockTestModal: React.FC<MockTestModalProps> = ({
   return (
     <div
       ref={modalRef}
-      role="dialog"
-      aria-modal="true"
+      role={inline ? undefined : 'dialog'}
+      aria-modal={inline ? undefined : 'true'}
       aria-label="Semester-1 Mock Test"
-      onClick={onClose}
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-3 md:p-6"
+      onClick={inline ? undefined : onClose}
+      className={
+        inline
+          ? 'w-full'
+          : 'fixed inset-0 z-50 overflow-y-auto bg-black/60 flex items-center justify-center p-3 md:p-6'
+      }
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-4xl bg-paper border-2 border-ink rounded-lg shadow-2xl max-h-[90vh] flex flex-col overflow-hidden font-sans text-ink"
+        className={
+          inline
+            ? 'relative w-full bg-paper border-2 border-ink rounded-xl shadow-sketchy flex flex-col overflow-hidden font-sans text-ink'
+            : 'relative w-full max-w-4xl bg-paper border-2 border-ink rounded-lg shadow-2xl max-h-[90vh] flex flex-col overflow-hidden font-sans text-ink'
+        }
       >
         {/* Header */}
         <div className="p-4 border-b-2 border-ink flex items-center justify-between bg-gold/10">
@@ -118,14 +128,16 @@ export const MockTestModal: React.FC<MockTestModalProps> = ({
                 Time: {timeFormatted}
               </div>
             )}
-            <button
-              type="button"
-              onClick={onClose}
-              className="text-2xl font-bold text-dim hover:text-ink leading-none px-2"
-              aria-label="Close modal"
-            >
-              ✕
-            </button>
+            {!inline && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="text-2xl font-bold text-dim hover:text-ink leading-none px-2"
+                aria-label="Close modal"
+              >
+                ✕
+              </button>
+            )}
           </div>
         </div>
 

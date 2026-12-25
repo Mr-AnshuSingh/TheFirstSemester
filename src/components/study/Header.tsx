@@ -678,6 +678,45 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                 </button>
 
+                <div className="border-t border-dashed border-ink/20 pt-1.5 mt-0.5 grid grid-cols-2 gap-1">
+                  <Link
+                    href="/study"
+                    role="menuitem"
+                    onClick={() => setToolsOpen(false)}
+                    className="px-2 py-1.5 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5"
+                  >
+                    <Compass className="w-3.5 h-3.5 text-accentTeal shrink-0" />
+                    <span>All Subjects</span>
+                  </Link>
+                  <Link
+                    href="/endsem"
+                    role="menuitem"
+                    onClick={() => setToolsOpen(false)}
+                    className="px-2 py-1.5 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5"
+                  >
+                    <GraduationCap className="w-3.5 h-3.5 text-accentRed shrink-0" />
+                    <span>End-Sem Hub</span>
+                  </Link>
+                  <Link
+                    href="/practice"
+                    role="menuitem"
+                    onClick={() => setToolsOpen(false)}
+                    className="px-2 py-1.5 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5"
+                  >
+                    <HelpCircle className="w-3.5 h-3.5 text-accentGold shrink-0" />
+                    <span>Practice Hub</span>
+                  </Link>
+                  <Link
+                    href="/dashboard"
+                    role="menuitem"
+                    onClick={() => setToolsOpen(false)}
+                    className="px-2 py-1.5 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5"
+                  >
+                    <Layers className="w-3.5 h-3.5 text-accentBlue shrink-0" />
+                    <span>Dashboard</span>
+                  </Link>
+                </div>
+
                 {onOpenAuthModal && (
                   <button
                     type="button"
