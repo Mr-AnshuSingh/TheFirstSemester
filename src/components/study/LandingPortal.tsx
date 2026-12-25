@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import Image from 'next/image';
+import { BrandLogo } from '@/components/theme/BrandLogo';
 import Link from 'next/link';
 import {
   ArrowRight,
@@ -70,14 +70,7 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
         >
           <div className="space-y-2.5 max-w-2xl">
             <div className="flex flex-wrap items-center gap-2.5">
-              <Image
-                src="/logo.svg"
-                alt="The First Semester Logo"
-                width={42}
-                height={42}
-                priority
-                className="w-10 h-10 shrink-0"
-              />
+              <BrandLogo size={42} priority className="w-10 h-10 shrink-0" />
               <span className="inline-flex items-center px-2.5 py-1 rounded-full border border-ink bg-paper text-xs font-mono font-bold tracking-wide text-ink">
                 Unofficial Study Hub · LNJPIT Chapra
               </span>

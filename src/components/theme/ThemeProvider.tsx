@@ -86,7 +86,10 @@ function getDefaultIntensity(): number {
   if (typeof window === 'undefined') return 70;
   const coarse =
     typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
-  return coarse || window.innerWidth < 700 ? 35 : 70;
+  const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 8 : 8;
+  const isConstrainedOrBoard =
+    coarse || window.innerWidth < 700 || window.innerWidth >= 1920 || cores <= 4;
+  return isConstrainedOrBoard ? 35 : 70;
 }
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {

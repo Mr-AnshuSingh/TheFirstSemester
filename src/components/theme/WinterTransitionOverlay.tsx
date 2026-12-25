@@ -36,7 +36,7 @@ interface GlintSpec {
   size: string;
 }
 
-const GUST_SPECS: GustSpec[] = Array.from({ length: 34 }, (_, i) => {
+const GUST_SPECS: GustSpec[] = Array.from({ length: 14 }, (_, i) => {
   const row = (i * 29 + 11) % 94;
   const col = (i * 19 + 7) % 85;
   const delay = ((i * 53) % 750) + 180;
@@ -50,8 +50,8 @@ const GUST_SPECS: GustSpec[] = Array.from({ length: 34 }, (_, i) => {
   };
 });
 
-const GLINT_SPECS: GlintSpec[] = Array.from({ length: 26 }, (_, i) => {
-  const deg = Math.round((i / 26) * 360 + ((i * 17) % 14));
+const GLINT_SPECS: GlintSpec[] = Array.from({ length: 12 }, (_, i) => {
+  const deg = Math.round((i / 12) * 360 + ((i * 17) % 14));
   const dist = 120 + ((i * 43) % 340);
   const delay = (i * 11) % 140;
   const size = 10 + ((i * 7) % 12);
@@ -75,7 +75,7 @@ export const WinterTransitionOverlay: React.FC<WinterTransitionOverlayProps> = (
   targetTheme,
   origin,
 }) => {
-  const [stripCount, setStripCount] = useState<number>(24);
+  const [stripCount, setStripCount] = useState<number>(14);
 
   const iceUrl = useMemo(() => {
     if (phase === 'idle') return '';
@@ -93,7 +93,7 @@ export const WinterTransitionOverlay: React.FC<WinterTransitionOverlayProps> = (
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const syncCols = () => {
-      setStripCount(window.innerWidth < 700 ? 13 : 24);
+      setStripCount(window.innerWidth < 700 ? 9 : 14);
     };
     syncCols();
     window.addEventListener('resize', syncCols);
@@ -171,11 +171,7 @@ export const WinterTransitionOverlay: React.FC<WinterTransitionOverlayProps> = (
       <div className="xo-wash" />
 
       {frostUrl && (
-        <>
-          <div className="xo-band xo-band-a" style={{ backgroundImage: `url("${frostUrl}")` }} />
-          <div className="xo-band xo-band-b" style={{ backgroundImage: `url("${frostUrl}")` }} />
-          <div className="xo-band xo-band-c" style={{ backgroundImage: `url("${frostUrl}")` }} />
-        </>
+        <div className="xo-band xo-band-a" style={{ backgroundImage: `url("${frostUrl}")` }} />
       )}
 
       <div className="xo-gust">

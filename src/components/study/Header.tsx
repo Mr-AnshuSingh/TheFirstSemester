@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useRef, useEffect } from 'react';
-import Image from 'next/image';
+import { BrandLogo } from '@/components/theme/BrandLogo';
 import Link from 'next/link';
 import {
   Search,
@@ -436,13 +436,10 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="flex items-center justify-between gap-2.5 px-3.5 py-1.5 border-b border-dashed border-ink/20 flex-wrap min-h-[44px]">
         {/* Brand with Application Logo */}
         <div className="flex items-center gap-2.5">
-          <Image
-            src="/logo.svg"
-            alt="The First Semester Logo"
-            className="w-7 h-7 md:w-8 md:h-8 shrink-0 drop-shadow-xs"
-            width={32}
-            height={32}
+          <BrandLogo
+            size={32}
             priority
+            className="w-7 h-7 md:w-8 md:h-8 shrink-0 drop-shadow-xs"
           />
           <div id="brand" className="font-hand text-[22px] md:text-[24px] leading-none font-bold whitespace-nowrap">
             Semester I, unit by unit

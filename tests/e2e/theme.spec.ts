@@ -152,11 +152,26 @@ test.describe('reanime.cz Winter Look: Single Snowflake Button, Freeze/Shatter, 
     await expect(overlay).toHaveAttribute('data-phase', 'shattering', { timeout: 2500 });
     await expect(overlay).toHaveCount(0, { timeout: 2500 });
 
-    // Winter applied, parallax snow active, and Catmull-Rom snow caps draped on buttons
+    // Winter applied, crystal canvas snow active, logo snow cap visible, and snow caps draped cleanly
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'winter');
     await expect(snowOverlay).toHaveCount(1);
+    await expect(page.getByTestId('logo-snow-cap')).toBeVisible();
+    await expect.poll(
+      () => page.evaluate(() => (window as unknown as { __snowFrameCount?: number }).__snowFrameCount || 0)
+    ).toBeGreaterThan(1);
+
     const capCount = await page.locator('.xf-cap').count();
     expect(capCount).toBeGreaterThan(0);
+
+    // Zero snow caps on forbidden places (#subs, #units, #stage, #practical-tabs, hidden elements)
+    const misplacedHome = await page.evaluate(() => {
+      return Array.from(document.querySelectorAll('.xf-cap')).filter((cap) => {
+        const p = cap.parentElement;
+        if (!p) return true;
+        return Boolean(p.closest('#subs, #units, #stage, #practical-tabs, .sr-only, [role="tablist"]'));
+      }).length;
+    });
+    expect(misplacedHome).toBe(0);
 
     // Clicking snowflake when ON opens compact popover with Snowfall slider + Switch the look off
     await snowflakeBtn.click();
@@ -189,9 +204,10 @@ test.describe('reanime.cz Winter Look: Single Snowflake Button, Freeze/Shatter, 
     await expect(overlay).toHaveAttribute('data-phase', 'shattering', { timeout: 1500 });
     await expect(overlay).toHaveCount(0, { timeout: 3000 });
 
-    // Back to Paper, snow & snow caps cleaned up completely
+    // Back to Paper, snow, logo cap & snow caps cleaned up completely
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'paper');
     await expect(snowOverlay).toHaveCount(0);
+    await expect(page.getByTestId('logo-snow-cap')).toHaveCount(0);
     await expect(page.locator('.xf-cap')).toHaveCount(0);
 
     // Reduced motion disables snowfall loop when turning Winter back on
@@ -204,7 +220,7 @@ test.describe('reanime.cz Winter Look: Single Snowflake Button, Freeze/Shatter, 
     await expect(pop).toContainText('Reduced motion is active');
   });
 
-  test('/midsem follows Winter button cleanly and print media stays Paper/white', async ({
+  test('/midsem follows Winter button cleanly with zero misplaced caps on skip-link/bars/pills and print stays Paper', async ({
     page,
   }) => {
     await page.goto('/midsem');
@@ -212,11 +228,28 @@ test.describe('reanime.cz Winter Look: Single Snowflake Button, Freeze/Shatter, 
 
     await page.getByTestId('winter-direct-btn').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'winter', { timeout: 4000 });
+    await expect(page.getByTestId('winter-transition-overlay')).toHaveCount(0, { timeout: 4500 });
 
     const winterBg = await page.evaluate(
       () => getComputedStyle(document.querySelector('.midsem-shell')!).backgroundColor
     );
     expect(winterBg).toBe('rgb(238, 243, 247)');
+
+    const misplacedMidsem = await page.evaluate(() => {
+      return Array.from(document.querySelectorAll('.xf-cap'))
+        .filter((cap) => {
+          const p = cap.parentElement;
+          if (!p) return true;
+          // Allow only spacious top header navigation/resume actions; block skip-link, routine toggle, sticky 3-step bars, mobile dock & main content
+          const allowedTopAction =
+            Boolean(p.closest('header')) &&
+            !p.closest('[data-testid="next-sitting-card"]') &&
+            !p.hasAttribute('aria-expanded');
+          return !allowedTopAction;
+        })
+        .map((cap) => (cap.parentElement?.textContent || '').trim());
+    });
+    expect(misplacedMidsem).toEqual([]);
 
     await page.emulateMedia({ media: 'print' });
     const printBg = await page.evaluate(
