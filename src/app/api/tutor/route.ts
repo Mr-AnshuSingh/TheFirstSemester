@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { checkRateLimit } from '@/lib/rateLimit';
-import { tutorRequestSchema } from '@/lib/validations/tutor';
+import { checkRateLimitDistributed, getClientIp } from '@/lib/rateLimit';
+import { MAX_TUTOR_BODY_BYTES, tutorRequestSchema } from '@/lib/validations/tutor';
 import {
   buildUnitContext,
   buildTutorPrompt,
@@ -16,15 +16,13 @@ export const maxDuration = 60;
 const TOTAL_BUDGET_MS = 25000;
 
 export async function POST(req: NextRequest) {
-  // 1. Per-IP Rate Limiting (max 15 requests per minute)
-  const clientIp =
-    req.headers.get('x-forwarded-for')?.split(',')[0].trim() ||
-    req.headers.get('x-real-ip') ||
-    '127.0.0.1';
+  // 1. Per-IP Distributed Rate Limiting (max 15 requests per minute)
+  const clientIp = getClientIp(req);
 
-  const rateLimit = checkRateLimit(clientIp, {
+  const rateLimit = await checkRateLimitDistributed(clientIp, {
     windowMs: 60000,
     maxRequests: 15,
+    keyPrefix: 'tutor',
   });
 
   if (!rateLimit.allowed) {
@@ -39,15 +37,43 @@ export async function POST(req: NextRequest) {
         status: 429,
         headers: {
           'Retry-After': String(rateLimit.resetSeconds),
+          'X-RateLimit-Remaining': String(rateLimit.remaining),
         },
       }
     );
   }
 
-  // 2. Validate Request Body with Zod
+  // 2. Enforce transport byte limit & validate JSON payload with Zod
+  const contentLengthHeader = req.headers.get('content-length');
+  if (contentLengthHeader) {
+    const declaredBytes = Number.parseInt(contentLengthHeader, 10);
+    if (Number.isFinite(declaredBytes) && declaredBytes > MAX_TUTOR_BODY_BYTES) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Request payload exceeds maximum allowed size.',
+          code: 'PAYLOAD_TOO_LARGE',
+        },
+        { status: 413 }
+      );
+    }
+  }
+
+  let rawBody = '';
   let bodyJson: unknown;
   try {
-    bodyJson = await req.json();
+    rawBody = await req.text();
+    if (Buffer.byteLength(rawBody, 'utf8') > MAX_TUTOR_BODY_BYTES) {
+      return NextResponse.json(
+        {
+          ok: false,
+          error: 'Request payload exceeds maximum allowed size.',
+          code: 'PAYLOAD_TOO_LARGE',
+        },
+        { status: 413 }
+      );
+    }
+    bodyJson = JSON.parse(rawBody);
   } catch {
     return NextResponse.json(
       {
@@ -126,22 +152,15 @@ export async function POST(req: NextRequest) {
 
     const { system, user } = buildTutorPrompt(ctx, sanitizedQuestion, turns);
 
-    // Parse image into Gemini inline_data format if provided
+    // Parse image into Gemini inline_data format if provided (strict MIME allowlist enforced by Zod)
     let imagePart: { inline_data: { mime_type: string; data: string } } | null = null;
     if (image) {
-      const match = image.match(/^data:([^;]+);base64,(.+)$/);
+      const match = image.trim().match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/);
       if (match) {
         imagePart = {
           inline_data: {
-            mime_type: match[1],
+            mime_type: match[1] === 'image/jpg' ? 'image/jpeg' : match[1],
             data: match[2],
-          },
-        };
-      } else {
-        imagePart = {
-          inline_data: {
-            mime_type: 'image/jpeg',
-            data: image,
           },
         };
       }

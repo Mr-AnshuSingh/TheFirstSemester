@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { isAuthConfigured, getAuthenticatedUser } from '@/lib/auth';
+import { checkRateLimitDistributed, getClientIp } from '@/lib/rateLimit';
 import { MAX_BODY_SIZE_BYTES, progressSyncSchema } from '@/lib/validations/progress';
 
 export async function GET(req: NextRequest) {
-  // If server-side auth is not configured, run 100% local-first and return 501
   if (!isAuthConfigured()) {
     return NextResponse.json(
       {
@@ -16,7 +16,6 @@ export async function GET(req: NextRequest) {
     );
   }
 
-  // Require authenticated user
   const user = await getAuthenticatedUser(req);
   if (!user) {
     return NextResponse.json(
@@ -26,6 +25,23 @@ export async function GET(req: NextRequest) {
         code: 'UNAUTHORIZED',
       },
       { status: 401 }
+    );
+  }
+
+  const clientIp = getClientIp(req);
+  const rl = await checkRateLimitDistributed(`${user.userId}:${clientIp}`, {
+    windowMs: 60000,
+    maxRequests: 60,
+    keyPrefix: 'progress-get',
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Rate limit exceeded. Please retry in ${rl.resetSeconds}s.`,
+        code: 'RATE_LIMIT_EXCEEDED',
+      },
+      { status: 429, headers: { 'Retry-After': String(rl.resetSeconds) } }
     );
   }
 
@@ -55,7 +71,6 @@ export async function GET(req: NextRequest) {
       {
         ok: false,
         error: 'Database error occurred while fetching study progress.',
-        detail: process.env.NODE_ENV === 'development' ? String(err) : undefined,
         code: 'INTERNAL_SERVER_ERROR',
       },
       { status: 500 }
@@ -64,7 +79,6 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
-  // 1. If auth is not configured, return 501
   if (!isAuthConfigured()) {
     return NextResponse.json(
       {
@@ -76,7 +90,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 2. Require authenticated user
   const user = await getAuthenticatedUser(req);
   if (!user) {
     return NextResponse.json(
@@ -89,7 +102,23 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 3. Limit body size
+  const clientIp = getClientIp(req);
+  const rl = await checkRateLimitDistributed(`${user.userId}:${clientIp}`, {
+    windowMs: 60000,
+    maxRequests: 30,
+    keyPrefix: 'progress-post',
+  });
+  if (!rl.allowed) {
+    return NextResponse.json(
+      {
+        ok: false,
+        error: `Rate limit exceeded. Please retry in ${rl.resetSeconds}s.`,
+        code: 'RATE_LIMIT_EXCEEDED',
+      },
+      { status: 429, headers: { 'Retry-After': String(rl.resetSeconds) } }
+    );
+  }
+
   const contentLength = req.headers.get('content-length');
   if (contentLength && parseInt(contentLength, 10) > MAX_BODY_SIZE_BYTES) {
     return NextResponse.json(
@@ -105,7 +134,7 @@ export async function POST(req: NextRequest) {
   let rawText = '';
   try {
     rawText = await req.text();
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       {
         ok: false,
@@ -116,7 +145,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  if (rawText.length > MAX_BODY_SIZE_BYTES) {
+  if (Buffer.byteLength(rawText, 'utf8') > MAX_BODY_SIZE_BYTES) {
     return NextResponse.json(
       {
         ok: false,
@@ -130,7 +159,7 @@ export async function POST(req: NextRequest) {
   let jsonBody: unknown;
   try {
     jsonBody = JSON.parse(rawText);
-  } catch (err) {
+  } catch {
     return NextResponse.json(
       {
         ok: false,
@@ -141,14 +170,12 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // 4. Validate body using Zod schema
   const parsed = progressSyncSchema.safeParse(jsonBody);
   if (!parsed.success) {
     return NextResponse.json(
       {
         ok: false,
         error: 'Request body failed validation schema.',
-        details: parsed.error.flatten(),
         code: 'BAD_REQUEST',
       },
       { status: 400 }
@@ -157,94 +184,85 @@ export async function POST(req: NextRequest) {
 
   const { done, customNotes, lab, exam } = parsed.data;
 
-  // 5. Batch writes in one transaction & support deleting unticked topics
   try {
     let upsertedTopics = 0;
     let deletedTopics = 0;
     let syncedNotes = 0;
 
     await prisma.$transaction(async (tx) => {
-      // Process topic progress
+      const keysToDelete: string[] = [];
+      const upsertOps: Promise<unknown>[] = [];
+
       for (const [topicKey, val] of Object.entries(done)) {
         const isCompleted = val === true || val === 1;
-
         if (!isCompleted) {
-          // Explicitly delete unticked topic from database
-          const delRes = await tx.userProgress.deleteMany({
-            where: {
-              userId: user.userId,
-              topicKey,
-            },
-          });
-          deletedTopics += delRes.count;
+          keysToDelete.push(topicKey);
         } else {
-          // Upsert completed topic
           const parts = topicKey.split(':');
-          const subjectId = parts[0] || 'unknown';
-          const unitIndex = Number(parts[1]) || 0;
-          const topicIndex = Number(parts[2]) || 0;
+          const subjectId = parts[0];
+          const unitIndex = Number(parts[1]);
+          const topicIndex = Number(parts[2]);
 
-          await tx.userProgress.upsert({
-            where: {
-              userId_topicKey: {
+          upsertOps.push(
+            tx.userProgress.upsert({
+              where: { userId_topicKey: { userId: user.userId, topicKey } },
+              update: { completed: true, labGroup: lab, examDate: exam },
+              create: {
                 userId: user.userId,
                 topicKey,
+                subjectId,
+                unitIndex,
+                topicIndex,
+                completed: true,
+                labGroup: lab,
+                examDate: exam,
               },
-            },
-            update: {
-              completed: true,
-              labGroup: lab,
-              examDate: exam,
-            },
-            create: {
-              userId: user.userId,
-              topicKey,
-              subjectId,
-              unitIndex,
-              topicIndex,
-              completed: true,
-              labGroup: lab,
-              examDate: exam,
-            },
-          });
+            })
+          );
           upsertedTopics++;
         }
       }
 
-      // Process custom notes
-      for (const [unitKey, content] of Object.entries(customNotes)) {
-        const parts = unitKey.split(':');
-        const subjectId = parts[0] || 'unknown';
-        const unitIndex = Number(parts[1]) || 0;
+      if (keysToDelete.length > 0) {
+        const delRes = await tx.userProgress.deleteMany({
+          where: { userId: user.userId, topicKey: { in: keysToDelete } },
+        });
+        deletedTopics = delRes.count;
+      }
 
+      const emptyNoteKeys: string[] = [];
+      for (const [unitKey, content] of Object.entries(customNotes)) {
         if (!content || content.trim() === '') {
-          await tx.customNotes.deleteMany({
-            where: {
-              userId: user.userId,
-              unitKey,
-            },
-          });
+          emptyNoteKeys.push(unitKey);
         } else {
-          await tx.customNotes.upsert({
-            where: {
-              userId_unitKey: {
+          const parts = unitKey.split(':');
+          const subjectId = parts[0];
+          const unitIndex = Number(parts[1]);
+          upsertOps.push(
+            tx.customNotes.upsert({
+              where: { userId_unitKey: { userId: user.userId, unitKey } },
+              update: { content },
+              create: {
                 userId: user.userId,
                 unitKey,
+                subjectId,
+                unitIndex,
+                content,
               },
-            },
-            update: {
-              content,
-            },
-            create: {
-              userId: user.userId,
-              unitKey,
-              subjectId,
-              unitIndex,
-              content,
-            },
-          });
+            })
+          );
           syncedNotes++;
         }
+      }
+
+      if (emptyNoteKeys.length > 0) {
+        await tx.customNotes.deleteMany({
+          where: { userId: user.userId, unitKey: { in: emptyNoteKeys } },
+        });
+      }
+
+      if (upsertOps.length > 0) {
+        await Promise.all(upsertOps);
       }
     });
 
@@ -261,7 +279,6 @@ export async function POST(req: NextRequest) {
       {
         ok: false,
         error: 'Database transaction error occurred while syncing study state.',
-        detail: process.env.NODE_ENV === 'development' ? String(err) : undefined,
         code: 'INTERNAL_SERVER_ERROR',
       },
       { status: 500 }
