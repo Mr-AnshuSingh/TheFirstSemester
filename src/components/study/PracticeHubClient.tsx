@@ -160,7 +160,7 @@ export const PracticeHubClient: React.FC = () => {
                       setSubjectIdx(idx);
                       setUnitIdx(0);
                     }}
-                    className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-sm font-semibold transition-colors ${
+                    className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-sm font-semibold whitespace-normal text-left max-w-full transition-colors ${
                       idx === subjectIdx
                         ? 'border-ink bg-ink text-paper'
                         : 'border-ink/35 bg-paper text-ink hover:bg-paper3'
@@ -179,7 +179,7 @@ export const PracticeHubClient: React.FC = () => {
                       type="button"
                       aria-pressed={uIdx === safeUnitIdx}
                       onClick={() => setUnitIdx(uIdx)}
-                      className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-bold transition-colors ${
+                      className={`min-h-[44px] px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-bold whitespace-normal text-left max-w-full break-words transition-colors ${
                         uIdx === safeUnitIdx
                           ? 'border-ink bg-accentGold/25 text-ink'
                           : 'border-ink/25 bg-paper text-dim hover:text-ink'

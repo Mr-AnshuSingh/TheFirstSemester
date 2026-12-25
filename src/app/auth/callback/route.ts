@@ -42,10 +42,11 @@ export async function GET(request: NextRequest) {
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get('code');
   const safeNext = sanitizeRedirectPath(requestUrl.searchParams.get('next'));
-  const errorDescription = requestUrl.searchParams.get('error_description');
+  const oauthError =
+    requestUrl.searchParams.get('error') || requestUrl.searchParams.get('error_description');
   const origin = resolveSafeOrigin(request);
 
-  if (errorDescription) {
+  if (oauthError) {
     console.error('Supabase auth callback received OAuth error');
     return NextResponse.redirect(new URL('/?auth_error=oauth_denied', origin));
   }

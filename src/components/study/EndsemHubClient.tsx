@@ -99,7 +99,7 @@ export const EndsemHubClient: React.FC = () => {
               type="button"
               aria-pressed={idx === selectedIdx}
               onClick={() => setSelectedIdx(idx)}
-              className={`min-h-[44px] px-3.5 py-2 rounded-lg border-2 text-sm font-bold transition-colors ${
+              className={`min-h-[44px] px-3.5 py-2 rounded-lg border-2 text-sm font-bold whitespace-normal text-left max-w-full transition-colors ${
                 idx === selectedIdx
                   ? 'border-ink bg-ink text-paper shadow-sketch'
                   : 'border-ink/35 bg-paper2 text-ink hover:bg-paper3'
