@@ -69,10 +69,13 @@ test.describe('Mobile 390px Phone Layout & Responsiveness', () => {
       }
     }
 
-    // 4. Verify 3D Canvas element is responsive
-    const canvas = page.locator('canvas');
-    if (await canvas.isVisible()) {
-      const canvasBox = await canvas.boundingBox();
+    // 4. Verify interactive 3D Canvas (#cv) and all 3D preview canvases are responsive
+    const canvas = page.locator('#cv');
+    await expect(canvas).toBeVisible();
+    const allCanvases = page.locator('#study canvas');
+    const cCount = await allCanvases.count();
+    for (let i = 0; i < cCount; i++) {
+      const canvasBox = await allCanvases.nth(i).boundingBox();
       if (canvasBox) {
         expect(canvasBox.width).toBeLessThanOrEqual(390);
       }

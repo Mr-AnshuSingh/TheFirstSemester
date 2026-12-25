@@ -89,6 +89,7 @@ import {
   saveStudyState,
 } from '@/lib/offlineStorage';
 import { UnitDiagramItem } from '@/components/study/SvgDiagramViewer';
+import { Scene3DSnapshotCanvas } from '@/components/canvas/Scene3DSnapshotCanvas';
 
 const TABS = ['Explain', 'Notes', 'Topics', 'Quiz', 'Exam', 'AI Tutor'] as const;
 const SHOW_PERSONAL_NOTES: boolean = false;
@@ -802,11 +803,11 @@ export default function SemesterOnePage() {
                       <div>
                         <h3 className="font-hand text-2xl font-bold text-ink leading-tight">
                           {(activeSubject.id === 'beee' || activeSubject.id === 'phy') && ui === 5
-                            ? 'Practical Experiments, 3D Models & Circuit Diagrams'
-                            : 'Topic-by-Topic Intuition, 2D Sketches & 3D Diagrams'}
+                            ? 'Practical Experiments & 3D Circuit Models'
+                            : 'Topic-by-Topic Intuition & 3D Diagrams'}
                         </h3>
                         <p className="text-xs font-sans text-dim">
-                          Each topic displays its own matching 2D &amp; 3D diagram directly inside its card (topics without a 3D model yet will be added soon)
+                          3D hand-drawn models live here inside their matching topics (click any preview to rotate &amp; zoom; 2D exam sketches are in Notes)
                         </p>
                       </div>
                       <span className="text-sm text-dim font-mono shrink-0">{activeUnit.topics.length} topics</span>
@@ -851,7 +852,7 @@ export default function SemesterOnePage() {
                                 </span>
                               ) : (
                                 <span className="text-xs font-sans text-dim block mt-0.5">
-                                  2D Concept &amp; Notes · 3D model coming soon
+                                  Concept Explanation · 3D model coming soon
                                 </span>
                               )}
                             </div>
@@ -873,10 +874,10 @@ export default function SemesterOnePage() {
                                       ? 'border-accentRed bg-accentRed text-paper'
                                       : 'border-ink bg-paper2 hover:bg-paper3 text-ink'
                                   }`}
-                                  title={`Open this topic's matching 3D diagram`}
+                                  title="Interact with this topic's matching 3D diagram"
                                 >
                                   <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  <span>{isDockedHere ? '3D Diagram Active' : 'Open 3D Diagram'}</span>
+                                  <span>{isDockedHere ? '3D Diagram Active' : 'Interact 3D'}</span>
                                 </button>
                               )}
                             </div>
@@ -892,96 +893,61 @@ export default function SemesterOnePage() {
                             <p className="text-sm text-dim not-italic">Concept overview being compiled...</p>
                           )}
 
-                          {/* Combined Matching 3D Simulation + Inline 2D Exam Diagram inside Topic Card */}
-                          <div
-                            className={`mt-2 pt-2.5 border-t border-dashed border-ink/20 grid grid-cols-1 ${
-                              isDockedHere && topicData?.diagram ? 'xl:grid-cols-12 gap-3.5 items-start' : 'gap-2.5'
-                            }`}
-                          >
-                            {isDockedHere && (
-                              <div className={topicData?.diagram ? 'xl:col-span-7 min-w-0' : 'w-full min-w-0'}>
-                                <div
-                                  ref={activeTopicSlotRef}
-                                  data-testid="topic-3d-slot"
-                                  className="w-full h-[340px] sm:h-[400px] lg:h-[430px] rounded-lg border-[1.5px] border-ink overflow-hidden bg-paper"
-                                />
-                                {renderDockedCapBar()}
-                              </div>
-                            )}
-
-                            {topicData?.diagram && (
-                              <div
-                                data-testid="topic-2d-diagram"
-                                className={isDockedHere ? 'xl:col-span-5 min-w-0' : 'w-full min-w-0'}
-                              >
-                                <div
-                                  role="button"
-                                  tabIndex={0}
-                                  onClick={() =>
-                                    setDiagramModal({
-                                      svg: topicData.diagram!.svg,
-                                      title: cleanTitle,
-                                      caption: topicData.diagram!.caption,
-                                    })
-                                  }
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter' || e.key === ' ') {
-                                      e.preventDefault();
-                                      setDiagramModal({
-                                        svg: topicData.diagram!.svg,
-                                        title: cleanTitle,
-                                        caption: topicData.diagram!.caption,
-                                      });
-                                    }
-                                  }}
-                                  title="Click to enlarge 2D diagram"
-                                  dangerouslySetInnerHTML={{
-                                    __html: (() => {
-                                      let svg = topicData.diagram.svg;
-                                      if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
-                                        svg = svg.replace(
-                                          /<svg\b([^>]*)>/i,
-                                          `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" style="fill:var(--ink);stroke:none"/></marker></defs>`
-                                        );
-                                      }
-                                      return svg.includes('aria-label')
-                                        ? svg
-                                        : svg.replace(
-                                            '<svg ',
-                                            `<svg aria-label="${(topicData.diagram.caption || cleanTitle).replace(/"/g, '&quot;')} diagram" `
-                                          );
-                                    })(),
-                                  }}
-                                  className="dg-themed w-full bg-paper rounded border border-ink/20 px-3 py-2 overflow-x-auto cursor-zoom-in [&_svg]:w-full [&_svg]:h-auto"
-                                />
-                                <p className="text-sm text-dim font-hand mt-1 not-italic text-center">
-                                  Figure {ui + 1}.{tIdx + 1}: {topicData.diagram.caption}
-                                </p>
-                              </div>
-                            )}
-
-                            {!isDockedHere && !explainFullText && matchedStepObj && matchedStepIdx !== null && (
-                              <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-ink/25 bg-paper2/70 flex-wrap">
-                                <div className="text-xs text-ink font-sans min-w-0">
-                                  <span className="font-mono font-bold text-accentRed uppercase mr-1.5">
-                                    3D Diagram:
-                                  </span>
-                                  <span className="font-medium">{matchedStepObj.t}</span>
+                          {/* 3D Hand-Drawn Diagram Inside Every Matched Topic Card (No 2D SVG Diagrams in Explain) */}
+                          {matchedStepObj && matchedStepIdx !== null && matchedStepIdx !== undefined && !explainFullText && (
+                            <div className="mt-2 pt-2.5 border-t border-dashed border-ink/20">
+                              {isDockedHere ? (
+                                <div>
+                                  <div
+                                    ref={activeTopicSlotRef}
+                                    data-testid="topic-3d-slot"
+                                    className="w-full h-[340px] sm:h-[400px] lg:h-[420px] rounded-lg border-[1.5px] border-ink overflow-hidden bg-paper"
+                                  />
+                                  {renderDockedCapBar()}
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setActiveExplainTopicIdx(tIdx);
-                                    updateUnitView({ step: matchedStepIdx, mode: '3d' });
-                                  }}
-                                  className="text-xs font-bold px-2.5 py-1 rounded border border-ink bg-paper hover:bg-ink hover:text-paper text-ink inline-flex items-center gap-1 transition-colors shrink-0"
-                                >
-                                  <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  <span>Load 3D Here</span>
-                                </button>
-                              </div>
-                            )}
-                          </div>
+                              ) : (
+                                <div className="space-y-2">
+                                  <div
+                                    role="button"
+                                    tabIndex={0}
+                                    data-testid={`topic-3d-preview-${tIdx}`}
+                                    onClick={() => {
+                                      setActiveExplainTopicIdx(tIdx);
+                                      updateUnitView({ step: matchedStepIdx, mode: '3d' });
+                                    }}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter' || e.key === ' ') {
+                                        e.preventDefault();
+                                        setActiveExplainTopicIdx(tIdx);
+                                        updateUnitView({ step: matchedStepIdx, mode: '3d' });
+                                      }
+                                    }}
+                                    className="relative w-full h-[260px] sm:h-[320px] rounded-lg border-[1.5px] border-ink overflow-hidden bg-paper cursor-pointer group"
+                                    title="Click to rotate, zoom & control this 3D diagram"
+                                  >
+                                    <Scene3DSnapshotCanvas
+                                      scene={activeScene}
+                                      step={matchedStepIdx}
+                                      params={currentUnitView.sliderValues}
+                                      label={cleanTitle}
+                                    />
+                                    <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full border border-ink/60 bg-paper/95 group-hover:bg-ink group-hover:text-paper text-ink text-xs font-hand font-bold inline-flex items-center gap-1 transition-colors shadow-xs">
+                                      <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                      <span>Click to Interact 3D</span>
+                                    </span>
+                                  </div>
+                                  <div className="p-2.5 bg-paper2/70 rounded border border-ink/20">
+                                    <h5 className="font-hand text-lg font-bold text-ink leading-snug">
+                                      {matchedStepObj.t}
+                                    </h5>
+                                    <p className="text-sm font-sans text-ink/85 leading-relaxed mt-0.5">
+                                      {matchedStepObj.d}
+                                    </p>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </div>
                       );
                     })}
@@ -1154,16 +1120,55 @@ export default function SemesterOnePage() {
                           </div>
                         )}
 
-                        {/* 4. 2D Diagram */}
+                        {/* 4. 2D Diagram (Dedicated to Notes Section) */}
                         {topicData.diagram && (
-                          <div>
+                          <div data-testid={`notes-2d-diagram-${tIdx}`}>
                             <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
                               4. EXAM DIAGRAM
                             </span>
                             <div
-                              dangerouslySetInnerHTML={{ __html: topicData.diagram.svg }}
-                              className="dg-themed w-full bg-paper rounded border border-ink/20 p-2 my-1 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)] [&_svg_.t]:text-[13px] [&_svg_.ta]:text-[13.5px]"
+                              role="button"
+                              tabIndex={0}
+                              onClick={() =>
+                                setDiagramModal({
+                                  svg: topicData.diagram!.svg,
+                                  title: cleanTitle,
+                                  caption: topicData.diagram!.caption,
+                                })
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === ' ') {
+                                  e.preventDefault();
+                                  setDiagramModal({
+                                    svg: topicData.diagram!.svg,
+                                    title: cleanTitle,
+                                    caption: topicData.diagram!.caption,
+                                  });
+                                }
+                              }}
+                              title="Click to enlarge 2D diagram"
+                              dangerouslySetInnerHTML={{
+                                __html: (() => {
+                                  let svg = topicData.diagram.svg;
+                                  if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
+                                    svg = svg.replace(
+                                      /<svg\b([^>]*)>/i,
+                                      `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" style="fill:var(--ink);stroke:none"/></marker></defs>`
+                                    );
+                                  }
+                                  return svg.includes('aria-label')
+                                    ? svg
+                                    : svg.replace(
+                                        '<svg ',
+                                        `<svg aria-label="${(topicData.diagram.caption || cleanTitle).replace(/"/g, '&quot;')} diagram" `
+                                      );
+                                })(),
+                              }}
+                              className="dg-themed w-full bg-paper rounded border border-ink/20 px-3 py-2 my-1 overflow-x-auto cursor-zoom-in [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)]"
                             />
+                            <p className="text-sm text-dim font-hand mt-1 not-italic text-center">
+                              Figure {ui + 1}.{tIdx + 1}: {topicData.diagram.caption}
+                            </p>
                           </div>
                         )}
 

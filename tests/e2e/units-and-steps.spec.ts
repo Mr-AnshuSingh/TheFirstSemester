@@ -29,8 +29,8 @@ test.describe('Units and 3D Steps Exploration', () => {
     await unitButtons.nth(1).click();
     await expect(unitButtons.nth(1)).toHaveClass(/on/);
 
-    // 3. Test 3D Canvas / Step Stepper controls
-    const canvas = page.locator('canvas');
+    // 3. Test interactive 3D Canvas (#cv) / Stepper controls
+    const canvas = page.locator('#cv');
     await expect(canvas).toBeVisible();
 
     // Find step navigation buttons (prev / next)

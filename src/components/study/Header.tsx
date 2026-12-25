@@ -452,23 +452,25 @@ export const Header: React.FC<HeaderProps> = ({
             className="w-7 h-7 md:w-8 md:h-8 shrink-0 drop-shadow-xs"
           />
           <div id="brand" className="font-hand text-[22px] md:text-[24px] leading-none font-bold whitespace-nowrap">
-            {SEMESTER_BRAND_TITLES[activeSemester]}
+            <div className="inline-flex items-center gap-2">
+              <span>{SEMESTER_BRAND_TITLES[activeSemester]}</span>
+              {semBarCollapsed && (
+                <button
+                  type="button"
+                  onClick={toggleSemBar}
+                  className="px-2 py-0.5 rounded-md border border-ink/45 bg-paper2 hover:bg-ink text-ink hover:text-paper font-mono text-xs font-bold inline-flex items-center gap-1 transition-colors shrink-0"
+                  title="Show semester selector bar"
+                  aria-label="Show semester selector bar"
+                >
+                  <span>Sem I</span>
+                  <ChevronDown className="w-3 h-3" aria-hidden="true" />
+                </button>
+              )}
+            </div>
             <small className="block font-sans text-xs font-medium text-dim mt-0.5">
               Mathematics &amp; Computing · LNJPIT Chapra
             </small>
           </div>
-          {semBarCollapsed && (
-            <button
-              type="button"
-              onClick={toggleSemBar}
-              className="ml-1 px-2.5 py-1 rounded-md border border-ink/45 bg-paper2 hover:bg-ink text-ink hover:text-paper font-mono text-xs font-bold inline-flex items-center gap-1 transition-colors shrink-0"
-              title="Show semester selector bar"
-              aria-label="Show semester selector bar"
-            >
-              <span>Sem I</span>
-              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
-            </button>
-          )}
         </div>
 
         {/* Center / Right Control Cluster */}

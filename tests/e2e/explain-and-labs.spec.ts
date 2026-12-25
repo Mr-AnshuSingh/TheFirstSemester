@@ -62,6 +62,11 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(studyBox).not.toBeNull();
     expect(studyBox!.width).toBeGreaterThan(vw * 0.95);
 
+    // Corner overlay #ovt is hidden from visual stage; 2D topic SVGs are hidden from Explain
+    await expect(tabContent.locator('[data-testid="topic-2d-diagram"]')).toHaveCount(0);
+    const ovtBox = await page.locator('#ovt').boundingBox();
+    expect(ovtBox === null || (ovtBox.width <= 2 && ovtBox.height <= 2)).toBe(true);
+
     // 3D #stage docks inside the first matched topic (Math U1 Topic 4: Consistency), NOT forced onto unmatched Topic 1
     const firstTopicCard = page.getByTestId('explain-topic-0');
     await expect(firstTopicCard).toBeVisible();
@@ -76,16 +81,19 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     await expect(explainStepBar).toBeVisible();
     await expect(explainStepBar.locator('.dots')).toHaveCount(0);
 
-    // Clicking Topic 5's (Eigenvalues) 3D button docks the single persistent #cv inside Topic 5 without remounting
+    // Other matched topics (e.g. Topic 5 Eigenvalues) also show their 3D diagram visibly right away (zero-loop snapshot)
     const eigenTopicCard = page.getByTestId('explain-topic-4');
-    const eigenSyncBtn = page.getByTestId('topic-sync-3d-4');
-    await eigenSyncBtn.click();
-    await expect(eigenSyncBtn).toContainText('Active');
+    await expect(eigenTopicCard.getByTestId('topic-3d-preview-4').locator('canvas')).toBeVisible();
+
+    // Clicking Topic 5's preview/button promotes the single interactive #cv into Topic 5 without remounting
+    await page.getByTestId('topic-sync-3d-4').click();
+    await expect(page.getByTestId('topic-sync-3d-4')).toContainText('Active');
     await expect(eigenTopicCard.locator('[data-testid="topic-3d-slot"] #cv')).toBeVisible();
 
-    // Switching to Notes expands reading content full width without remounting canvas
+    // Switching to Notes shows dedicated 2D diagrams and expands reading content full width without remounting canvas
     await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
     await expect(tabContent).not.toContainText('Personal Student Notes');
+    await expect(page.getByTestId('notes-2d-diagram-0')).toBeVisible();
     const notesContentBox = await tabContent.boundingBox();
     expect(notesContentBox).not.toBeNull();
     expect(notesContentBox!.width).toBeGreaterThan(vw * 0.9);
@@ -100,17 +108,17 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
   }) => {
     await page.goto('/?subject=beee&unit=1');
 
-    // Header has no Group A text and places Sem I restore chip cleanly beside #brand with dark-ink contrast
+    // Header has no Group A text and places Sem I restore chip directly after "Semester I" text inside #brand
     await expect(page.locator('#hd')).not.toContainText('Group A');
     await page.locator('button[aria-label="Hide semester guide bar"]').click();
-    const semRestoreBtn = page.locator('button[aria-label="Show semester selector bar"]');
+    const semRestoreBtn = page.locator('#brand button[aria-label="Show semester selector bar"]');
     await expect(semRestoreBtn).toBeVisible();
     const brandBox = await page.locator('#brand').boundingBox();
     const restoreBox = await semRestoreBtn.boundingBox();
     expect(brandBox).not.toBeNull();
     expect(restoreBox).not.toBeNull();
-    expect(restoreBox!.x).toBeGreaterThanOrEqual(brandBox!.x + brandBox!.width - 4);
-    expect(restoreBox!.x).toBeLessThan(brandBox!.x + brandBox!.width + 48);
+    expect(restoreBox!.x).toBeGreaterThan(brandBox!.x + 80);
+    expect(restoreBox!.x).toBeLessThan(brandBox!.x + 220);
     const restoreColors = await semRestoreBtn.evaluate((el) => {
       const s = getComputedStyle(el);
       return { color: s.color, bg: s.backgroundColor };
@@ -131,9 +139,12 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     await expect(page.getByTestId('unit-faculty-name')).toContainText('Vikash Kumar');
     await expect(page.locator('#units')).toContainText('Topics (8)');
 
-    // Inline 2D SVG in BEEE Topic 0 has non-overlapping Inductor vs Capacitor labels & fits cleanly
+    // 2D diagram is hidden in Explain and cleanly rendered in Notes with non-overlapping Inductor vs Capacitor labels
+    await expect(page.locator('#tab-content [data-testid="topic-2d-diagram"]')).toHaveCount(0);
+    await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
+    await expect(page.getByTestId('notes-2d-diagram-0')).toBeVisible();
     const svgMetrics = await page.evaluate(() => {
-      const svg = document.querySelector('#topic-card-0 [data-testid="topic-2d-diagram"] svg');
+      const svg = document.querySelector('[data-testid="notes-2d-diagram-0"] svg');
       if (!svg) return null;
       const texts = Array.from(svg.querySelectorAll('text')).map((el) => {
         const b = (el as SVGTextElement).getBBox();
