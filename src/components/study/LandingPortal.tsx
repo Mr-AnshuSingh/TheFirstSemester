@@ -69,19 +69,12 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
           className="rounded-xl border-2 border-ink bg-paper2 p-5 sm:p-7 shadow-sketchy flex flex-col md:flex-row md:items-center justify-between gap-5"
         >
           <div className="space-y-2.5 max-w-2xl">
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-3.5">
               <BrandLogo size={42} priority className="w-10 h-10 shrink-0" />
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full border border-ink bg-paper text-xs font-mono font-bold tracking-wide text-ink">
-                Unofficial Study Hub · LNJPIT Chapra
-              </span>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full border border-accentTeal bg-accentTeal/10 text-xs font-bold text-accentTeal">
-                B.Tech Group A · M&amp;C
-              </span>
+              <h1 className="font-hand text-4xl sm:text-5xl font-bold leading-none text-ink">
+                The First Semester
+              </h1>
             </div>
-
-            <h1 className="font-hand text-4xl sm:text-5xl font-bold leading-none text-ink">
-              The First Semester
-            </h1>
             <p className="font-sans text-base leading-[1.6] text-dim">
               Hand-drawn 3D concepts, 2D sketches, exam-ready notes, quizzes, and your AI unit tutor.
               Choose your semester, track, and subject below to start studying.

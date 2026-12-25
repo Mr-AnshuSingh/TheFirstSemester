@@ -14,7 +14,10 @@ test.describe('First-Visit Welcome Landing Portal', () => {
 
     const portal = page.locator('#landing-portal');
     await expect(portal).toBeVisible();
+    await expect(portal.getByAltText('The First Semester Logo')).toBeVisible();
     await expect(portal).toContainText('The First Semester');
+    await expect(portal).not.toContainText('Unofficial Study Hub');
+    await expect(portal).not.toContainText('B.Tech Group A');
     await expect(portal).toContainText('1st Semester');
     await expect(portal).toContainText('2nd Semester');
     await expect(portal).toContainText('Sem III–VIII');
