@@ -457,6 +457,18 @@ export const Header: React.FC<HeaderProps> = ({
               Mathematics &amp; Computing · LNJPIT Chapra
             </small>
           </div>
+          {semBarCollapsed && (
+            <button
+              type="button"
+              onClick={toggleSemBar}
+              className="ml-1 px-2.5 py-1 rounded-md border border-ink/45 bg-paper2 hover:bg-ink text-ink hover:text-paper font-mono text-xs font-bold inline-flex items-center gap-1 transition-colors shrink-0"
+              title="Show semester selector bar"
+              aria-label="Show semester selector bar"
+            >
+              <span>Sem I</span>
+              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* Center / Right Control Cluster */}
@@ -531,20 +543,6 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="hidden md:inline max-w-[90px] truncate">
                 {currentUser?.user_metadata?.full_name?.split(' ')[0] || (currentUser ? 'Account' : 'Sign in')}
               </span>
-            </button>
-          )}
-
-          {/* Restore Collapsed Semester Selector Bar */}
-          {semBarCollapsed && (
-            <button
-              type="button"
-              onClick={toggleSemBar}
-              className="btn text-xs md:text-sm font-medium inline-flex items-center gap-1 border border-ink/35 bg-paper2 hover:bg-paper3 text-ink"
-              title="Show semester selector bar"
-              aria-label="Show semester selector bar"
-            >
-              <span className="font-mono text-xs font-bold">Sem I</span>
-              <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           )}
 

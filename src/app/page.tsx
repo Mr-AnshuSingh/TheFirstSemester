@@ -11,7 +11,7 @@ import { KatexText } from '@/components/study/KatexRenderer';
 import { Header } from '@/components/study/Header';
 import { UnitSidebar } from '@/components/study/UnitSidebar';
 import { LandingPortal, ONBOARDED_STORAGE_KEY } from '@/components/study/LandingPortal';
-import { matchTopicToStepIndex } from '@/lib/topicStepMatch';
+import { assignStepsToTopics } from '@/lib/topicStepMatch';
 
 const NotebookCanvas3D = dynamic(
   () => import('@/components/canvas/NotebookCanvas3D').then((m) => m.NotebookCanvas3D),
@@ -128,7 +128,7 @@ export default function SemesterOnePage() {
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
   const [explainFullText, setExplainFullText] = useState<boolean>(false);
-  const [activeExplainTopicIdx, setActiveExplainTopicIdx] = useState<number>(0);
+  const [activeExplainTopicIdx, setActiveExplainTopicIdx] = useState<number | null>(null);
   const [entryChecked, setEntryChecked] = useState<boolean>(false);
   const [showLanding, setShowLanding] = useState<boolean>(false);
   const isLoadedRef = useRef<boolean>(false);
@@ -234,15 +234,8 @@ export default function SemesterOnePage() {
           const deepUnit = SUBJECTS[validSi].units[validUi];
           const deepScene = SC[`${SUBJECTS[validSi].id}:${validUi}`];
           if (deepUnit && deepScene) {
-            const matchedIdx = deepUnit.topics.findIndex(
-              (top, idx) =>
-                matchTopicToStepIndex(
-                  top.replace(/^★\s*/, '').trim(),
-                  idx,
-                  deepUnit.topics.length,
-                  deepScene.steps
-                ) === deepStep
-            );
+            const assignments = assignStepsToTopics(deepUnit.topics, deepScene.steps);
+            const matchedIdx = assignments.findIndex((s) => s === deepStep);
             if (matchedIdx !== -1) setActiveExplainTopicIdx(matchedIdx);
           }
         }
@@ -375,7 +368,7 @@ export default function SemesterOnePage() {
     setSi(nextSi);
     setUi(nextUi);
     setStep(0);
-    setActiveExplainTopicIdx(0);
+    setActiveExplainTopicIdx(null);
     persist((prev) => ({ ...prev, at: [nextSi, nextUi] }));
   };
 
@@ -535,54 +528,26 @@ export default function SemesterOnePage() {
     }
   };
 
-  const safeActiveTopicIdx = Math.min(
-    activeExplainTopicIdx,
-    Math.max(0, activeUnit.topics.length - 1)
+  const topicStepAssignments = useMemo(
+    () => assignStepsToTopics(activeUnit.topics, activeScene.steps),
+    [activeUnit.topics, activeScene.steps]
   );
 
-  const findTopicForStep = useCallback(
-    (stepIdx: number) => {
-      const currentMatched = matchTopicToStepIndex(
-        (activeUnit.topics[safeActiveTopicIdx] || '').replace(/^★\s*/, '').trim(),
-        safeActiveTopicIdx,
-        activeUnit.topics.length,
-        activeScene.steps
-      );
-      if (currentMatched === stepIdx) return safeActiveTopicIdx;
-      const firstMatch = activeUnit.topics.findIndex(
-        (top, idx) =>
-          matchTopicToStepIndex(
-            top.replace(/^★\s*/, '').trim(),
-            idx,
-            activeUnit.topics.length,
-            activeScene.steps
-          ) === stepIdx
-      );
-      return firstMatch !== -1 ? firstMatch : safeActiveTopicIdx;
-    },
-    [activeUnit.topics, activeScene.steps, safeActiveTopicIdx]
-  );
+  const firstMatchedTopicIdx = useMemo(() => {
+    const idx = topicStepAssignments.findIndex((s) => s !== null);
+    return idx !== -1 ? idx : 0;
+  }, [topicStepAssignments]);
 
-  const handleStepSelectAndDock = useCallback(
-    (nextStep: number, scrollToMatchedTopic = false) => {
-      updateUnitView({ step: nextStep });
-      const targetTopic = findTopicForStep(nextStep);
-      if (targetTopic !== safeActiveTopicIdx) {
-        setActiveExplainTopicIdx(targetTopic);
-        if (scrollToMatchedTopic) {
-          setTimeout(() => {
-            document.getElementById(`topic-card-${targetTopic}`)?.scrollIntoView({
-              behavior: 'smooth',
-              block: 'nearest',
-            });
-          }, 40);
-        }
-      }
-    },
-    [updateUnitView, findTopicForStep, safeActiveTopicIdx]
-  );
+  const effectiveActiveTopicIdx =
+    activeExplainTopicIdx !== null &&
+    activeExplainTopicIdx < activeUnit.topics.length &&
+    topicStepAssignments[activeExplainTopicIdx] !== null
+      ? activeExplainTopicIdx
+      : firstMatchedTopicIdx;
 
-  // Dock single persistent <NotebookCanvas3D /> inside active topic card without unmounting
+  const dockedStepIdx = topicStepAssignments[effectiveActiveTopicIdx] ?? 0;
+
+  // Dock single persistent <NotebookCanvas3D /> inside active matched topic card without unmounting
   useLayoutEffect(() => {
     if (!entryChecked || showLanding) return;
     const host = stageHostRef.current;
@@ -602,7 +567,7 @@ export default function SemesterOnePage() {
         parking.appendChild(host);
       }
     };
-  }, [entryChecked, showLanding, st.tab, explainFullText, safeActiveTopicIdx, si, ui]);
+  }, [entryChecked, showLanding, st.tab, explainFullText, effectiveActiveTopicIdx, si, ui]);
 
   if (!entryChecked) {
     return <main aria-label="Loading Study Portal" className="min-h-screen bg-paper text-ink" />;
@@ -664,15 +629,12 @@ export default function SemesterOnePage() {
         onSelectUnit={(uIdx) => selectSubjectUnit(si, uIdx)}
         onSelectTopic={(tIdx) => {
           persist((prev) => ({ ...prev, tab: 0 }));
-          setExplainFullText(false);
-          setActiveExplainTopicIdx(tIdx);
-          const matched = matchTopicToStepIndex(
-            activeUnit.topics[tIdx] || '',
-            tIdx,
-            activeUnit.topics.length,
-            activeScene.steps
-          );
-          updateUnitView({ step: matched, mode: '3d' });
+          const matchedStep = topicStepAssignments[tIdx];
+          if (matchedStep !== null && matchedStep !== undefined) {
+            setExplainFullText(false);
+            setActiveExplainTopicIdx(tIdx);
+            updateUnitView({ step: matchedStep, mode: '3d' });
+          }
           setTimeout(() => {
             document.getElementById(`topic-card-${tIdx}`)?.scrollIntoView({
               behavior: 'smooth',
@@ -740,8 +702,8 @@ export default function SemesterOnePage() {
                 unitTitle={activeUnit.t}
                 mode={currentUnitView.mode}
                 onModeChange={(m) => updateUnitView({ mode: m })}
-                step={currentUnitView.step}
-                onStepChange={(s) => handleStepSelectAndDock(s, false)}
+                step={dockedStepIdx}
+                onStepChange={(s) => updateUnitView({ step: s })}
                 camera={currentUnitView.camera}
                 onCameraChange={(c) => updateUnitView({ camera: c })}
                 sliderValues={currentUnitView.sliderValues}
@@ -759,122 +721,67 @@ export default function SemesterOnePage() {
           </div>
 
           <div id="tab-content" className="flex-1 min-w-0 min-h-0 overflow-y-auto p-4 sm:p-5 space-y-4">
-          {/* TAB 0: EXPLAIN ("Understand it") — Every 3D & 2D Diagram Embedded Directly With Its Matching Topic */}
+          {/* TAB 0: EXPLAIN ("Understand it") — Each Topic Shows Only Its Own Matching 2D & 3D Diagram */}
           {Math.min(st.tab, TABS.length - 1) === 0 && (
             <div className="space-y-5">
               {(() => {
-                const capStepIdx = currentUnitView.step;
-                const capStepObj = activeScene.steps[capStepIdx] || activeScene.steps[0];
+                const capStepObj = activeScene.steps[dockedStepIdx] || activeScene.steps[0];
                 const capDiagramIdx = Math.min(
                   currentUnitView.diagramIndex,
                   Math.max(0, currentUnitDiagrams.length - 1)
                 );
                 const capDiagramObj = currentUnitDiagrams[capDiagramIdx];
-                const matchedTopicIndices = activeUnit.topics
-                  .map((top, idx) => ({ top, idx }))
-                  .filter(
-                    ({ top, idx }) =>
-                      matchTopicToStepIndex(
-                        top.replace(/^★\s*/, '').trim(),
-                        idx,
-                        activeUnit.topics.length,
-                        activeScene.steps
-                      ) === capStepIdx
-                  );
 
                 const renderDockedCapBar = () => (
                   <div id="cap" data-testid="explain-step-bar" className="mt-2.5">
-                    <div className="sn">
-                      {currentUnitView.mode === '3d' ? (
-                        <>
-                          <button
-                            type="button"
-                            className="sb"
-                            disabled={capStepIdx === 0}
-                            onClick={() => handleStepSelectAndDock(Math.max(0, capStepIdx - 1), true)}
-                            aria-label="Previous step"
-                            title="Previous step"
-                          >
-                            ←
-                          </button>
-                          <div className="dots">
-                            {activeScene.steps.map((s, idx) => (
-                              <button
-                                key={idx}
-                                type="button"
-                                onClick={() => handleStepSelectAndDock(idx, true)}
-                                className={idx === capStepIdx ? 'on' : idx < capStepIdx ? 'done' : ''}
-                                title={s.t}
-                              >
-                                {idx + 1}
-                              </button>
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            className="sb"
-                            disabled={capStepIdx >= activeScene.steps.length - 1}
-                            onClick={() =>
-                              handleStepSelectAndDock(
-                                Math.min(activeScene.steps.length - 1, capStepIdx + 1),
-                                true
-                              )
-                            }
-                            aria-label="Next step"
-                            title="Next step"
-                          >
-                            →
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className="sb"
-                            disabled={capDiagramIdx === 0}
-                            onClick={() =>
-                              updateUnitView({ diagramIndex: Math.max(0, capDiagramIdx - 1) })
-                            }
-                            aria-label="Previous diagram"
-                            title="Previous diagram"
-                          >
-                            ←
-                          </button>
-                          <div className="dots">
-                            {currentUnitDiagrams.map((d, idx) => (
-                              <button
-                                key={idx}
-                                type="button"
-                                onClick={() => updateUnitView({ diagramIndex: idx })}
-                                className={
-                                  idx === capDiagramIdx ? 'on' : idx < capDiagramIdx ? 'done' : ''
-                                }
-                                title={d.title}
-                              >
-                                {idx + 1}
-                              </button>
-                            ))}
-                          </div>
-                          <button
-                            type="button"
-                            className="sb"
-                            disabled={capDiagramIdx >= currentUnitDiagrams.length - 1}
-                            onClick={() =>
-                              updateUnitView({
-                                diagramIndex: Math.min(
-                                  currentUnitDiagrams.length - 1,
-                                  capDiagramIdx + 1
-                                ),
-                              })
-                            }
-                            aria-label="Next diagram"
-                            title="Next diagram"
-                          >
-                            →
-                          </button>
-                        </>
-                      )}
-                    </div>
+                    {currentUnitView.mode === '2d' && currentUnitDiagrams.length > 1 && (
+                      <div className="sn">
+                        <button
+                          type="button"
+                          className="sb"
+                          disabled={capDiagramIdx === 0}
+                          onClick={() =>
+                            updateUnitView({ diagramIndex: Math.max(0, capDiagramIdx - 1) })
+                          }
+                          aria-label="Previous diagram"
+                          title="Previous diagram"
+                        >
+                          ←
+                        </button>
+                        <div className="dots">
+                          {currentUnitDiagrams.map((d, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => updateUnitView({ diagramIndex: idx })}
+                              className={
+                                idx === capDiagramIdx ? 'on' : idx < capDiagramIdx ? 'done' : ''
+                              }
+                              title={d.title}
+                            >
+                              {idx + 1}
+                            </button>
+                          ))}
+                        </div>
+                        <button
+                          type="button"
+                          className="sb"
+                          disabled={capDiagramIdx >= currentUnitDiagrams.length - 1}
+                          onClick={() =>
+                            updateUnitView({
+                              diagramIndex: Math.min(
+                                currentUnitDiagrams.length - 1,
+                                capDiagramIdx + 1
+                              ),
+                            })
+                          }
+                          aria-label="Next diagram"
+                          title="Next diagram"
+                        >
+                          →
+                        </button>
+                      </div>
+                    )}
 
                     <h2>
                       {currentUnitView.mode === '3d'
@@ -886,36 +793,6 @@ export default function SemesterOnePage() {
                         ? capStepObj?.d
                         : capDiagramObj?.caption || ''}
                     </p>
-
-                    {currentUnitView.mode === '3d' && matchedTopicIndices.length > 0 && (
-                      <div className="mt-2 pt-2 border-t border-dashed border-ink/20 flex flex-wrap items-center gap-1.5">
-                        <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-dim">
-                          Matching Topic:
-                        </span>
-                        {matchedTopicIndices.map(({ top, idx }) => (
-                          <button
-                            key={idx}
-                            type="button"
-                            onClick={() => {
-                              setActiveExplainTopicIdx(idx);
-                              setTimeout(() => {
-                                document.getElementById(`topic-card-${idx}`)?.scrollIntoView({
-                                  behavior: 'smooth',
-                                  block: 'nearest',
-                                });
-                              }, 40);
-                            }}
-                            className={`text-xs font-bold px-2 py-0.5 rounded border transition-colors whitespace-normal text-left ${
-                              idx === safeActiveTopicIdx
-                                ? 'border-accentRed bg-accentRed text-paper'
-                                : 'border-accentRed/45 bg-accentRed/10 hover:bg-accentRed/20 text-accentRed'
-                            }`}
-                          >
-                            Topic {idx + 1}: {top.replace(/^★\s*/, '')}
-                          </button>
-                        ))}
-                      </div>
-                    )}
                   </div>
                 );
 
@@ -929,7 +806,7 @@ export default function SemesterOnePage() {
                             : 'Topic-by-Topic Intuition, 2D Sketches & 3D Diagrams'}
                         </h3>
                         <p className="text-xs font-sans text-dim">
-                          Every topic includes its 2D exam sketch and matching interactive 3D diagram right inside its card
+                          Each topic displays its own matching 2D &amp; 3D diagram directly inside its card (topics without a 3D model yet will be added soon)
                         </p>
                       </div>
                       <span className="text-sm text-dim font-mono shrink-0">{activeUnit.topics.length} topics</span>
@@ -939,14 +816,16 @@ export default function SemesterOnePage() {
                       const star = top.startsWith('★');
                       const cleanTitle = star ? top.slice(1).trim() : top;
                       const topicData = getTopicContent(activeSubject.id, ui, tIdx);
-                      const matchedStepIdx = matchTopicToStepIndex(
-                        cleanTitle,
-                        tIdx,
-                        activeUnit.topics.length,
-                        activeScene.steps
-                      );
-                      const matchedStepObj = activeScene.steps[matchedStepIdx];
-                      const isDockedHere = !explainFullText && safeActiveTopicIdx === tIdx;
+                      const matchedStepIdx = topicStepAssignments[tIdx];
+                      const matchedStepObj =
+                        matchedStepIdx !== null && matchedStepIdx !== undefined
+                          ? activeScene.steps[matchedStepIdx]
+                          : null;
+                      const isDockedHere =
+                        !explainFullText &&
+                        effectiveActiveTopicIdx === tIdx &&
+                        matchedStepIdx !== null &&
+                        matchedStepIdx !== undefined;
                       const isLabTopic =
                         ((activeSubject.id === 'beee' || activeSubject.id === 'phy') && ui === 5) ||
                         activeSubject.id === 'pps';
@@ -966,9 +845,13 @@ export default function SemesterOnePage() {
                                 {star && <span className="text-accentRed mr-1">★</span>}
                                 {cleanTitle}
                               </h4>
-                              {matchedStepObj && (
+                              {matchedStepObj ? (
                                 <span className="text-xs font-sans text-dim block mt-0.5">
-                                  3D Focus · Step {matchedStepIdx + 1}: {matchedStepObj.t}
+                                  3D Model · {matchedStepObj.t}
+                                </span>
+                              ) : (
+                                <span className="text-xs font-sans text-dim block mt-0.5">
+                                  2D Concept &amp; Notes · 3D model coming soon
                                 </span>
                               )}
                             </div>
@@ -976,28 +859,26 @@ export default function SemesterOnePage() {
                               <span className="text-xs font-mono px-2 py-0.5 rounded border border-ink/30 bg-gold/10 text-dim">
                                 {isLabTopic ? `LE-${tIdx + 1}` : `Topic ${tIdx + 1}`}
                               </span>
-                              <button
-                                type="button"
-                                data-testid={`topic-sync-3d-${tIdx}`}
-                                onClick={() => {
-                                  setExplainFullText(false);
-                                  setActiveExplainTopicIdx(tIdx);
-                                  updateUnitView({ step: matchedStepIdx, mode: '3d' });
-                                }}
-                                className={`text-xs font-bold px-2.5 py-1 rounded border inline-flex items-center gap-1 transition-colors ${
-                                  isDockedHere
-                                    ? 'border-accentRed bg-accentRed text-paper'
-                                    : 'border-ink bg-paper2 hover:bg-paper3 text-ink'
-                                }`}
-                                title={`Open 3D diagram (Step ${matchedStepIdx + 1}) inside this topic`}
-                              >
-                                <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                <span>
-                                  {isDockedHere
-                                    ? `3D Step ${matchedStepIdx + 1} Active`
-                                    : `Show 3D Step ${matchedStepIdx + 1}`}
-                                </span>
-                              </button>
+                              {matchedStepIdx !== null && matchedStepIdx !== undefined && (
+                                <button
+                                  type="button"
+                                  data-testid={`topic-sync-3d-${tIdx}`}
+                                  onClick={() => {
+                                    setExplainFullText(false);
+                                    setActiveExplainTopicIdx(tIdx);
+                                    updateUnitView({ step: matchedStepIdx, mode: '3d' });
+                                  }}
+                                  className={`text-xs font-bold px-2.5 py-1 rounded border inline-flex items-center gap-1 transition-colors ${
+                                    isDockedHere
+                                      ? 'border-accentRed bg-accentRed text-paper'
+                                      : 'border-ink bg-paper2 hover:bg-paper3 text-ink'
+                                  }`}
+                                  title={`Open this topic's matching 3D diagram`}
+                                >
+                                  <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  <span>{isDockedHere ? '3D Diagram Active' : 'Open 3D Diagram'}</span>
+                                </button>
+                              )}
                             </div>
                           </div>
 
@@ -1079,15 +960,13 @@ export default function SemesterOnePage() {
                               </div>
                             )}
 
-                            {!isDockedHere && !explainFullText && matchedStepObj && (
+                            {!isDockedHere && !explainFullText && matchedStepObj && matchedStepIdx !== null && (
                               <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-md border border-ink/25 bg-paper2/70 flex-wrap">
                                 <div className="text-xs text-ink font-sans min-w-0">
                                   <span className="font-mono font-bold text-accentRed uppercase mr-1.5">
                                     3D Diagram:
                                   </span>
-                                  <span className="font-medium">
-                                    Step {matchedStepIdx + 1} — {matchedStepObj.t}
-                                  </span>
+                                  <span className="font-medium">{matchedStepObj.t}</span>
                                 </div>
                                 <button
                                   type="button"

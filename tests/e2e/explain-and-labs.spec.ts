@@ -62,22 +62,26 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(studyBox).not.toBeNull();
     expect(studyBox!.width).toBeGreaterThan(vw * 0.95);
 
-    // 3D #stage docks directly inside the matching Explain topic card, with #cap step bar below it
+    // 3D #stage docks inside the first matched topic (Math U1 Topic 4: Consistency), NOT forced onto unmatched Topic 1
     const firstTopicCard = page.getByTestId('explain-topic-0');
     await expect(firstTopicCard).toBeVisible();
-    await expect(firstTopicCard.locator('[data-testid="topic-3d-slot"] [data-testid="explain-stage-pane"] #cv')).toBeVisible();
-    await expect(page.locator('#stage #cap')).toHaveCount(0);
-    const explainStepBar = firstTopicCard.locator('#cap');
-    await expect(explainStepBar).toBeVisible();
-    await expect(explainStepBar).toContainText('Matching Topic:');
-    await expect(firstTopicCard).toContainText('3D Focus');
+    await expect(firstTopicCard).toContainText('coming soon');
+    await expect(page.getByTestId('topic-sync-3d-0')).toHaveCount(0);
 
-    // Clicking Topic 3's 3D button docks the single persistent #cv inside Topic 3 without remounting
-    const thirdTopicCard = page.getByTestId('explain-topic-2');
-    const thirdSyncBtn = page.getByTestId('topic-sync-3d-2');
-    await thirdSyncBtn.click();
-    await expect(thirdSyncBtn).toContainText('Active');
-    await expect(thirdTopicCard.locator('[data-testid="topic-3d-slot"] #cv')).toBeVisible();
+    const matchedDefaultCard = page.getByTestId('explain-topic-3');
+    await expect(matchedDefaultCard.locator('[data-testid="topic-3d-slot"] [data-testid="explain-stage-pane"] #cv')).toBeVisible();
+    await expect(page.locator('#stage #cap')).toHaveCount(0);
+    // Inside a topic card, only that topic's single matching 3D caption renders (no 1..N all-steps dots bar)
+    const explainStepBar = matchedDefaultCard.locator('#cap');
+    await expect(explainStepBar).toBeVisible();
+    await expect(explainStepBar.locator('.dots')).toHaveCount(0);
+
+    // Clicking Topic 5's (Eigenvalues) 3D button docks the single persistent #cv inside Topic 5 without remounting
+    const eigenTopicCard = page.getByTestId('explain-topic-4');
+    const eigenSyncBtn = page.getByTestId('topic-sync-3d-4');
+    await eigenSyncBtn.click();
+    await expect(eigenSyncBtn).toContainText('Active');
+    await expect(eigenTopicCard.locator('[data-testid="topic-3d-slot"] #cv')).toBeVisible();
 
     // Switching to Notes expands reading content full width without remounting canvas
     await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
@@ -96,7 +100,7 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
   }) => {
     await page.goto('/?subject=beee&unit=1');
 
-    // Header has no Group A text and places Sem I restore chip cleanly on the right if collapsed
+    // Header has no Group A text and places Sem I restore chip cleanly beside #brand with dark-ink contrast
     await expect(page.locator('#hd')).not.toContainText('Group A');
     await page.locator('button[aria-label="Hide semester guide bar"]').click();
     const semRestoreBtn = page.locator('button[aria-label="Show semester selector bar"]');
@@ -105,10 +109,14 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     const restoreBox = await semRestoreBtn.boundingBox();
     expect(brandBox).not.toBeNull();
     expect(restoreBox).not.toBeNull();
-    const isPlacedAwayFromBrand =
-      restoreBox!.y >= brandBox!.y + brandBox!.height - 2 ||
-      restoreBox!.x > brandBox!.x + brandBox!.width + 80;
-    expect(isPlacedAwayFromBrand).toBe(true);
+    expect(restoreBox!.x).toBeGreaterThanOrEqual(brandBox!.x + brandBox!.width - 4);
+    expect(restoreBox!.x).toBeLessThan(brandBox!.x + brandBox!.width + 48);
+    const restoreColors = await semRestoreBtn.evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { color: s.color, bg: s.backgroundColor };
+    });
+    expect(restoreColors.color).toBe('rgb(43, 42, 40)');
+    expect(restoreColors.color).not.toBe(restoreColors.bg);
 
     // Header explicitly labels Theory bar above Practicals bar
     await expect(page.locator('#hd')).toContainText('Theory:');
