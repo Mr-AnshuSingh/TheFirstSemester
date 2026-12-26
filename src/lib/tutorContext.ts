@@ -100,7 +100,7 @@ export function buildTutorPrompt(
 export function buildOfflineTutorAnswer(ctx: UnitContext, question: string): string {
   const formulasFormatted =
     ctx.keyMoves.length > 0
-      ? ctx.keyMoves.slice(0, 4).map((f) => `- $${f}$`).join('\n')
+      ? ctx.keyMoves.slice(0, 4).map((f) => `- ${f}`).join('\n')
       : '- Standard syllabus principles apply for this unit.';
 
   return [

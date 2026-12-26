@@ -1,17 +1,19 @@
 const isDev = process.env.NODE_ENV !== 'production';
+const isVercelPreview = process.env.VERCEL_ENV === 'preview';
 
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ''}${isVercelPreview ? ' https://vercel.live' : ''}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://*.googleusercontent.com https://*.supabase.co",
+  `img-src 'self' data: blob: https://*.googleusercontent.com https://*.supabase.co${isVercelPreview ? ' https://vercel.live https://vercel.com' : ''}`,
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://accounts.google.com https://oauth2.googleapis.com",
+  `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://accounts.google.com https://oauth2.googleapis.com${isVercelPreview ? ' https://vercel.live wss://ws-us3.pusher.com' : ''}`,
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self' https://accounts.google.com https://*.supabase.co",
+  `frame-src 'self'${isVercelPreview ? ' https://vercel.live' : ''}`,
   "frame-ancestors 'self'",
   ...(isDev ? [] : ['upgrade-insecure-requests']),
 ].join('; ');
