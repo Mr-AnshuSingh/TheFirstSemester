@@ -93,7 +93,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   const [showAllDiagrams, setShowAllDiagrams] = useState(false);
   const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
   const [showHistory, setShowHistory] = useState<boolean>(true);
-  const threadsHydratedRef = useRef<boolean>(false);
+  const [threadsHydrated, setThreadsHydrated] = useState<boolean>(false);
 
   // Camera & live scanner states
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -139,13 +139,13 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     } catch {
       // Ignore storage read/parse errors
     } finally {
-      threadsHydratedRef.current = true;
+      setThreadsHydrated(true);
     }
   }, []);
 
-  // Persist lightweight text threads cleanly (stripping base64 image payloads to protect storage quota)
+  // Persist lightweight text threads only after hydration render settles (avoids overwriting with {} on remount)
   useEffect(() => {
-    if (!threadsHydratedRef.current) return;
+    if (!threadsHydrated) return;
     try {
       const compact: Record<string, ChatMessage[]> = {};
       for (const [k, list] of Object.entries(threads)) {
@@ -159,7 +159,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     } catch {
       // Ignore quota errors cleanly
     }
-  }, [threads]);
+  }, [threads, threadsHydrated]);
 
   // Active unit messages
   const currentMessages = useMemo(() => threads[unitKey] || [], [threads, unitKey]);

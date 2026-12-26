@@ -311,7 +311,7 @@ test.describe('AI Tutor Safe KaTeX Rendering & Resilience', () => {
     await expect(page.locator('#tab-content')).toContainText('Matrix rank equals non-zero rows in echelon form.');
 
     // Follow-up sends prior turns inside history
-    await page.locator('button:has-text("Explain step 1 in more detail")').click();
+    await page.locator('button:has-text("Explain step 1 in more detail")').first().click();
     await expect.poll(() => capturedPayloads.length).toBe(3);
     expect(capturedPayloads[2].history?.length).toBeGreaterThanOrEqual(2);
     expect(capturedPayloads[2].history?.some((h) => h.text.includes('Explain Rank of Matrix'))).toBe(true);
