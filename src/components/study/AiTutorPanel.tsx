@@ -16,11 +16,8 @@ import {
   Check,
   X,
   AlertTriangle,
-  FileText,
   Send,
   History,
-  Wifi,
-  WifiOff,
   BookOpen,
   Brain,
   ChevronDown,
@@ -54,6 +51,22 @@ export interface ChatMessage {
 
 const SUPPORTED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_RAW_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB raw limit
+const TUTOR_THREADS_STORAGE_KEY = 'thefirstsemester.ai_tutor_threads.v1';
+const MAX_STORED_MESSAGES_PER_UNIT = 20;
+
+function prepareThemedDiagramSvg(rawSvg: string, fallbackTitle: string): string {
+  let svg = rawSvg;
+  if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
+    svg = svg.replace(
+      /<svg\b([^>]*)>/i,
+      `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" style="fill:var(--ink);stroke:none"/></marker></defs>`
+    );
+  }
+  if (!svg.includes('aria-label')) {
+    svg = svg.replace('<svg ', `<svg aria-label="${fallbackTitle.replace(/"/g, '&quot;')} diagram" `);
+  }
+  return svg;
+}
 
 export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   subject,
@@ -79,8 +92,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
   const [showAllDiagrams, setShowAllDiagrams] = useState(false);
   const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
-  const [tutorMode, setTutorMode] = useState<'ai' | 'offline'>('ai');
   const [showHistory, setShowHistory] = useState<boolean>(true);
+  const threadsHydratedRef = useRef<boolean>(false);
 
   // Camera & live scanner states
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -97,6 +110,56 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const unitMenuRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Hydrate persisted per-unit chat threads across tab switches and page reloads
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(TUTOR_THREADS_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as unknown;
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+          const validated: Record<string, ChatMessage[]> = {};
+          for (const [key, list] of Object.entries(parsed as Record<string, unknown>)) {
+            if (!Array.isArray(list)) continue;
+            const validMsgs = list.filter(
+              (m): m is ChatMessage =>
+                Boolean(m) &&
+                typeof m === 'object' &&
+                typeof (m as ChatMessage).id === 'string' &&
+                ((m as ChatMessage).role === 'user' || (m as ChatMessage).role === 'assistant') &&
+                typeof (m as ChatMessage).content === 'string'
+            );
+            if (validMsgs.length > 0) {
+              validated[key] = validMsgs.slice(-MAX_STORED_MESSAGES_PER_UNIT);
+            }
+          }
+          setThreads(validated);
+        }
+      }
+    } catch {
+      // Ignore storage read/parse errors
+    } finally {
+      threadsHydratedRef.current = true;
+    }
+  }, []);
+
+  // Persist lightweight text threads cleanly (stripping base64 image payloads to protect storage quota)
+  useEffect(() => {
+    if (!threadsHydratedRef.current) return;
+    try {
+      const compact: Record<string, ChatMessage[]> = {};
+      for (const [k, list] of Object.entries(threads)) {
+        if (!Array.isArray(list) || list.length === 0) continue;
+        compact[k] = list.slice(-MAX_STORED_MESSAGES_PER_UNIT).map((m) => ({
+          ...m,
+          image: null,
+        }));
+      }
+      window.localStorage.setItem(TUTOR_THREADS_STORAGE_KEY, JSON.stringify(compact));
+    } catch {
+      // Ignore quota errors cleanly
+    }
+  }, [threads]);
 
   // Active unit messages
   const currentMessages = useMemo(() => threads[unitKey] || [], [threads, unitKey]);
@@ -397,7 +460,16 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     const targetUnitIndex = unitIndex;
     const targetUnit = unit;
 
-    // Add user message to in-memory thread
+    // Build last 6 prior text turns for multi-turn follow-up context before appending new user turn
+    const historyTurns = (threads[targetUnitKey] || [])
+      .filter((m) => !m.error && typeof m.content === 'string' && m.content.trim().length > 0)
+      .slice(-6)
+      .map((m) => ({
+        role: m.role === 'assistant' ? ('model' as const) : ('user' as const),
+        text: m.content.trim().slice(0, 1950),
+      }));
+
+    // Add user message to in-memory + persisted thread
     const userMsgId = `user-${Date.now()}`;
     const userMsg: ChatMessage = {
       id: userMsgId,
@@ -425,7 +497,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     const controller = new AbortController();
     abortControllerRef.current = controller;
 
-    const createFallback = (msg?: string): TutorResponsePayload => {
+    const createFallback = (): TutorResponsePayload => {
       const unitCtx = buildUnitContext(targetSubject.id, targetUnitIndex);
       const ans = unitCtx
         ? buildOfflineTutorAnswer(unitCtx, finalQuestion)
@@ -443,30 +515,11 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
       };
     };
 
-    if (tutorMode === 'offline') {
-      const fallbackPayload = createFallback();
-      const assistantMsg: ChatMessage = {
-        id: `asst-${Date.now()}`,
-        role: 'assistant',
-        content: fallbackPayload.answer,
-        unitKey: targetUnitKey,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        payload: fallbackPayload,
-      };
-
-      setThreads((prev) => ({
-        ...prev,
-        [targetUnitKey]: [...(prev[targetUnitKey] || []), assistantMsg],
-      }));
-      setLoading(false);
-      return;
-    }
-
     let isTimeout = false;
     const timeoutId = setTimeout(() => {
       isTimeout = true;
       controller.abort();
-    }, 12000);
+    }, 27000);
 
     try {
       const res = await fetch('/api/tutor', {
@@ -478,6 +531,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           unitIndex: targetUnitIndex,
           stepIndex,
           question: finalQuestion,
+          ...(historyTurns.length > 0 ? { history: historyTurns } : {}),
           ...(currentImg ? { image: currentImg } : {}),
         }),
       });
@@ -530,7 +584,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         return;
       }
       const errorMsg = isTimeout
-        ? 'Online request timed out (12s). Displaying instant syllabus-grounded solution.'
+        ? 'Online request timed out (27s). Displaying instant syllabus-grounded solution.'
         : 'Network connection issue. Displaying offline syllabus-grounded solution.';
       setApiError(errorMsg);
 
@@ -571,10 +625,23 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
       textParts.push(`\n### Examiner Trap Alert\n> ⚠️ ${payload.trapWarning}`);
     }
     const textToCopy = textParts.join('\n\n');
-    navigator.clipboard.writeText(textToCopy).then(() => {
-      setCopiedId(payload.answer);
-      setTimeout(() => setCopiedId(null), 2000);
-    });
+    try {
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard
+          .writeText(textToCopy)
+          .then(() => {
+            setCopiedId(payload.answer);
+            setTimeout(() => setCopiedId(null), 2000);
+          })
+          .catch(() => {
+            setApiError('Clipboard copy was blocked by browser permissions.');
+          });
+      } else {
+        setApiError('Clipboard API is unavailable in this browser context.');
+      }
+    } catch {
+      setApiError('Could not copy solution to clipboard.');
+    }
   };
 
   // Save solution to unit notes
@@ -618,7 +685,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     </div>
   );
 
-  const renderAssistantCard = (msg: ChatMessage) => {
+  const renderAssistantCard = (msg: ChatMessage, userMsg: ChatMessage) => {
     const payload = msg.payload;
     if (!payload) return null;
 
@@ -693,8 +760,8 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             {msg.error && (
               <button
                 type="button"
-                onClick={() => askTutor(msg.content)}
-                className="btn text-xs px-2.5 py-1 bg-paper hover:bg-gold/20 flex items-center gap-1 text-accentRed"
+                onClick={() => askTutor(userMsg.content, userMsg.image)}
+                className="btn text-xs px-2.5 py-1 bg-paper hover:bg-gold/20 flex items-center gap-1 text-accentRed min-h-[36px]"
                 title="Retry sending question to AI"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -815,8 +882,10 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                   className="group text-left p-1.5 rounded-lg border border-ink/20 bg-paper hover:border-ink hover:shadow-sm transition flex flex-col justify-between"
                 >
                   <div
-                    className="aspect-video w-full rounded bg-paper2 flex items-center justify-center overflow-hidden pointer-events-none p-1"
-                    dangerouslySetInnerHTML={{ __html: d.svg }}
+                    className="dg-themed aspect-video w-full rounded bg-paper2 flex items-center justify-center overflow-hidden pointer-events-none p-1 [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)]"
+                    dangerouslySetInnerHTML={{
+                      __html: prepareThemedDiagramSvg(d.svg, d.caption || d.topicTitle),
+                    }}
                   />
                   <div className="mt-1 flex items-center justify-between text-[11px] font-sans font-medium text-ink w-full">
                     <span className="truncate">{d.topicTitle}</span>
@@ -885,38 +954,6 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
-              {/* Online / Offline Mode Toggle */}
-              <div
-                className="flex items-center rounded-full border border-ink/40 bg-paper2 p-0.5 text-xs font-mono font-bold"
-                role="group"
-                aria-label="Tutor AI connectivity mode"
-              >
-                <button
-                  type="button"
-                  onClick={() => setTutorMode('ai')}
-                  aria-pressed={tutorMode === 'ai'}
-                  title="Online AI: Cloud Multimodal Reasoning & OCR"
-                  className={`px-2 py-0.5 rounded-full transition-colors flex items-center gap-1 ${
-                    tutorMode === 'ai' ? 'bg-accentRed text-paper' : 'text-dim hover:text-ink'
-                  }`}
-                >
-                  <Wifi className="w-3 h-3" />
-                  <span>Online</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTutorMode('offline')}
-                  aria-pressed={tutorMode === 'offline'}
-                  title="Offline Mode: Instant syllabus-grounded derivations with zero network latency"
-                  className={`px-2 py-0.5 rounded-full transition-colors flex items-center gap-1 ${
-                    tutorMode === 'offline' ? 'bg-ink text-paper' : 'text-dim hover:text-ink'
-                  }`}
-                >
-                  <WifiOff className="w-3 h-3" />
-                  <span>Offline</span>
-                </button>
-              </div>
-
               {currentMessages.length > 0 && (
                 <button
                   type="button"
@@ -925,7 +962,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                     setApiError(null);
                   }}
                   title="Clear this unit's chat history"
-                  className="text-xs px-2 py-1 rounded font-mono font-bold border border-ink/30 bg-paper2 hover:bg-gold/20 text-dim hover:text-ink shrink-0 flex items-center gap-1 transition"
+                  className="text-xs px-2.5 py-1.5 min-h-[36px] rounded font-mono font-bold border border-ink/30 bg-paper2 hover:bg-gold/20 text-dim hover:text-ink shrink-0 flex items-center gap-1 transition"
                 >
                   <RotateCcw className="w-3 h-3" />
                   <span>Reset</span>
@@ -933,16 +970,16 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               )}
             </div>
           </div>
-          <p className="text-xs sm:text-sm text-dim font-sans">
+          <p className="text-sm text-dim font-sans">
             Unit-Level Syllabus Problem Solver · Step-by-Step Numericals &amp; Derivations · LaTeX
           </p>
         </div>
 
         {/* Unit Context Chip Bar with Keyboard-Accessible Change Unit Menu */}
         <div className="relative text-sm text-dim bg-paper2/80 p-2.5 rounded-lg border border-ink/20 font-sans flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-center gap-1.5 flex-wrap min-w-0">
-            <BookOpen className="w-4 h-4 text-accentTeal shrink-0" />
-            <span className="text-xs sm:text-sm text-ink truncate">
+          <div className="flex items-start gap-1.5 min-w-0 flex-1">
+            <BookOpen className="w-4 h-4 text-accentTeal shrink-0 mt-0.5" />
+            <span className="text-sm text-ink whitespace-normal break-words leading-snug">
               Context: <strong>{subject.name || subject.co}</strong> ({subject.code}) · Unit {unitIndex + 1}:{' '}
               <strong>{unit.t}</strong>
             </span>
@@ -1220,7 +1257,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
       {/* Camera Live Viewfinder Modal */}
       {showCameraModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-ink/75 backdrop-blur-sm animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-ink/75 animate-fadeIn">
           <div className="bg-paper max-w-lg w-full rounded-xl border-2 border-ink shadow-sketchy p-4 space-y-3">
             <div className="flex items-center justify-between border-b border-ink/30 pb-2">
               <div className="flex items-center gap-2">
@@ -1295,7 +1332,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
       {/* 2D Unit Diagram Preview Modal */}
       {diagramModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-ink/75 backdrop-blur-sm animate-fadeIn">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-ink/75 animate-fadeIn">
           <div className="bg-paper max-w-xl w-full rounded-xl border-2 border-ink shadow-sketchy p-4 space-y-3 max-h-[90vh] flex flex-col">
             <div className="flex items-center justify-between border-b border-ink/30 pb-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -1311,10 +1348,12 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               </button>
             </div>
             <div
-              className="p-3 bg-paper2 rounded-lg border border-ink/20 flex-1 overflow-auto flex items-center justify-center"
-              dangerouslySetInnerHTML={{ __html: diagramModal.svg }}
+              className="dg-themed p-3 bg-paper2 rounded-lg border border-ink/20 flex-1 overflow-auto flex items-center justify-center [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)]"
+              dangerouslySetInnerHTML={{
+                __html: prepareThemedDiagramSvg(diagramModal.svg, diagramModal.caption || diagramModal.title),
+              }}
             />
-            <p className="text-xs text-dim font-sans italic">{diagramModal.caption}</p>
+            <p className="text-sm text-dim font-sans">{diagramModal.caption}</p>
           </div>
         </div>
       )}
@@ -1366,7 +1405,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             {renderUserMessage(latestConversation.user)}
 
             {latestConversation.assistant ? (
-              renderAssistantCard(latestConversation.assistant)
+              renderAssistantCard(latestConversation.assistant, latestConversation.user)
             ) : loading ? (
               <div
                 aria-busy="true"
@@ -1427,7 +1466,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                       <span>{conv.user.timestamp}</span>
                     </div>
                     {renderUserMessage(conv.user)}
-                    {conv.assistant && renderAssistantCard(conv.assistant)}
+                    {conv.assistant && renderAssistantCard(conv.assistant, conv.user)}
                   </div>
                 ))}
               </div>

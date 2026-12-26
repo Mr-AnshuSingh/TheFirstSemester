@@ -248,9 +248,72 @@ test.describe('AI Tutor Safe KaTeX Rendering & Resilience', () => {
     const input = page.locator('textarea[placeholder*="Ask any question"]');
     await expect(input).toBeVisible();
 
+    // Online/Offline pill removed
+    await expect(page.getByRole('group', { name: 'Tutor AI connectivity mode' })).toHaveCount(0);
+
     // Check document width
     const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
     const clientWidth = await page.evaluate(() => document.documentElement.clientWidth);
     expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 1);
+  });
+
+  test('should preserve thread across tab switches, send follow-up history, and retry original user question', async ({
+    page,
+  }) => {
+    const capturedPayloads: Array<{ question: string; history?: Array<{ role: string; text: string }> }> = [];
+    let callCount = 0;
+
+    await page.route('**/api/tutor', async (route) => {
+      callCount++;
+      const body = route.request().postDataJSON();
+      capturedPayloads.push(body);
+
+      if (callCount === 1) {
+        await route.fulfill({
+          status: 500,
+          contentType: 'application/json',
+          body: JSON.stringify({ ok: false, error: 'Simulated temporary outage' }),
+        });
+        return;
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          answer:
+            '### Answer in one line\nMatrix rank equals non-zero rows in echelon form.\n### Step by step\n1. Apply row ops.\n### Formula used\n$r(A)$\n### Common slip\nNone.\n### How to write it for full marks\nState pivots.',
+          isLiveAi: true,
+        }),
+      });
+    });
+
+    await page.goto('/?subject=math&unit=1');
+    await page.locator('#tabs button:has-text("AI Tutor")').click();
+
+    const input = page.locator('textarea[placeholder*="Ask any question"]');
+    await input.fill('Explain Rank of Matrix');
+    await page.locator('button:has-text("Ask Tutor")').click();
+
+    // First call failed -> offline fallback rendered with Retry button
+    const retryBtn = page.locator('button:has-text("Retry")').first();
+    await expect(retryBtn).toBeVisible();
+    await retryBtn.click();
+
+    // Retry must send original user question, NOT the fallback text
+    await expect.poll(() => capturedPayloads.length).toBe(2);
+    expect(capturedPayloads[1].question).toBe('Explain Rank of Matrix');
+
+    // Switch away to Notes and back to AI Tutor -> thread stays intact
+    await page.locator('button:has-text("Open in Notes")').first().click();
+    await expect(page.locator('#tabs button:has-text("Notes")')).toHaveClass(/on/);
+    await page.locator('#tabs button:has-text("AI Tutor")').click();
+    await expect(page.locator('#tab-content')).toContainText('Matrix rank equals non-zero rows in echelon form.');
+
+    // Follow-up sends prior turns inside history
+    await page.locator('button:has-text("Explain step 1 in more detail")').click();
+    await expect.poll(() => capturedPayloads.length).toBe(3);
+    expect(capturedPayloads[2].history?.length).toBeGreaterThanOrEqual(2);
+    expect(capturedPayloads[2].history?.some((h) => h.text.includes('Explain Rank of Matrix'))).toBe(true);
   });
 });
