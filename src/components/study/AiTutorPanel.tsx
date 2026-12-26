@@ -694,24 +694,17 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         key={msg.id}
         className="p-4 rounded-xl bg-[var(--surface-note)] border-2 border-ink shadow-sketch space-y-3.5 text-base leading-relaxed animate-fadeIn"
       >
-        {/* Header Status Bar */}
-        <div className="flex items-center justify-between pb-2 border-b border-ink/20 flex-wrap gap-2">
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span
-              className={`text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border ${
-                payload.isLiveAi
-                  ? 'bg-[var(--surface-highlight)] text-ink border-accentGold'
-                  : 'bg-paper text-dim border-ink/30'
-              }`}
-            >
-              {payload.isLiveAi ? 'Live Cloud AI (Multimodal)' : 'Offline Syllabus Grounded'}
+        {/* Header Action Bar */}
+        <div
+          className={`flex items-center pb-2 border-b border-ink/20 flex-wrap gap-2 ${
+            payload.isLiveAi ? 'justify-end' : 'justify-between'
+          }`}
+        >
+          {!payload.isLiveAi && (
+            <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border bg-paper text-dim border-ink/30">
+              Offline Syllabus Grounded
             </span>
-            {payload.source && payload.source !== 'offline_template' && (
-              <span className="text-[11px] font-mono text-dim px-2 py-0.5 rounded bg-paper border border-ink/20">
-                Cloud AI
-              </span>
-            )}
-          </div>
+          )}
 
           <div className="flex items-center gap-1.5 flex-wrap">
             {/* Copy as Markdown Button */}
