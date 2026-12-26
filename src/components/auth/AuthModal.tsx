@@ -318,7 +318,7 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY="<your-anon-or-publishable-key>"`}
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full font-mono font-semibold bg-accentGreen/15 text-accentGreen border border-accentGreen/30">
                       <ShieldCheck className="w-3 h-3" />
-                      {isGoogleUser ? 'Google Account' : isAnonymous ? 'Direct Supabase Guest' : 'Supabase Email Auth'}
+                      {isGoogleUser ? 'Google Account' : isAnonymous ? 'Guest Session' : 'Email Account'}
                     </span>
                   </div>
                 </div>
@@ -363,21 +363,21 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY="<your-anon-or-publishable-key>"`}
         ) : (
           /* Sign In Options */
           <div className="space-y-4">
-            {/* Direct Option 1: 1-Click Instant Guest Student Access (Zero Console Required) */}
-            <div className="space-y-1">
+            {/* Direct Option 1: Continue as Guest */}
+            <div className="space-y-1.5">
               <button
                 type="button"
                 disabled={guestLoading}
                 onClick={handleGuestSignIn}
-                className="w-full py-2.5 px-4 rounded-lg border-2 border-ink bg-accentGreen/15 hover:bg-accentGreen/25 text-ink transition-all flex items-center justify-center gap-2.5 font-bold text-sm shadow-sketchy cursor-pointer disabled:opacity-50"
+                className="w-full min-h-[44px] py-2.5 px-4 rounded-lg border-2 border-ink bg-accentGreen/15 hover:bg-accentGreen/25 text-ink transition-all flex items-center justify-center gap-2.5 font-bold text-sm shadow-sketchy cursor-pointer disabled:opacity-50"
               >
-                <Sparkles className="w-4 h-4 text-accentGreen shrink-0" />
+                <Sparkles className="w-4 h-4 text-accentGreen shrink-0" aria-hidden="true" />
                 <span>
-                  {guestLoading ? 'Connecting to Supabase...' : '1-Click Instant Student Access'}
+                  {guestLoading ? 'Starting guest session...' : 'Continue as Guest'}
                 </span>
               </button>
-              <p className="text-[11px] text-center text-dim font-sans">
-                ⚡ Direct through Supabase — no Google Console, passwords, or setup required!
+              <p className="text-sm text-center text-dim font-sans">
+                Jump right in as a guest — no sign-up or password needed.
               </p>
             </div>
 
