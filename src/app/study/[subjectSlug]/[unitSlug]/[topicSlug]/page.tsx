@@ -16,7 +16,7 @@ import {
 import SemesterOneWorkspace from '@/components/study/SemesterOneWorkspace';
 
 interface TopicPageProps {
-  params: { subjectSlug: string; unitSlug: string; topicSlug: string };
+  params: Promise<{ subjectSlug: string; unitSlug: string; topicSlug: string }>;
 }
 
 export function generateStaticParams() {
@@ -34,16 +34,17 @@ export function generateStaticParams() {
   return params;
 }
 
-export function generateMetadata({ params }: TopicPageProps): Metadata {
-  const found = getSubjectBySlug(params.subjectSlug);
+export async function generateMetadata({ params }: TopicPageProps): Promise<Metadata> {
+  const { subjectSlug, unitSlug, topicSlug } = await params;
+  const found = getSubjectBySlug(subjectSlug);
   if (!found) {
     return { title: 'Topic Not Found · The First Semester', robots: { index: false, follow: false } };
   }
-  const unitIdx = parseUnitSlug(params.unitSlug, found.subject.units.length);
+  const unitIdx = parseUnitSlug(unitSlug, found.subject.units.length);
   if (unitIdx === null) {
     return { title: 'Topic Not Found · The First Semester', robots: { index: false, follow: false } };
   }
-  const topicIdx = resolveTopicSlug(found.subject.id, unitIdx, params.topicSlug);
+  const topicIdx = resolveTopicSlug(found.subject.id, unitIdx, topicSlug);
   if (topicIdx === -1) {
     return { title: 'Topic Not Found · The First Semester', robots: { index: false, follow: false } };
   }
@@ -65,16 +66,17 @@ export function generateMetadata({ params }: TopicPageProps): Metadata {
   };
 }
 
-export default function TopicStudyPage({ params }: TopicPageProps) {
-  const found = getSubjectBySlug(params.subjectSlug);
+export default async function TopicStudyPage({ params }: TopicPageProps) {
+  const { subjectSlug, unitSlug, topicSlug } = await params;
+  const found = getSubjectBySlug(subjectSlug);
   if (!found) {
     notFound();
   }
-  const unitIdx = parseUnitSlug(params.unitSlug, found.subject.units.length);
+  const unitIdx = parseUnitSlug(unitSlug, found.subject.units.length);
   if (unitIdx === null) {
     notFound();
   }
-  const topicIdx = resolveTopicSlug(found.subject.id, unitIdx, params.topicSlug);
+  const topicIdx = resolveTopicSlug(found.subject.id, unitIdx, topicSlug);
   if (topicIdx === -1) {
     notFound();
   }

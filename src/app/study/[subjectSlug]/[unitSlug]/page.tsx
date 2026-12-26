@@ -12,7 +12,7 @@ import {
 import SemesterOneWorkspace from '@/components/study/SemesterOneWorkspace';
 
 interface UnitPageProps {
-  params: { subjectSlug: string; unitSlug: string };
+  params: Promise<{ subjectSlug: string; unitSlug: string }>;
 }
 
 export function generateStaticParams() {
@@ -26,12 +26,13 @@ export function generateStaticParams() {
   return params;
 }
 
-export function generateMetadata({ params }: UnitPageProps): Metadata {
-  const found = getSubjectBySlug(params.subjectSlug);
+export async function generateMetadata({ params }: UnitPageProps): Promise<Metadata> {
+  const { subjectSlug, unitSlug } = await params;
+  const found = getSubjectBySlug(subjectSlug);
   if (!found) {
     return { title: 'Unit Not Found · The First Semester', robots: { index: false, follow: false } };
   }
-  const unitIdx = parseUnitSlug(params.unitSlug, found.subject.units.length);
+  const unitIdx = parseUnitSlug(unitSlug, found.subject.units.length);
   if (unitIdx === null) {
     return { title: 'Unit Not Found · The First Semester', robots: { index: false, follow: false } };
   }
@@ -51,12 +52,13 @@ export function generateMetadata({ params }: UnitPageProps): Metadata {
   };
 }
 
-export default function UnitStudyPage({ params }: UnitPageProps) {
-  const found = getSubjectBySlug(params.subjectSlug);
+export default async function UnitStudyPage({ params }: UnitPageProps) {
+  const { subjectSlug, unitSlug } = await params;
+  const found = getSubjectBySlug(subjectSlug);
   if (!found) {
     notFound();
   }
-  const unitIdx = parseUnitSlug(params.unitSlug, found.subject.units.length);
+  const unitIdx = parseUnitSlug(unitSlug, found.subject.units.length);
   if (unitIdx === null) {
     notFound();
   }

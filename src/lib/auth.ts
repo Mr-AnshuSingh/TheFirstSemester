@@ -117,7 +117,7 @@ export async function getAuthenticatedUser(
 
   // Fallback: verify standard @supabase/ssr cookie session (sb-<ref>-auth-token*)
   try {
-    const sb = createServerSupabaseClient();
+    const sb = await createServerSupabaseClient();
     if (!sb) return null;
     const { data, error } = await sb.auth.getUser();
     if (error || !data?.user?.id) {

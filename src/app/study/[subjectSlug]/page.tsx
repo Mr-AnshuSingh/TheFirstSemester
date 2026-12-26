@@ -10,15 +10,16 @@ import {
 import SemesterOneWorkspace from '@/components/study/SemesterOneWorkspace';
 
 interface SubjectPageProps {
-  params: { subjectSlug: string };
+  params: Promise<{ subjectSlug: string }>;
 }
 
 export function generateStaticParams() {
   return SUBJECTS.map((s) => ({ subjectSlug: getSubjectSlug(s.id) }));
 }
 
-export function generateMetadata({ params }: SubjectPageProps): Metadata {
-  const found = getSubjectBySlug(params.subjectSlug);
+export async function generateMetadata({ params }: SubjectPageProps): Promise<Metadata> {
+  const { subjectSlug } = await params;
+  const found = getSubjectBySlug(subjectSlug);
   if (!found) {
     return {
       title: 'Subject Not Found · The First Semester',
@@ -40,8 +41,9 @@ export function generateMetadata({ params }: SubjectPageProps): Metadata {
   };
 }
 
-export default function SubjectStudyPage({ params }: SubjectPageProps) {
-  const found = getSubjectBySlug(params.subjectSlug);
+export default async function SubjectStudyPage({ params }: SubjectPageProps) {
+  const { subjectSlug } = await params;
+  const found = getSubjectBySlug(subjectSlug);
   if (!found) {
     notFound();
   }

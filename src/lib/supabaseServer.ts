@@ -5,8 +5,8 @@ import { cookies } from 'next/headers';
  * Creates a server-side Supabase client for Next.js App Router
  * (Server Components, Route Handlers, and Server Actions).
  */
-export function createServerSupabaseClient() {
-  const cookieStore = cookies();
+export async function createServerSupabaseClient() {
+  const cookieStore = await cookies();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key =
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
