@@ -425,24 +425,43 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY="<your-anon-or-publishable-key>"`}
               <button
                 type="submit"
                 disabled={emailLoading}
-                className="btn w-full py-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 mt-1"
+                className="btn w-full min-h-[44px] py-2 text-xs sm:text-sm font-bold flex items-center justify-center gap-2 mt-1"
               >
                 <LogIn className="w-4 h-4" />
-                <span>{emailLoading ? 'Connecting...' : isSignUp ? 'Create Account (Instant)' : 'Sign In with Email'}</span>
+                <span>{emailLoading ? 'Connecting...' : isSignUp ? 'Sign Up with Email' : 'Sign In with Email'}</span>
               </button>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
+              <div role="group" aria-label="Email authentication mode" className="grid grid-cols-2 gap-2 pt-1">
                 <button
                   type="button"
+                  aria-pressed={!isSignUp}
                   onClick={() => {
-                    setIsSignUp(!isSignUp);
+                    setIsSignUp(false);
                     setStatus({ type: 'idle', message: '' });
                   }}
-                  className="text-accentTeal hover:underline font-medium"
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-bold transition-colors ${
+                    !isSignUp
+                      ? 'border-ink bg-ink text-paper'
+                      : 'border-ink/35 bg-paper2 text-ink hover:bg-paper3'
+                  }`}
                 >
-                  {isSignUp ? 'Already have an account? Sign In' : 'Need an account? Sign Up'}
+                  Sign In
                 </button>
-                <span className="text-[11px] text-accentGreen font-mono font-medium">✓ Auto-confirm active</span>
+                <button
+                  type="button"
+                  aria-pressed={isSignUp}
+                  onClick={() => {
+                    setIsSignUp(true);
+                    setStatus({ type: 'idle', message: '' });
+                  }}
+                  className={`min-h-[38px] px-3 py-1.5 rounded-lg border text-xs sm:text-sm font-bold transition-colors ${
+                    isSignUp
+                      ? 'border-ink bg-ink text-paper'
+                      : 'border-ink/35 bg-paper2 text-ink hover:bg-paper3'
+                  }`}
+                >
+                  Sign Up
+                </button>
               </div>
             </form>
 
