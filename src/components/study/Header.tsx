@@ -568,18 +568,20 @@ export const Header: React.FC<HeaderProps> = ({
             {toolsOpen && (
               <div
                 role="menu"
-                className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-60 max-w-[calc(100vw-1.5rem)] bg-paper border-2 border-ink rounded-lg shadow-sketchy p-1.5 z-50 flex flex-col gap-1 font-sans text-xs text-ink animate-fadeIn"
+                className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] bg-paper border-2 border-ink rounded-lg shadow-sketchy p-1.5 z-50 flex flex-col gap-1 font-sans text-xs text-ink animate-fadeIn"
               >
                 <Link
                   href="/midsem"
                   role="menuitem"
                   onClick={() => setToolsOpen(false)}
-                  className="flex items-center gap-2.5 p-2 rounded hover:bg-accentRed/10 text-left transition-colors font-medium border-b border-dashed border-ink/20"
+                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-accentRed/10 text-left whitespace-normal transition-colors font-medium border-b border-dashed border-ink/20"
                 >
-                  <Sparkles className="w-4 h-4 text-accentRed shrink-0" />
-                  <div>
+                  <Sparkles className="w-4 h-4 text-accentRed shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-accentRed font-bold">M&amp;C Mid-Sem Hub</strong>
-                    <span className="text-[11px] text-dim">Units 1–3 Notes, Diagrams &amp; CBT</span>
+                    <span className="text-xs text-dim block leading-snug">
+                      Units 1–3 Notes, Diagrams &amp; CBT
+                    </span>
                   </div>
                 </Link>
                 <button
@@ -589,12 +591,14 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenFlashcards();
                   }}
-                  className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium"
+                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <Layers className="w-4 h-4 text-accentRed shrink-0" />
-                  <div>
+                  <Layers className="w-4 h-4 text-accentRed shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-ink">Spaced Repetition Cards</strong>
-                    <span className="text-[11px] text-dim">SM-2 formula &amp; concept flashcards</span>
+                    <span className="text-xs text-dim block leading-snug">
+                      SM-2 formula &amp; concept flashcards
+                    </span>
                   </div>
                 </button>
 
@@ -605,12 +609,14 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenFormulaSheet();
                   }}
-                  className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium"
+                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <BookOpen className="w-4 h-4 text-accentTeal shrink-0" />
-                  <div>
+                  <BookOpen className="w-4 h-4 text-accentTeal shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-ink">Formula Sheet</strong>
-                    <span className="text-[11px] text-dim">Quick equations reference across 43 units</span>
+                    <span className="text-xs text-dim block leading-snug">
+                      Quick equations reference across 43 units
+                    </span>
                   </div>
                 </button>
 
@@ -621,12 +627,14 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenMockTest();
                   }}
-                  className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium"
+                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <HelpCircle className="w-4 h-4 text-accentGold shrink-0" />
-                  <div>
+                  <HelpCircle className="w-4 h-4 text-accentGold shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-ink">Mock Test (20Q)</strong>
-                    <span className="text-[11px] text-dim">Timed full-semester diagnostic test</span>
+                    <span className="text-xs text-dim block leading-snug">
+                      Timed full-semester diagnostic test
+                    </span>
                   </div>
                 </button>
 
@@ -637,12 +645,14 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenNotesModal();
                   }}
-                  className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium"
+                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <FileText className="w-4 h-4 text-ink shrink-0" />
-                  <div>
+                  <FileText className="w-4 h-4 text-ink shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-ink">All Notes &amp; PDF Export</strong>
-                    <span className="text-[11px] text-dim">Full syllabus notes in simple English</span>
+                    <span className="text-xs text-dim block leading-snug">
+                      Full syllabus notes in simple English
+                    </span>
                   </div>
                 </button>
 
@@ -653,12 +663,14 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenPlanModal();
                   }}
-                  className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium"
+                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <Calendar className="w-4 h-4 text-accentRed shrink-0" />
-                  <div>
+                  <Calendar className="w-4 h-4 text-accentRed shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-ink">Exam Plan</strong>
-                    <span className="text-[11px] text-dim">Six-week exam countdown plan</span>
+                    <span className="text-xs text-dim block leading-snug">
+                      Six-week exam countdown plan
+                    </span>
                   </div>
                 </button>
 
@@ -669,12 +681,14 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenBackupModal();
                   }}
-                  className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium border-t border-dashed border-ink/20 pt-1.5"
+                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium border-t border-dashed border-ink/20 pt-2"
                 >
-                  <Database className="w-4 h-4 text-accentTeal shrink-0" />
-                  <div>
+                  <Database className="w-4 h-4 text-accentTeal shrink-0 mt-0.5" />
+                  <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-ink">Backup &amp; Data Hub</strong>
-                    <span className="text-[11px] text-dim">Export, restore or reset study data</span>
+                    <span className="text-xs text-dim block leading-snug">
+                      Export, restore or reset study data
+                    </span>
                   </div>
                 </button>
 
@@ -683,59 +697,39 @@ export const Header: React.FC<HeaderProps> = ({
                     href="/study"
                     role="menuitem"
                     onClick={() => setToolsOpen(false)}
-                    className="px-2 py-1.5 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5"
+                    className="px-2 py-2 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5 min-w-0 whitespace-normal"
                   >
                     <Compass className="w-3.5 h-3.5 text-accentTeal shrink-0" />
-                    <span>All Subjects</span>
+                    <span className="min-w-0 break-words">All Subjects</span>
                   </Link>
                   <Link
                     href="/endsem"
                     role="menuitem"
                     onClick={() => setToolsOpen(false)}
-                    className="px-2 py-1.5 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5"
+                    className="px-2 py-2 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5 min-w-0 whitespace-normal"
                   >
                     <GraduationCap className="w-3.5 h-3.5 text-accentRed shrink-0" />
-                    <span>End-Sem Hub</span>
+                    <span className="min-w-0 break-words">End-Sem Hub</span>
                   </Link>
                   <Link
                     href="/practice"
                     role="menuitem"
                     onClick={() => setToolsOpen(false)}
-                    className="px-2 py-1.5 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5"
+                    className="px-2 py-2 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5 min-w-0 whitespace-normal"
                   >
                     <HelpCircle className="w-3.5 h-3.5 text-accentGold shrink-0" />
-                    <span>Practice Hub</span>
+                    <span className="min-w-0 break-words">Practice Hub</span>
                   </Link>
                   <Link
                     href="/dashboard"
                     role="menuitem"
                     onClick={() => setToolsOpen(false)}
-                    className="px-2 py-1.5 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5"
+                    className="px-2 py-2 rounded hover:bg-gold/15 text-xs font-bold text-ink flex items-center gap-1.5 min-w-0 whitespace-normal"
                   >
                     <Layers className="w-3.5 h-3.5 text-accentBlue shrink-0" />
-                    <span>Dashboard</span>
+                    <span className="min-w-0 break-words">Dashboard</span>
                   </Link>
                 </div>
-
-                {onOpenAuthModal && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setToolsOpen(false);
-                      onOpenAuthModal();
-                    }}
-                    className="flex items-center gap-2.5 p-2 rounded hover:bg-gold/15 text-left transition-colors font-medium border-t border-dashed border-ink/20 pt-1.5"
-                  >
-                    <User className="w-4 h-4 text-accentTeal shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <strong className="block text-ink">Student Account</strong>
-                      <span className="text-[11px] text-dim truncate block">
-                        {currentUser ? currentUser.email : 'Sign in with Google (Supabase)'}
-                      </span>
-                    </div>
-                  </button>
-                )}
               </div>
             )}
           </div>
