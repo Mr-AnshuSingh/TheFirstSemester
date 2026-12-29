@@ -1,251 +1,256 @@
 import { TopicContent } from '@/types/syllabus';
 
-/* ---------- SVG Builder Helpers ---------- */
 const S = (w: number, h: number, b: string) =>
   `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" class="w-full h-auto">${b}</svg>`;
-const L = (a: number, b: number, c: number, d: number, k = 'l') =>
-  `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="${k}"/>`;
 const escT = (s: string) =>
   String(s).replace(/&(?!(lt|gt|amp);)/g, '&amp;').replace(/</g, '&lt;');
 const T = (x: number, y: number, s: string, k = 't', an = 'start') =>
   `<text x="${x}" y="${y}" class="${k}" text-anchor="${an}">${escT(s)}</text>`;
-const P = (d: string, k = 'l', m = '') =>
-  `<path d="${d}" class="${k}" ${m}/>`;
-const C = (x: number, y: number, r: number, k = 'l') =>
-  `<circle cx="${x}" cy="${y}" r="${r}" class="${k}"/>`;
 const R = (x: number, y: number, w: number, h: number, k = 'l') =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${k}"/>`;
 const LA = (a: number, b: number, c: number, d: number, k = 'a') =>
   `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="${k}" marker-end="url(#ar)"/>`;
 
-/* ---------- AI UNIT 3 TOPIC CONTENT (5 Topics) ---------- */
 export const AI_UNIT3_TOPICS: Record<string, TopicContent> = {
   'ai:3:0': {
     explain: [
-      'In the real world, agents rarely possess complete, noiseless knowledge.',
-      'Sources of uncertainty include partial observability, sensor errors, non-deterministic actions, laziness (too complex to enumerate all exceptions), and theoretical ignorance.',
-      'Probability theory provides the formal mathematical calculus for reasoning rationally under uncertainty, governed by Kolmogorov axioms.',
+      'India’s National Strategy for Artificial Intelligence (#AIForAll by NITI Aayog) focuses AI toward inclusive economic empowerment in healthcare, agriculture, education, smart mobility, and infrastructure.',
+      'The IndiaAI Mission builds sovereign GPU compute, indigenous multimodal models, and high-quality Indian-language & sector datasets (`AIKosh`) so startups and universities innovate without foreign lock-in (TSO 4a).',
     ],
     definition:
-      'Probability theory is the mathematical framework for quantifying degrees of belief in propositions given incomplete information, governed by Kolmogorov’s axioms and conditional conditioning.',
-    formula: 'P(A \\mid B) = \\frac{P(A \\land B)}{P(B)}, \\quad P(A \\lor B) = P(A) + P(B) - P(A \\land B)',
+      'India’s #AIForAll strategy and IndiaAI Mission expand sovereign AI compute, public non-personal datasets, and translational research focused on inclusive national challenges.',
     steps: [
-      'Axiom 1: 0 <= P(A) <= 1 for every proposition A.',
-      'Axiom 2: P(True) = 1, P(False) = 0.',
-      'Axiom 3 (Additivity): For disjoint events, P(A or B) = P(A) + P(B).',
-      'Complement: P(not A) = 1 - P(A).',
-      'Conditional Probability: P(A | B) = P(A and B) / P(B); restricts sample space to outcomes where B is true.',
+      'State #AIForAll guiding principle: AI for social inclusion and growth.',
+      'Highlight sovereign GPU compute and indigenous public datasets under IndiaAI Mission.',
     ],
     examAnswer: [
-      'List the primary causes of uncertainty in AI agents: Laziness, Ignorance, Sensor Noise, Non-determinism.',
-      'State the three Kolmogorov Axioms of Probability.',
-      'State the definition of Conditional Probability and the Product Rule.',
-      'Explain why full joint distributions are computationally intractable (2^n exponential explosion in variables).',
+      'Explain the core pillars of NITI Aayog #AIForAll and the IndiaAI Mission (sovereign compute + Indian datasets + Centres of Excellence).',
     ],
-    slip: 'Do not confuse conditional probability P(A|B) with causal implication; conditioning simply updates a subjective degree of belief when new information arrives.',
+    slip: 'Describing IndiaAI solely as software regulation without mentioning sovereign compute and open datasets.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'PROBABILITY: P(A|B) = P(A & B) / P(B)', 'ta') +
-          R(30, 36, 300, 110) +
-          T(40, 52, 'Total Sample Space S [P(S)=1]', 't') +
-          C(140, 95, 38) +
-          T(115, 99, 'A', 't', 'middle') +
-          C(210, 95, 38, 'fa') +
-          T(235, 99, 'B', 't', 'middle') +
-          T(175, 99, 'A & B', 'ta', 'middle') +
-          T(180, 166, 'Conditioning on B shrinks effective sample space to circle B', 'ta', 'middle') +
-          T(180, 182, 'P(A|B) is the fraction of B that overlaps with A', 't', 'middle')
+        150,
+        T(8, 16, 'INDIA AI STRATEGY & MISSION', 'ta') +
+          R(20, 42, 100, 72, 'fa') +
+          T(70, 72, 'Sovereign Compute', 'ta', 'middle') +
+          R(130, 42, 100, 72) +
+          T(180, 72, 'AIKosh Datasets', 'ta', 'middle') +
+          R(240, 42, 100, 72, 'fa') +
+          T(290, 72, '#AIForAll Sectors', 'ta', 'middle')
       ),
-      caption: 'Venn diagram illustrating conditional probability P(A|B) as the restricted sample space.',
+      caption: 'National AI strategy uniting sovereign infrastructure with public impact.',
     },
   },
-
   'ai:3:1': {
     explain: [
-      'Bayes’ Theorem is the fundamental law of probabilistic inference, allowing an agent to invert conditional probabilities.',
-      'It computes the probability of a hidden hypothesis given observable evidence by multiplying prior belief by causal likelihood and normalizing by marginal evidence.',
+      'Hundreds of millions of Indians speak regional languages rather than English. Project Bhashini (and open research initiatives like AI4Bharat) builds speech-to-text, text-to-text translation, and text-to-speech across 22+ scheduled Indian languages so farmers, students, and citizens access digital services by voice (TSO 4b).',
     ],
     definition:
-      'Bayes’ Theorem calculates the posterior probability of a hypothesis H conditioned on observed evidence E by scaling the prior probability P(H) by the causal likelihood P(E|H) normalized by marginal evidence P(E).',
-    formula: 'P(H \\mid E) = \\frac{P(E \\mid H) \\cdot P(H)}{P(E)} = \\frac{P(E \\mid H) \\cdot P(H)}{\\sum_{i} P(E \\mid H_i) \\cdot P(H_i)}',
+      'Project Bhashini is India’s open AI-led language translation platform delivering multilingual speech recognition and translation to bridge the digital divide.',
     steps: [
-      'Product Rule derivation: P(H and E) = P(H|E) P(E) = P(E|H) P(H).',
-      'Equating both gives: P(H|E) = [P(E|H) * P(H)] / P(E).',
-      'Law of Total Probability: P(E) = sum_i P(E|H_i) P(H_i).',
-      'Components: Prior P(H), Likelihood P(E|H), Evidence/Marginal P(E), Posterior P(H|E).',
-      'Rare disease calculation: Low prior base rate P(Disease) ensures posterior remains modest despite positive test accuracy.',
+      'Voice input in regional dialect → ASR converts speech to text.',
+      'Translation + TTS responds naturally in citizen’s local language.',
     ],
     examAnswer: [
-      'Write Bayes’ Theorem and state the formal name of all 4 terms (Prior, Likelihood, Evidence/Marginal, Posterior).',
-      'State and expand the Law of Total Probability for P(E).',
-      'Derive Bayes’ theorem mathematically from the product rule of probability.',
-      'Solve a full numerical exam problem (e.g. Rare disease diagnosis given test sensitivity and false positive rate).',
+      'Explain Project Bhashini’s speech-to-speech pipeline (ASR → Translation → TTS) and how it narrows India’s digital divide.',
     ],
-    slip: 'Do not confuse P(Disease | Test Positive) with P(Test Positive | Disease); failing to account for the low base rate (prior) is the single most common statistical exam error (Base Rate Fallacy).',
+    slip: 'Treating Bhashini as plain text-only dictionary lookup instead of voice-enabled AI pipelines.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'BAYES’ THEOREM: POSTERIOR INVERSION', 'ta') +
-          R(20, 36, 90, 44) +
-          T(65, 54, 'Prior P(H)', 't', 'middle') +
-          T(65, 70, '(Initial Belief)', 'ta', 'middle') +
-          T(125, 62, 'x', 't') +
-          R(140, 36, 90, 44) +
-          T(185, 54, 'Likelihood', 't', 'middle') +
-          T(185, 70, 'P(E | H)', 'ta', 'middle') +
-          LA(230, 58, 260, 58, 'a') +
-          R(260, 36, 80, 44, 'fa') +
-          T(300, 54, 'Posterior', 't', 'middle') +
-          T(300, 70, 'P(H | E)', 'ta', 'middle') +
-          L(30, 98, 330, 98, 'd') +
-          T(180, 116, 'Denominator / Normalization: P(E) = sum_i P(E|H_i) P(H_i)', 'ta', 'middle') +
-          R(30, 132, 300, 44) +
-          T(180, 150, 'Example: P(Disease | Positive Test) << 100% when', 't', 'middle') +
-          T(180, 166, 'the disease is rare (low prior dominates false positives)!', 'ta', 'middle')
+        150,
+        T(8, 16, 'PROJECT BHASHINI PIPELINE', 'ta') +
+          R(14, 48, 92, 56) +
+          T(60, 76, 'Regional Voice', 't', 'middle') +
+          LA(106, 76, 128, 76, 'a') +
+          R(130, 48, 100, 56, 'fa') +
+          T(180, 76, 'ASR + Translate', 'ta', 'middle') +
+          LA(230, 76, 252, 76, 'a') +
+          R(254, 48, 92, 56) +
+          T(300, 76, 'Citizen Service', 't', 'middle')
       ),
-      caption: 'Bayes’ Theorem structure: Prior multiplied by Likelihood yields Posterior belief.',
+      caption: 'Voice-first vernacular AI unlocking digital services.',
     },
   },
-
   'ai:3:2': {
     explain: [
-      'A Bayesian Network (Belief Network) is a probabilistic graphical model that represents conditional dependencies among variables using a Directed Acyclic Graph (DAG) and local Conditional Probability Tables (CPTs).',
-      'It compresses joint probability distributions from exponential O(2^n) storage to compact linear/polynomial complexity.',
+      'The Unified Payments Interface (UPI) processes billions of real-time transactions monthly. AI risk engines score device changes, odd velocity bursts, and mule-account patterns in milliseconds to halt scams before money clears (TSO 4c).',
     ],
     definition:
-      'A Bayesian Network is a Directed Acyclic Graph (DAG) whose nodes represent random variables and whose edges encode conditional dependencies, factorizing the joint distribution into local conditional probability distributions.',
-    formula: 'P(x_1, \\dots, x_n) = \\prod_{i=1}^n P(x_i \\mid \\text{Parents}(X_i))',
+      'AI strengthens UPI Digital Public Infrastructure through millisecond anomaly scoring and graph fraud detection while preserving low-latency payments.',
     steps: [
-      'Nodes represent random variables; directed arcs from X to Y encode direct causal influence.',
-      'DAG property: Must contain no directed cycles.',
-      'Conditional Independence: Each variable is conditionally independent of non-descendants given its parents.',
-      'Master Factorization: P(x_1, ..., x_n) = prod P(x_i | Parents(X_i)).',
-      'Alarm Network calculation: P(B, ~E, A, J, ~M) = P(B) P(~E) P(A|B,~E) P(J|A) P(~M|A).',
+      'Extract real-time features: amount, merchant risk, device/SIM swap, velocity.',
+      'Flag high-risk attempts for step-up OTP confirmation or freeze.',
     ],
     examAnswer: [
-      'Define Bayesian Network formally as a DAG with local conditional probability tables (CPTs).',
-      'Write the master joint distribution factorization formula: P(x1...xn) = prod P(xi | Parents(Xi)).',
-      'Draw the complete Burglary-Alarm network graph with all 5 nodes and directed edges.',
-      'Compute a complete manual probability query given a numerical CPT table.',
+      'Analyze UPI fraud detection across Data signals, Supervised/Anomaly task, Speed benefit, and False-Positive merchant risk.',
     ],
-    slip: 'Do not create cycles in a Bayesian network; it MUST be a Directed Acyclic Graph (DAG) for the probabilistic factorization to be mathematically valid.',
+    slip: 'Blocking legitimate merchant payments aggressively without fast appeal or verification.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'BAYESIAN NETWORK (ALARM TOPOLOGY)', 'ta') +
-          C(80, 45, 18) +
-          T(80, 49, 'Burg (B)', 't', 'middle') +
-          C(280, 45, 18) +
-          T(280, 49, 'Earth (E)', 't', 'middle') +
-          C(180, 100, 20, 'fa') +
-          T(180, 104, 'Alarm (A)', 't', 'middle') +
-          LA(94, 57, 164, 90, 'a') +
-          LA(266, 57, 196, 90, 'a') +
-          C(90, 155, 18) +
-          T(90, 159, 'John (J)', 't', 'middle') +
-          C(270, 155, 18) +
-          T(270, 159, 'Mary (M)', 't', 'middle') +
-          LA(166, 114, 104, 142, 'a') +
-          LA(194, 114, 256, 142, 'a') +
-          T(180, 184, 'P(B,E,A,J,M) = P(B) P(E) P(A|B,E) P(J|A) P(M|A)', 'ta', 'middle')
+        145,
+        T(8, 16, 'AI IN DPI: UPI FRAUD SHIELD', 'ta') +
+          R(18, 44, 145, 70) +
+          T(90, 72, 'UPI Txn Telemetry', 't', 'middle') +
+          LA(163, 79, 195, 79, 'a') +
+          R(195, 44, 145, 70, 'fa') +
+          T(267, 72, 'ms Anomaly Risk Score', 'ta', 'middle')
       ),
-      caption: 'Classic Alarm Bayesian Network with DAG topology and joint probability factorization.',
+      caption: 'Millisecond anomaly scoring protects real-time DPI payments.',
     },
   },
-
   'ai:3:3': {
     explain: [
-      'Fuzzy Logic, introduced by Lotfi Zadeh (1965), generalizes classical Boolean logic to handle vagueness and partial truth.',
-      'While classical crisp sets require binary membership (mu in {0, 1}), fuzzy sets assign a continuous degree of membership mu(x) in [0, 1].',
+      'AgriStack combines farmer digital IDs, geo-referenced crop registries, satellite imagery, and weather telemetry so AI delivers personalized sowing, pest warning, and fertilizer advisories right on a farmer’s phone (TSO 4c).',
     ],
     definition:
-      'Fuzzy Logic is a multi-valued logic that formalizes approximate reasoning by mapping domain values to real-valued continuous degrees of membership \\mu_A(x) \\in [0, 1], governed by max/min fuzzy set operations.',
-    formula: '\\mu_{A \\cup B} = \\max(\\mu_A, \\mu_B), \\quad \\mu_{A \\cap B} = \\min(\\mu_A, \\mu_B), \\quad \\mu_{\\bar{A}} = 1 - \\mu_A',
+      'AgriStack integrates unified farm registries with satellite, weather, and soil signals so AI provides precision agricultural advisories at scale.',
     steps: [
-      'Crisp vs Fuzzy: Crisp set has sharp boundary {0, 1}; fuzzy set has gradual membership in [0, 1].',
-      'Linguistic Variables: Natural language labels (e.g. Temperature = {Cold, Warm, Hot}).',
-      'Zadeh Set Operations: Union = max(mu_A, mu_B); Intersection = min(mu_A, mu_B); Complement = 1 - mu_A.',
-      'Mamdani Inference: Fuzzification -> Rule evaluation (min/max) -> Aggregation -> Defuzzification.',
-      'Centroid Defuzzification: Computes center of gravity x* = [int x * mu(x) dx] / [int mu(x) dx].',
+      'Combine parcel boundaries, weather alerts, and crop photo inspection.',
+      'Deliver actionable localized voice advisories via Bhashini.',
     ],
     examAnswer: [
-      'Differentiate Crisp sets from Fuzzy sets with explicit mathematical notations.',
-      'Define Linguistic Variables and draw Triangular/Trapezoidal membership functions.',
-      'State Zadeh’s fuzzy operators for Union (max), Intersection (min), and Complement (1 - mu).',
-      'Write down the Centroid formula used for defuzzification in fuzzy controllers.',
+      'Map AgriStack cleanly using the 5-column Case Template (Problem, Data, AI Task, Benefit, Risk).',
     ],
-    slip: 'Do not confuse fuzzy logic with probability; probability measures the likelihood that an event occurs, while fuzzy logic measures the degree of truth/vagueness of an event that has occurred.',
+    slip: 'Ignoring field connectivity and vernacular accessibility when designing rural agri-AI.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'FUZZY SETS: CONTINUOUS MEMBERSHIP mu in [0, 1]', 'ta') +
-          L(30, 140, 330, 140) +
-          L(30, 140, 30, 30) +
-          T(20, 26, 'mu', 'ta') +
-          T(20, 40, '1.0', 't') +
-          T(20, 140, '0.0', 't') +
-          T(335, 144, 'x', 't') +
-          P('M30 40 L80 40 L130 140', 'l') +
-          T(70, 70, 'Cold', 'ta') +
-          P('M80 140 L150 40 L220 140', 'l') +
-          T(150, 60, 'Warm', 'ta', 'middle') +
-          P('M170 140 L240 40 L320 40', 'l') +
-          T(255, 70, 'Hot', 'ta') +
-          L(30, 90, 330, 90, 'd') +
-          T(335, 92, '0.5', 't') +
-          T(180, 168, 'Union = max(A, B) · Intersection = min(A, B) · Not = 1 - mu', 't', 'middle') +
-          T(180, 184, 'Defuzzification: Centroid Method x* = sum(x*mu) / sum(mu)', 'ta', 'middle')
+        145,
+        T(8, 16, 'AGRISTACK SMART ADVISORY', 'ta') +
+          R(20, 44, 150, 70) +
+          T(95, 72, 'Satellite + Soil + Weather', 't', 'middle') +
+          LA(170, 79, 200, 79, 'a') +
+          R(200, 44, 140, 70, 'fa') +
+          T(270, 72, 'Targeted Crop Alert', 'ta', 'middle')
       ),
-      caption: 'Triangular fuzzy membership functions and Zadeh logical operators.',
+      caption: 'Fusing farm registry and satellite data for targeted advisories.',
     },
   },
-
   'ai:3:4': {
     explain: [
-      'Certainty Factors (CF) were introduced in the MYCIN medical expert system as an intuitive, computationally lightweight heuristic method to manage uncertainty in rule-based systems.',
-      'They avoid requiring complete joint probability distributions by balancing Measure of Belief (MB) against Measure of Disbelief (MD).',
+      'Ayushman Bharat Digital Mission (ABDM) connects portable citizen health IDs and clinical histories safely (with patient consent), enabling AI triage, radiology prioritization, and decision support in rural primary health centres (TSO 4c).',
     ],
     definition:
-      'A Certainty Factor (CF) is a numerical metric within [-1, +1] developed for rule-based expert systems to quantify the balance between belief and disbelief in a hypothesis conditioned on evidence.',
-    formula: 'CF(H, E) = MB(H, E) - MD(H, E), \\quad CF \\in [-1, +1]',
+      'ABDM enables interoperable consent-based health records across hospitals, powering AI diagnostic triage and structured public-health monitoring.',
     steps: [
-      'Scale: +1 indicates absolute certainty of truth; -1 indicates absolute disbelief/falsehood; 0 indicates complete ignorance.',
-      'Measure of Belief MB in [0, 1] and Measure of Disbelief MD in [0, 1]: CF = MB - MD.',
-      'Parallel Positive Combination: CF_comb = CF_1 + CF_2 - (CF_1 * CF_2).',
-      'Parallel Negative Combination: CF_comb = CF_1 + CF_2 + (CF_1 * CF_2).',
-      'Rule Chaining: CF(H) = CF(E) * CF_rule where CF(E) is confidence in premise.',
+      'Consent-linked ABHA record summarizes allergies and past scans.',
+      'AI flags urgent chest X-ray or TB screening cases for faster doctor review.',
     ],
     examAnswer: [
-      'Define Certainty Factor (CF) and write its formula in terms of MB and MD.',
-      'State the range of CF [-1, +1] and explain what +1, 0, and -1 represent.',
-      'Write down the 3 combination rules for parallel evidence (both positive, both negative, opposite signs).',
-      'Explain how uncertainty propagates through chained rules: CF(H) = CF(E) * CF_rule.',
+      'Analyze ABDM healthcare AI via the 5-column Case Template including patient consent & diagnostic mis-triage risk.',
     ],
-    slip: 'Do not multiply CFs directly when combining parallel evidence; use the combination formula CF_1 + CF_2 - CF_1 * CF_2 for positive parallel inputs.',
+    slip: 'Treating AI triage scores as autonomous prescriptions without qualified doctor oversight.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'MYCIN CERTAINTY FACTOR SCALE: CF in [-1, +1]', 'ta') +
-          L(30, 80, 330, 80) +
-          C(30, 80, 6, 'fa') +
-          T(30, 68, '-1.0 (False)', 't', 'middle') +
-          C(180, 80, 6, 'fa') +
-          T(180, 68, '0.0 (Ignorance)', 'ta', 'middle') +
-          C(330, 80, 6, 'fa') +
-          T(330, 68, '+1.0 (True)', 't', 'middle') +
-          R(20, 105, 320, 60) +
-          T(30, 122, 'Parallel Combination (both positive):', 'ta') +
-          T(30, 138, 'CF_comb = CF_1 + CF_2 - (CF_1 * CF_2)', 't') +
-          T(30, 154, 'Chained Rule: CF(H) = CF(E) * CF_rule', 't') +
-          T(180, 180, 'CF = MB - MD (Belief minus Disbelief)', 'ta', 'middle')
+        145,
+        T(8, 16, 'ABDM CLINICAL TRIAGE FLOW', 'ta') +
+          R(20, 44, 145, 70) +
+          T(92, 72, 'Consented ABHA + Scan', 't', 'middle') +
+          LA(165, 79, 198, 79, 'a') +
+          R(198, 44, 142, 70, 'fa') +
+          T(269, 72, 'Priority Doctor Review', 'ta', 'middle')
       ),
-      caption: 'MYCIN Certainty Factor spectrum from -1 (false) to +1 (true) and combination formulas.',
+      caption: 'Doctor-in-the-loop clinical triage atop ABDM.',
+    },
+  },
+  'ai:3:5': {
+    explain: [
+      'Instead of memorizing scattered tech buzzwords, every engineering discipline analyzes any AI proposal through one 5-column Case Template (TSO 4e):',
+      'Problem (clear goal) | Data (real inputs) | AI Task Type (Classification / Regression / Clustering / Generation) | Benefit (time/cost/safety gain) | Risk (bias / false negative / privacy).',
+    ],
+    definition:
+      'The Common AI Case Template evaluates every domain application across five structured axes: Problem, Data, AI Task Type, Measurable Benefit, and Operational Risk.',
+    formula: '\\text{Case} = [\\text{Problem} \\mid \\text{Data} \\mid \\text{AI Task} \\mid \\text{Benefit} \\mid \\text{Risk}]',
+    steps: [
+      'Fill Problem + Data first (no magical "all data").',
+      'Specify exact Task Type and pair Benefit honestly with concrete Risk.',
+    ],
+    examAnswer: [
+      'Draw and apply all 5 columns of the Common Case Template to one engineering branch scenario.',
+    ],
+    slip: 'Omitting the Risk column or leaving Data vague ("use AI data").',
+    diagram: {
+      svg: S(
+        360,
+        145,
+        T(8, 16, '5-COLUMN CASE TEMPLATE', 'ta') +
+          R(10, 46, 62, 62) +
+          T(41, 77, 'Problem', 't', 'middle') +
+          R(78, 46, 62, 62) +
+          T(109, 77, 'Data', 't', 'middle') +
+          R(146, 46, 68, 62, 'fa') +
+          T(180, 77, 'AI Task', 'ta', 'middle') +
+          R(220, 46, 62, 62) +
+          T(251, 77, 'Benefit', 't', 'middle') +
+          R(288, 46, 62, 62, 'fa') +
+          T(319, 77, 'Risk', 'ta', 'middle')
+      ),
+      caption: 'Unified analytical lens across all engineering branches.',
+    },
+  },
+  'ai:3:6': {
+    explain: [
+      'In Manufacturing, camera vision spots weld porosity and vibration telemetry drives predictive maintenance before bearings fail. In Civil Engineering, drone photos + accelerometer streams track bridge crack growth and basin rainfall predicts flash floods (TSO 4d).',
+    ],
+    definition:
+      'Industrial AI cases pair sensor streams with domain physics: computer vision for manufacturing QC, predictive vibration maintenance, civil structural health monitoring (SHM), and flood forecasting.',
+    steps: [
+      'Manufacturing: camera/vibration telemetry → defect classification & maintenance alert.',
+      'Civil: gauge/rainfall history → crack segmentation & flood lead-time forecast.',
+    ],
+    examAnswer: [
+      'Present one Manufacturing case and one Civil Engineering case strictly inside the 5-column Case Template.',
+    ],
+    slip: 'Ignoring calibration and lighting variations on factory shop floors or river gauges.',
+    diagram: {
+      svg: S(
+        360,
+        150,
+        T(8, 16, 'MANUFACTURING & CIVIL AI CASES', 'ta') +
+          R(18, 42, 152, 80, 'fa') +
+          T(94, 68, 'Manufacturing QC', 'ta', 'middle') +
+          T(94, 92, 'Vision + Bearing Vibration', 't', 'middle') +
+          R(190, 42, 152, 80) +
+          T(266, 68, 'Civil SHM & Flood', 'ta', 'middle') +
+          T(266, 92, 'Cracks + River Gauge Forecast', 't', 'middle')
+      ),
+      caption: 'Sensor-backed AI across production lines and infrastructure.',
+    },
+  },
+  'ai:3:7': {
+    explain: [
+      'Across Electrical grids, time-series forecasting balances solar/wind load peaks. In Chemical engineering, models screen safer battery electrolytes; in Healthcare & Finance, anomaly models catch credit fraud and accelerate screening (TSO 4d–4e).',
+    ],
+    definition:
+      'Smart-grid load forecasting (Electrical), candidate material screening (Chemical), and risk/diagnostic decision support (Finance & Healthcare) extend empirical ML across core branches.',
+    steps: [
+      'Electrical: hourly weather + load curve → Regression forecast.',
+      'Chemical/Finance: molecular features or transaction graph → rapid candidate/fraud screening.',
+    ],
+    examAnswer: [
+      'Compare Electrical Smart Grid forecasting and Chemical/Finance cases cleanly using the 5-column Case Template.',
+    ],
+    slip: 'Treating historical financial credit patterns as unbiased ground truth.',
+    diagram: {
+      svg: S(
+        360,
+        150,
+        T(8, 16, 'ELECTRICAL · CHEMICAL · FINANCE AI', 'ta') +
+          R(14, 42, 104, 80) +
+          T(66, 72, 'Smart Grids', 'ta', 'middle') +
+          T(66, 94, 'Peak Load Reg.', 't', 'middle') +
+          R(128, 42, 104, 80, 'fa') +
+          T(180, 72, 'Chemical R&D', 'ta', 'middle') +
+          T(180, 94, 'Molecule Screen', 't', 'middle') +
+          R(242, 42, 104, 80) +
+          T(294, 72, 'Health/Finance', 'ta', 'middle') +
+          T(294, 94, 'Anomaly Score', 't', 'middle')
+      ),
+      caption: 'Multidisciplinary case thinking with zero coding prerequisites.',
     },
   },
 };

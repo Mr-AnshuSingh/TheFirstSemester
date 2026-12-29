@@ -1,400 +1,249 @@
 import { TopicContent } from '@/types/syllabus';
 
-/* ---------- SVG Builder Helpers ---------- */
 const S = (w: number, h: number, b: string) =>
   `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" class="w-full h-auto">${b}</svg>`;
-const L = (a: number, b: number, c: number, d: number, k = 'l') =>
-  `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="${k}"/>`;
 const escT = (s: string) =>
   String(s).replace(/&(?!(lt|gt|amp);)/g, '&amp;').replace(/</g, '&lt;');
 const T = (x: number, y: number, s: string, k = 't', an = 'start') =>
   `<text x="${x}" y="${y}" class="${k}" text-anchor="${an}">${escT(s)}</text>`;
-const P = (d: string, k = 'l', m = '') =>
-  `<path d="${d}" class="${k}" ${m}/>`;
-const C = (x: number, y: number, r: number, k = 'l') =>
-  `<circle cx="${x}" cy="${y}" r="${r}" class="${k}"/>`;
 const R = (x: number, y: number, w: number, h: number, k = 'l') =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${k}"/>`;
 const LA = (a: number, b: number, c: number, d: number, k = 'a') =>
   `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="${k}" marker-end="url(#ar)"/>`;
 
-/* ---------- AI UNIT 2 TOPIC CONTENT (8 Topics) ---------- */
 export const AI_UNIT2_TOPICS: Record<string, TopicContent> = {
   'ai:2:0': {
     explain: [
-      'Knowledge Representation and Reasoning formalizes domain facts into computational symbols so inference algorithms can deduce new truths.',
-      'Propositional logic is the fundamental declarative language based on Boolean atomic propositions connected by logical operators, governed by truth table semantics and model entailment.',
+      'Traditional Predictive AI selects from predefined choices or estimates a single number (`Is this transaction fraud?`). Generative Foundation Models are trained on vast corpora to synthesize brand-new coherent paragraphs, source code, tables, or images across dozens of tasks (TSO 3a).',
     ],
     definition:
-      'Propositional Logic is a monotonic, declarative knowledge representation language where atomic propositions represent true/false facts connected by Boolean operators, with logical consequence governed by model entailment.',
-    formula: 'KB \\models \\alpha \\iff M(KB) \\subseteq M(\\alpha) \\iff (KB \\land \\neg \\alpha) \\text{ is unsatisfiable}',
+      'Predictive AI outputs decisions or numerical estimates over fixed classes, whereas Generative Foundation Models synthesize new multi-token text, code, or media conditioned on prompts.',
+    formula: '\\text{Predictive: } x \\mapsto \\hat{y} \\quad|\\quad \\text{Generative: } \\text{prompt} \\mapsto (t_1, t_2, \\dots, t_k)',
     steps: [
-      'Syntax: Proposition symbols $P, Q, R...$ connected by $\\neg, \\land, \\lor, \\implies, \\iff$.',
-      'Truth Table Semantics: $P \\implies Q \\equiv \\neg P \\lor Q$; $P \\iff Q \\equiv (P \\implies Q) \\land (Q \\implies P)$.',
-      'Model Checking: Truth-table enumeration enumerates all $2^n$ valuations. Sound and complete, but $O(2^n)$ exponential.',
-      'Soundness: An inference algorithm $\\vdash$ is sound if whenever $KB \\vdash \\alpha$, $KB \\models \\alpha$.',
-      'Completeness: An inference algorithm $\\vdash$ is complete if whenever $KB \\models \\alpha$, $KB \\vdash \\alpha$.',
+      'State Predictive AI example (fraud score, fault tag).',
+      'State Foundation/Generative AI example (drafting C code, translating Hindi docs).',
     ],
     examAnswer: [
-      'Define Knowledge Base, Entailment (KB |= alpha), Soundness, and Completeness.',
-      'Write the truth table definition of implication P => Q (false only when P is true and Q is false).',
-      'Define Valid sentence (tautology), Satisfiable sentence, and Unsatisfiable sentence.',
-      'State the deduction theorem: KB |= alpha if and only if (KB => alpha) is valid.',
+      'Contrast Predictive AI vs Generative Foundation Models using output format and adaptability.',
     ],
-    slip: 'Do not confuse implication (=>, a connective inside a sentence) with entailment (|=, a meta-mathematical relation between sentences).',
+    slip: 'Assuming a Generative model guarantees higher numerical accuracy than a dedicated Predictive classifier.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'ENTAILMENT: KB |= alpha  [M(KB) subset M(alpha)]', 'ta') +
-          R(30, 36, 300, 120) +
-          T(40, 52, 'All Possible Models (2^n)', 't') +
-          C(200, 96, 48, 'fa') +
-          T(200, 68, 'Models of alpha', 'ta', 'middle') +
-          C(200, 105, 24) +
-          T(200, 108, 'M(KB)', 't', 'middle') +
-          T(180, 178, 'KB |= alpha means alpha is true in EVERY model where KB is true!', 'ta', 'middle')
+        150,
+        T(8, 16, 'PREDICTIVE vs GENERATIVE AI', 'ta') +
+          R(20, 42, 145, 76) +
+          T(92, 70, 'Predictive Model', 'ta', 'middle') +
+          T(92, 92, 'Label / Number', 't', 'middle') +
+          LA(165, 80, 195, 80, 'a') +
+          R(195, 42, 145, 76, 'fa') +
+          T(267, 70, 'Foundation Model', 'ta', 'middle') +
+          T(267, 92, 'New Text / Code / Art', 't', 'middle')
       ),
-      caption: 'Logical Entailment: M(KB) is a subset of M(\\alpha).',
+      caption: 'Foundation models synthesize new content instead of one fixed label.',
     },
   },
-
   'ai:2:1': {
     explain: [
-      'Resolution is an elegant, sound, and refutation-complete inference algorithm for propositional logic.',
-      'To prove KB |= alpha, resolution converts KB and ~alpha into Conjunctive Normal Form (CNF) and repeatedly resolves complementary literals until deriving the empty clause (contradiction).',
+      'A Large Language Model (LLM) acts like an ultra-powerful statistical next-token guessing engine: given the prompt tokens inside its Context Window, it scores which token most plausibly comes next, appends it, and repeats (TSO 3b).',
+      'Because its active memory is bounded by the Context Window (e.g. 8K–128K tokens), dropping early rules from a very long thread makes it forget constraints.',
     ],
     definition:
-      'Resolution is a rule of inference that yields a sound and refutation-complete proof system by iteratively canceling complementary literals from clauses in Conjunctive Normal Form until an empty contradiction (⊥) is produced.',
-    formula: '\\frac{l_1 \\lor \\dots \\lor l_k, \\quad m_1 \\lor \\dots \\lor m_n}{l_1 \\lor \\dots \\lor l_{i-1} \\lor l_{i+1} \\lor \\dots \\lor l_k \\lor m_1 \\lor \\dots \\lor m_{j-1} \\lor m_{j+1} \\lor \\dots \\lor m_n} \\quad (l_i \\equiv \\neg m_j)',
+      'An LLM predicts probability distributions over the next token conditioned on preceding tokens inside a finite Context Window.',
+    formula: 'P(w_1, \\dots, w_n) = \\prod_{i=1}^{n} P(w_i \\mid w_1, \\dots, w_{i-1})',
     steps: [
-      'Step 1: Eliminate $\\iff$: $(A \\iff B) \\to (A \\implies B) \\land (B \\implies A)$.',
-      'Step 2: Eliminate $\\implies$: $(A \\implies B) \\to (\\neg A \\lor B)$.',
-      'Step 3: De Morgan’s Laws: move $\\neg$ inward; eliminate double negation $\\neg\\neg A \\to A$.',
-      'Step 4: Distribute $\\lor$ over $\\land$: $(A \\lor (B \\land C)) \\to (A \\lor B) \\land (A \\lor C)$.',
-      'Step 5 (Refutation): Add $\\neg \\alpha$ to the clause set. Pair complementary literals until deriving empty clause $\\bot$.',
+      'Encode prompt into numeric token sequence.',
+      'Predict next token autoregressively within context limit.',
     ],
     examAnswer: [
-      'State the resolution inference rule precisely with complementary literals.',
-      'List the 4 algorithmic steps to convert any proposition into Conjunctive Normal Form (CNF).',
-      'State the proof-by-refutation principle: To prove KB |= alpha, show KB and ~alpha is unsatisfiable.',
-      'Perform a complete step-by-step resolution refutation derivation on paper until reaching empty clause ⊥.',
+      'Explain statistical next-token prediction and how finite context window limits affect long conversations.',
     ],
-    slip: 'Do not forget to negate the goal before adding it to the clause set! Resolving KB directly without negating the goal does not constitute a refutation proof.',
+    slip: 'Believing LLMs execute an internal truth database or calculator natively during every sentence.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'RESOLUTION REFUTATION TREE', 'ta') +
-          R(20, 36, 80, 24) +
-          T(60, 52, 'P v Q', 't', 'middle') +
-          R(120, 36, 80, 24) +
-          T(160, 52, '~P v R', 't', 'middle') +
-          L(60, 60, 110, 84) +
-          L(160, 60, 110, 84) +
-          R(70, 84, 80, 24) +
-          T(110, 100, 'Q v R', 'ta', 'middle') +
-          R(240, 84, 80, 24) +
-          T(280, 100, '~Q v R', 't', 'middle') +
-          L(110, 108, 195, 132) +
-          L(280, 108, 195, 132) +
-          R(160, 132, 70, 24) +
-          T(195, 148, 'R', 'ta', 'middle') +
-          R(280, 132, 70, 24) +
-          T(315, 148, '~R (neg goal)', 't', 'middle') +
-          L(195, 156, 255, 172) +
-          L(315, 156, 255, 172) +
-          R(240, 168, 30, 18, 'fa') +
-          T(255, 181, '[]', 'ta', 'middle')
+        150,
+        T(8, 16, 'NEXT-TOKEN GENERATION', 'ta') +
+          R(18, 44, 155, 62) +
+          T(95, 74, 'Context Window Tokens', 't', 'middle') +
+          LA(173, 75, 212, 75, 'a') +
+          R(214, 44, 128, 62, 'fa') +
+          T(278, 74, 'Highest P(next token)', 'ta', 'middle')
       ),
-      caption: 'Resolution Refutation tree deriving empty clause (contradiction).',
+      caption: 'LLMs generate output one token at a time.',
     },
   },
-
   'ai:2:2': {
     explain: [
-      'First-Order Predicate Logic (FOL) overcomes propositional logic’s inability to scale to domains with objects and relations.',
-      'It represents the world using Objects (constants/terms), Relations (predicates), Functions, and Quantifiers (Universal ∀ and Existential ∃).',
+      'Because LLMs optimize linguistic fluency rather than verified fact lookup, they sometimes fabricate fake Supreme Court dates, bogus equations, or non-existent citations cleanly—a failure mode called AI Hallucination (TSO 3c).',
     ],
     definition:
-      'First-Order Predicate Logic (FOL) is a formal expressive language that extends propositional logic with predicates representing relationships over domain objects, quantified universally (\\forall) or existentially (\\exists).',
-    formula: '\\forall x, [P(x) \\implies Q(x)] \\quad \\text{vs} \\quad \\exists x, [P(x) \\land Q(x)]',
+      'AI Hallucination is the confident generation of plausible-sounding yet factually incorrect or fabricated statements because next-token probability differs from truth verification.',
     steps: [
-      'Term: A logical expression that refers to an object (constant, variable, or function applied to terms).',
-      'Atomic Sentence: Formed from a predicate symbol applied to a tuple of terms: Predicate(term_1, ..., term_n).',
-      'Universal Quantification: \\forall x P(x) is equivalent to P(obj_1) \\land P(obj_2) \\land \\dots for all objects.',
-      'Existential Quantification: \\exists x P(x) is equivalent to P(obj_1) \\lor P(obj_2) \\lor \\dots for all objects.',
-      'Classic Mistake: Pairing \\forall with \\land asserts that EVERY object in the universe satisfies both sides (rocks and chairs included).',
+      'Cross-verify formulas, signs, and units independently.',
+      'Ask for verbatim sources and inspect primary documents directly.',
     ],
     examAnswer: [
-      'Enumerate all syntactic elements of FOL: Constants, Variables, Predicates, Functions, Connectives, Quantifiers.',
-      'Explain why Universal quantifier pairs with implication and Existential quantifier pairs with conjunction.',
-      'Translate English sentences into FOL: e.g. "Every student loves some subject" -> \\forall x (Student(x) => \\exists y (Subject(y) & Loves(x,y))).',
-      'State the duality equivalence relations between \\forall and \\exists under negation.',
+      'Define AI Hallucination, explain why next-token probability produces it, and list three verification steps.',
     ],
-    slip: 'Never pair $\\forall$ with $\\land$ unless you explicitly intend that every single entity in the universe satisfies the premise; never pair $\\exists$ with $\\implies$ because false premises make implications vacuously true.',
+    slip: 'Treating polite, confident formatting as proof that a generated number or citation is real.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'FIRST-ORDER LOGIC QUANTIFIERS & PAIRINGS', 'ta') +
-          R(20, 36, 150, 60) +
-          T(95, 54, 'Universal (\\forall)', 't', 'middle') +
-          T(95, 72, 'Pairs with \\implies', 'ta', 'middle') +
-          T(95, 86, '\\forall x, Dog(x) => Mammal(x)', 't', 'middle') +
-          R(190, 36, 150, 60) +
-          T(265, 54, 'Existential (\\exists)', 't', 'middle') +
-          T(265, 72, 'Pairs with \\land', 'ta', 'middle') +
-          T(265, 86, '\\exists x, Dog(x) & White(x)', 't', 'middle') +
-          R(20, 110, 320, 40) +
-          T(30, 126, 'Duality:', 'ta') +
-          T(85, 126, '~\\forall x P(x)  ==  \\exists x ~P(x)', 't') +
-          T(85, 142, '~\\exists x P(x)  ==  \\forall x ~P(x)', 't') +
-          T(180, 178, 'Quantifier order matters: \\forall x \\exists y Loves(x,y) != \\exists y \\forall x Loves(x,y)', 'ta', 'middle')
+        150,
+        T(8, 16, 'FACT-CHECKING HALLUCINATIONS', 'ta') +
+          R(18, 44, 145, 72) +
+          T(90, 74, 'Fluent LLM Claim', 'ta', 'middle') +
+          T(90, 94, 'May be fabricated!', 't', 'middle') +
+          LA(163, 80, 196, 80, 'a') +
+          R(196, 44, 146, 72, 'fa') +
+          T(269, 74, 'Verify Independently', 'ta', 'middle') +
+          T(269, 94, 'Units · Signs · Source', 't', 'middle')
       ),
-      caption: 'First-Order Logic quantifier pairing conventions and duality rules.',
+      caption: 'Never trust fluent AI outputs without independent verification.',
     },
   },
-
   'ai:2:3': {
     explain: [
-      'Forward Chaining is a data-driven, bottom-up inference algorithm for Definite Horn Clauses.',
-      'Starting from known ground facts, it matches rule premises, fires satisfied rules to infer conclusions, adds new conclusions to the knowledge base, and repeats until the target goal is derived.',
+      'Instead of typing vague one-liners, engineers structure prompts using RTCF—Role, Task, Context, Constraints, and Format—turning a loose chat into a deterministic specification (TSO 3d).',
     ],
     definition:
-      'Forward Chaining is an inference algorithm that applies Modus Ponens iteratively to Horn clauses in a data-driven manner, accumulating new inferred facts until no more rules can fire or the query is established.',
-    formula: '\\text{Modus Ponens: } \\frac{\\alpha_1, \\quad \\dots, \\quad \\alpha_n, \\quad \\alpha_1 \\land \\dots \\land \\alpha_n \\implies \\beta}{\\beta}',
+      'The RTCF prompt framework specifies Role (expertise persona), Task (exact action), Context (inputs & boundaries), Constraints (rules/units/limits), and Format (desired table or step layout).',
+    formula: '\\text{Prompt}_{\\text{rigorous}} = \\text{Role} + \\text{Task} + \\text{Context} + \\text{Constraints} + \\text{Format}',
     steps: [
-      'Count Initialization: For every rule, initialize count to number of premises.',
-      'Queue of Facts: Enqueue all known initial atomic facts.',
-      'Loop: Pop fact p. If p == goal, return true. Otherwise decrement premise counts of rules where p appears.',
-      'Fire Rule: If premise count reaches 0, infer conclusion and add to queue.',
-      'Linear Time: Sound and complete for propositional Horn KBs in O(size of KB).',
+      'Role: define who the AI acts as ("First-year BEEE tutor").',
+      'Task + Context: state exact problem and given SI quantities.',
+      'Constraints + Format: forbid guesses and demand a summary table.',
     ],
     examAnswer: [
-      'Define Definite Horn Clause: Clause with exactly one positive literal ((P & Q) => R).',
-      'State the generalized Modus Ponens rule of inference.',
-      'Explain the forward chaining algorithm with premise counters.',
-      'Trace an assigned KB given ground facts step by step, showing queue contents and newly derived facts.',
+      'Write out all components of RTCF and construct one complete engineering prompt using it.',
     ],
-    slip: 'Do not use forward chaining when you only have a specific query in a huge KB; forward chaining derives every possible fact, generating vast irrelevant knowledge.',
+    slip: 'Omitting Context or Constraints, leaving the AI to invent assumed parameter values.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'FORWARD CHAINING (DATA-DRIVEN HORN INFERENCE)', 'ta') +
-          R(20, 36, 90, 40) +
-          T(65, 52, 'Facts Base', 't', 'middle') +
-          T(65, 68, '{A, B}', 'ta', 'middle') +
-          LA(110, 56, 150, 56, 'a') +
-          R(150, 36, 100, 40) +
-          T(200, 52, 'Rule Match', 't', 'middle') +
-          T(200, 68, 'A & B => C', 'ta', 'middle') +
-          LA(250, 56, 280, 56, 'a') +
-          R(280, 36, 60, 40) +
-          T(310, 60, 'Infer C', 'ta', 'middle') +
-          LA(310, 76, 310, 106, 'a') +
-          R(220, 106, 120, 40) +
-          T(280, 122, 'Rule Match 2', 't', 'middle') +
-          T(280, 138, 'C => Goal Q', 'ta', 'middle') +
-          LA(220, 126, 140, 126, 'a') +
-          R(40, 106, 100, 40, 'fa') +
-          T(90, 128, 'GOAL DERIVED!', 't', 'middle') +
-          T(180, 178, 'Linear Time O(n) · Bottom-Up Data Driven', 'ta', 'middle')
+        150,
+        T(8, 16, 'RTCF FRAMEWORK', 'ta') +
+          R(16, 42, 74, 72, 'fa') +
+          T(53, 72, 'ROLE', 'ta', 'middle') +
+          R(98, 42, 74, 72) +
+          T(135, 72, 'TASK', 'ta', 'middle') +
+          R(180, 42, 82, 72) +
+          T(221, 72, 'CONTEXT', 'ta', 'middle') +
+          R(270, 42, 74, 72, 'fa') +
+          T(307, 72, 'FORMAT', 'ta', 'middle')
       ),
-      caption: 'Forward chaining pipeline: Fact matching, rule firing, and goal derivation.',
+      caption: 'Structured RTCF specification reduces ambiguity.',
     },
   },
-
   'ai:2:4': {
     explain: [
-      'Backward Chaining is a goal-driven, top-down inference algorithm for Horn clauses.',
-      'Starting from the query goal, it finds rules whose conclusions match the goal, and recursively establishes the premises of those rules as sub-goals.',
+      'Zero-Shot prompting gives a clear instruction and constraints directly without supplying sample examples—fast for common summaries or translations (TSO 3e).',
     ],
     definition:
-      'Backward Chaining is a goal-directed recursive search algorithm that proves a target query by matching it against rule heads and recursively proving the required antecedents as sub-goals.',
-    formula: '\\text{Query } Q \\longrightarrow \\text{Find rule: } (P_1 \\land \\dots \\land P_k \\implies Q) \\longrightarrow \\text{Prove subgoals } P_1, \\dots, P_k',
+      'Zero-Shot prompting instructs a model using task instructions and constraints alone, without demonstration examples.',
     steps: [
-      'Algorithm: If goal is in known facts, return true.',
-      'Find all rules whose conclusion matches goal: premise_1 & ... & premise_k => goal.',
-      'Recursively prove each premise: call BC(KB, premise_i).',
-      'If all premises hold, return true (goal proved).',
-      'Goal-directed efficiency: Only touches rules causally relevant to the query; ignores irrelevant branches.',
+      'Provide exact task rules and output format clearly.',
+      'Test output quality; upgrade to Few-Shot if format drifts.',
     ],
     examAnswer: [
-      'Define Backward Chaining as a goal-directed, top-down inference procedure.',
-      'Compare Forward vs Backward Chaining: Forward is data-driven (good for monitoring), Backward is goal-driven (good for diagnosis and query-answering).',
-      'Illustrate with a query decomposition tree showing sub-goals and base fact matching.',
-      'Explain how memoization (caching) prevents repeating redundant proofs in backward chaining.',
+      'Define Zero-Shot prompting and write one clear engineering example.',
     ],
-    slip: 'Beware of cyclic rules: A => B and B => A can cause infinite loops in naive backward chaining without an explored goal stack.',
+    slip: 'Expecting strict custom formatting from zero-shot prompts when examples are needed.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'BACKWARD CHAINING (GOAL-DRIVEN TOP-DOWN)', 'ta') +
-          R(130, 26, 100, 30, 'fa') +
-          T(180, 44, 'Goal: Q ?', 't', 'middle') +
-          LA(180, 56, 180, 80, 'a') +
-          R(110, 80, 140, 26) +
-          T(180, 96, 'Rule: C & D => Q', 'ta', 'middle') +
-          LA(140, 106, 90, 130, 'a') +
-          LA(220, 106, 270, 130, 'a') +
-          R(40, 130, 100, 26) +
-          T(90, 146, 'Subgoal: C ?', 't', 'middle') +
-          R(220, 130, 100, 26) +
-          T(270, 146, 'Subgoal: D ?', 't', 'middle') +
-          T(90, 172, 'Fact: C (OK)', 'ta', 'middle') +
-          T(270, 172, 'Fact: D (OK)', 'ta', 'middle') +
-          T(180, 184, 'Recursively proves premises -> Goal Q is TRUE', 'ta', 'middle')
+        140,
+        T(8, 16, 'ZERO-SHOT PROMPT', 'ta') +
+          R(30, 44, 150, 62) +
+          T(105, 75, 'Instruction Only (0 Examples)', 't', 'middle') +
+          LA(180, 75, 220, 75, 'a') +
+          R(222, 44, 112, 62, 'fa') +
+          T(278, 75, 'Direct Answer', 'ta', 'middle')
       ),
-      caption: 'Backward chaining goal tree decomposing query into sub-goals.',
+      caption: 'Zero-shot relies purely on instruction clarity.',
     },
   },
-
   'ai:2:5': {
     explain: [
-      'Resolution in First-Order Logic generalizes propositional resolution by incorporating Unification—finding variable substitutions that make different logical expressions identical.',
-      'First-order sentences are converted to CNF via Skolemization before resolving.',
+      'One-Shot supplies a single Input → Output pair, while Few-Shot supplies 2–5 demonstration pairs inside the prompt so the model locks onto exact domain tone, units, or table style (TSO 3e).',
     ],
     definition:
-      'First-Order Resolution is a refutation-complete inference procedure that applies Most General Unifiers (MGU) to align differing predicate arguments, canceling complementary literals in Skolemized CNF clauses.',
-    formula: '\\text{UNIFY}(P(x, g(x)), P(A, y)) = \\{x / A, \\; y / g(A)\\}',
+      'One-Shot and Few-Shot prompting include one or several worked input–output demonstrations inside the prompt to anchor format and domain reasoning without retraining weights.',
     steps: [
-      'Step 1: Eliminate implications: $\\alpha \\implies \\beta \\to \\neg \\alpha \\lor \\beta$.',
-      'Step 2: Move \\neg inward (De Morgan for quantifiers).',
-      'Step 3: Standardize variables apart across quantifiers.',
-      'Step 4: Skolemize: Replace existential variables with Skolem functions of enclosing universal variables.',
-      'Step 5: Drop universal quantifiers and distribute \\lor over \\land to obtain clauses; resolve using UNIFY.',
+      'Pick 2–4 clean representative examples covering edge variations.',
+      'Append the new test query using identical formatting.',
     ],
     examAnswer: [
-      'Define Unification and the Most General Unifier (MGU).',
-      'Explain the "Occurs Check" problem in unification.',
-      'Define Skolemization: Explain when to use a Skolem constant vs a Skolem function.',
-      'Demonstrate First-Order Resolution on a 2-clause example, showing substitution theta and the derived resolvent.',
+      'Contrast Zero-Shot, One-Shot, and Few-Shot prompting with concrete prompt snippets.',
     ],
-    slip: 'Never introduce a Skolem constant when an existential quantifier is within the scope of a universal quantifier; you MUST use a Skolem function f(x) that captures the dependency on the universal variable.',
+    slip: 'Providing contradictory examples in a few-shot prompt, confusing the output style.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'FIRST-ORDER LOGIC RESOLUTION & UNIFICATION', 'ta') +
-          R(20, 36, 140, 32) +
-          T(90, 56, 'Knows(John, x)', 't', 'middle') +
-          R(200, 36, 140, 32) +
-          T(270, 56, '~Knows(y, Jane) v Likes(y, Jane)', 't', 'middle') +
-          L(90, 68, 180, 100) +
-          L(270, 68, 180, 100) +
-          R(80, 100, 200, 34, 'fa') +
-          T(180, 116, 'UNIFY: {y / John, x / Jane}', 'ta', 'middle') +
-          T(180, 128, 'MGU theta substitution', 't', 'middle') +
-          LA(180, 134, 180, 154, 'a') +
-          R(100, 154, 160, 26) +
-          T(180, 170, 'Resolvent: Likes(John, Jane)', 'ta', 'middle')
+        145,
+        T(8, 16, 'ONE-SHOT vs FEW-SHOT', 'ta') +
+          R(20, 42, 150, 72) +
+          T(95, 72, '1-Shot: Ex 1 → Query', 't', 'middle') +
+          R(190, 42, 150, 72, 'fa') +
+          T(265, 72, 'Few-Shot: Ex 1..3 → Query', 'ta', 'middle')
       ),
-      caption: 'First-Order Unification and Resolution cancelling complementary literals.',
+      caption: 'In-context examples guide style and notation accurately.',
     },
   },
-
   'ai:2:6': {
     explain: [
-      'Semantic Networks and Frames are graph-based, object-centered knowledge representation formalisms that organize concepts taxonomically.',
-      'They enable efficient property inheritance along IS-A and HAS-A relational hierarchies.',
+      'Multimodal foundation models accept combinations of text, circuit diagrams, handwritten screenshots, and code—supporting rapid brainstorming of prototypes and debugging steps (TSO 3f).',
     ],
     definition:
-      'Semantic Networks represent knowledge as directed graphs of conceptual nodes linked by relational arcs. Frames represent structured concepts via collections of slot-filler pairs with built-in taxonomic inheritance and procedural demons.',
-    formula: '\\text{Inheritance: } C \\xrightarrow{\\text{IS-A}} B \\xrightarrow{\\text{IS-A}} A \\implies \\text{Properties}(A) \\subseteq \\text{Properties}(C)',
+      'Multimodal AI processes and generates across multiple input/output modes (text, images, diagrams, and code) inside unified models.',
     steps: [
-      'Nodes: Represent concepts, generic classes, or individual instances (tokens).',
-      'Arcs: Represent binary predicates (e.g. CanFly(Bird), Color(Canary, Yellow)).',
-      'Inheritance Algorithm: Recursively search up the IS-A hierarchy until property is found.',
-      'Default Overrides: Local properties take precedence over inherited generalities (e.g. Penguin -> CanFly: False).',
-      'Frames: Collections of slots and fillers with procedural triggers (if-needed, if-added demons).',
+      'Upload clear diagram/code with exact unit question.',
+      'Inspect generated code line by line on compiler/bench before trusting.',
     ],
     examAnswer: [
-      'Define Semantic Networks (nodes and labeled edges) and Frames (slots and fillers).',
-      'Explain property inheritance along IS-A links.',
-      'Illustrate default reasoning and exception overrides (e.g. Birds fly, but Penguins do not).',
-      'Explain procedural attachments in frames: if-needed and if-added demons.',
+      'Describe how Multimodal AI helps first-year engineering ideation (diagram-to-notes, code-to-explanation) alongside verification limits.',
     ],
-    slip: 'Do not use semantic networks for complex quantification; semantic networks handle unary and binary relationships well, but struggle to represent disjunction (A or B) and general first-order quantifiers.',
+    slip: 'Pasting blurry unlabeled screenshots and expecting exact component values.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'SEMANTIC NETWORK (IS-A INHERITANCE)', 'ta') +
-          R(130, 26, 100, 26) +
-          T(180, 42, 'Animal', 't', 'middle') +
-          T(240, 42, 'Alive: True', 'ta') +
-          LA(180, 52, 180, 80, 'a') +
-          T(195, 68, 'IS-A', 't') +
-          R(130, 80, 100, 26) +
-          T(180, 96, 'Bird', 't', 'middle') +
-          T(240, 96, 'Wings: 2, CanFly: Yes', 'ta') +
-          LA(150, 106, 80, 134, 'a') +
-          T(95, 122, 'IS-A', 't') +
-          LA(210, 106, 280, 134, 'a') +
-          T(260, 122, 'IS-A', 't') +
-          R(30, 134, 100, 30) +
-          T(80, 150, 'Robin', 't', 'middle') +
-          T(80, 160, '(CanFly=Yes)', 'ta', 'middle') +
-          R(230, 134, 100, 30) +
-          T(280, 150, 'Penguin', 't', 'middle') +
-          T(280, 160, '(CanFly=No override)', 'ta', 'middle') +
-          T(180, 182, 'Inheritance travels upward; local overrides take precedence', 'ta', 'middle')
+        145,
+        T(8, 16, 'MULTIMODAL WORKFLOW', 'ta') +
+          R(20, 42, 130, 72) +
+          T(85, 72, 'Text + Diagram + Code', 't', 'middle') +
+          LA(150, 78, 195, 78, 'a') +
+          R(195, 42, 145, 72, 'fa') +
+          T(267, 72, 'Verified Ideation', 'ta', 'middle')
       ),
-      caption: 'Semantic Network showing taxonomic IS-A inheritance and property propagation.',
+      caption: 'Combine visual inputs with explicit engineering checks.',
     },
   },
-
   'ai:2:7': {
     explain: [
-      'A Rule-Based (Production) System is an expert system architecture consisting of a set of IF-THEN production rules, a Working Memory of current facts, and an Inference Engine.',
-      'It executes a continuous Match-Resolve-Act cycle over dynamic working memory.',
+      'Ethical study uses AI like a patient tutor to trace derivations, uncover missed edge cases, and quiz recall—never blindly copy-pasting unverified solutions into lab journals or exams (TSO 3f).',
     ],
     definition:
-      'A Rule-Based Production System is a cognitive computational model that represents domain expertise through condition-action production rules, executing an automated Match-Resolve-Act cycle over a dynamic Working Memory.',
-    formula: '\\text{Cycle: } \\text{Working Memory} \\xrightarrow{\\text{Match}} \\text{Conflict Set} \\xrightarrow{\\text{Resolve}} \\text{Fire Rule} \\xrightarrow{\\text{Act}} \\Delta(\\text{Working Memory})',
+      'Academic integrity with AI means using generative tools transparently for concept scaffolding, error diagnosis, and practice while retaining personal authorship and verification.',
     steps: [
-      'Working Memory (WM): Stores known facts, assertions, and current problem state.',
-      'Match Phase: Evaluates rule LHS conditions against WM to generate Conflict Set.',
-      'Conflict Resolution: Chooses a single winning rule using strategies like Refractoriness, Recency, Specificity, or Priority.',
-      'Act Phase: Executes RHS actions: asserts new facts, retracts obsolete facts, or performs actions.',
-      'RETE Algorithm: Compiles rule conditions into a discrimination network, eliminating redundant pattern evaluations.',
+      'Read AI explanation, close screen, and reproduce derivation by hand.',
+      'Disclose tool usage if lab policy requires and verify every test case.',
     ],
     examAnswer: [
-      'Draw the complete architectural diagram: Working Memory, Rule Base, Inference Engine.',
-      'Detail the 3 steps of the Recognize-Act cycle: Match, Conflict Resolution, Act.',
-      'List and define 4 conflict resolution strategies: Refractoriness, Recency, Specificity, Rule Priority.',
-      'Mention the RETE algorithm as the standard optimization for multi-pattern multi-object matching.',
+      'Contrast responsible study aid vs uncritical copy-pasting and explain why blind pasting harms engineering competence.',
     ],
-    slip: 'Do not confuse the Rule Base (static long-term domain rules) with the Working Memory (dynamic short-term facts that change on every cycle).',
+    slip: 'Submitting hallucinated code or equations without running or deriving them personally.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'PRODUCTION SYSTEM ARCHITECTURE (MATCH-RESOLVE-ACT)', 'ta') +
-          R(20, 36, 100, 50) +
-          T(70, 56, 'Working Memory', 't', 'middle') +
-          T(70, 72, '(Dynamic Facts)', 'ta', 'middle') +
-          R(240, 36, 100, 50) +
-          T(290, 56, 'Production Rules', 't', 'middle') +
-          T(290, 72, '(IF-THEN Base)', 'ta', 'middle') +
-          LA(120, 50, 160, 50, 'a') +
-          LA(240, 50, 200, 50, 'a') +
-          R(140, 36, 80, 50, 'fa') +
-          T(180, 56, 'Match', 't', 'middle') +
-          T(180, 72, '(RETE Net)', 'ta', 'middle') +
-          LA(180, 86, 180, 110, 'a') +
-          R(120, 110, 120, 28) +
-          T(180, 128, 'Conflict Resolution', 't', 'middle') +
-          LA(180, 138, 180, 154, 'a') +
-          R(140, 154, 80, 24) +
-          T(180, 170, 'Act (Fire)', 'ta', 'middle') +
-          P('M140 166 L50 166 L50 86', 'd') +
-          T(54, 130, 'Update WM', 'ta')
+        145,
+        T(8, 16, 'ACADEMIC INTEGRITY', 'ta') +
+          R(20, 42, 145, 72, 'fa') +
+          T(92, 72, 'Tutor Aid + Hand Solve', 'ta', 'middle') +
+          R(195, 42, 145, 72) +
+          T(267, 72, 'Blind Copy-Paste', 't', 'middle')
       ),
-      caption: 'Rule-Based Production System architecture and Match-Resolve-Act execution cycle.',
+      caption: 'Use AI to deepen understanding, never to bypass learning.',
     },
   },
 };

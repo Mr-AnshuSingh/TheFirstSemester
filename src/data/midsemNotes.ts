@@ -1012,7 +1012,7 @@ export const BEU_REAL_PAPERS_2026: BeuPaper[] = [
             "co": "CO1",
             "bl": "BL1",
             "q": "PEAS framework in rational agent architecture stands for:\n(i) Performance Measure, Environment, Actuators, Sensors\n(ii) Perception, Entity, Action, State\n(iii) Program, Execution, Algorithm, Storage\n(iv) Probability, Estimation, Accuracy, System",
-            "sol": "Answer: (i) Performance Measure, Environment, Actuators, Sensors\nExplanation: Standard 4-component specification framework for formulating task environments for intelligent agents (Russell & Norvig)."
+            "sol": "Answer: (i) Performance Measure, Environment, Actuators, Sensors\nExplanation: Standard 4-component specification framework for formulating task environments for intelligent agents in rational agent theory."
           },
           {
             "qNum": "1(b)",

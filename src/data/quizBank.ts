@@ -543,160 +543,160 @@ export const QUIZ_BANK: QuizQuestion[] = [
   // ==========================================
   // INTRODUCTION TO AI (ai) - 5 Units, 10 Questions
   // ==========================================
-  // Unit 0: Foundations & Intelligent Agents
+  // Unit 0: Foundations of AI & Data-Driven Thinking
   {
     id: 'q-ai-0-1',
     subjectId: 'ai',
     unitIndex: 0,
-    unitTitle: 'Foundations & Intelligent Agents',
-    question: 'In AI agent architecture, what does the acronym PEAS represent?',
+    unitTitle: 'Unit 1.0: Foundations of AI & Data-Driven Thinking',
+    question: 'How does empirical Machine Learning differ from traditional deterministic programming?',
     options: [
-      'Performance measure, Environment, Actuators, Sensors',
-      'Planning, Execution, Action, Strategy',
-      'Percepts, Evaluation, Algorithms, State',
-      'Probabilistic, Empirical, Analytical, Symbolic'
+      'Deterministic code takes Data + Rules → Output, whereas empirical ML takes Data + Output → Learned Rules',
+      'Deterministic code uses GPUs exclusively, whereas ML runs without data',
+      'Empirical ML forbids numeric inputs such as pixels or tokens',
+      'Traditional code automatically handles unseen noisy photos without written rules'
     ],
     answer: 0,
-    explanation: 'PEAS stands for Performance measure (how the agent is judged), Environment (external context), Actuators (output devices to act), and Sensors (input devices to perceive).'
+    explanation: 'Classical programming requires the developer to encode explicit rules manually; empirical ML learns pattern rules from paired examples of data and known outcomes.'
   },
   {
     id: 'q-ai-0-2',
     subjectId: 'ai',
     unitIndex: 0,
-    unitTitle: 'Foundations & Intelligent Agents',
-    question: 'Which kind of agent maintains an internal world model to track aspects of the environment it cannot currently observe?',
+    unitTitle: 'Unit 1.0: Foundations of AI & Data-Driven Thinking',
+    question: 'Which three pillars form the modern AI Triad powering real-world systems?',
     options: [
-      'Model-based reflex agent',
-      'Simple reflex agent',
-      'Stateless reactive agent',
-      'Random search agent'
+      'Massive Data, Hardware Acceleration (GPUs/TPUs), and Modern Algorithms',
+      'Only hand-crafted logic tables and mechanical relays',
+      'Paper archives, dial-up modems, and ASCII spreadsheets',
+      'Compulsory AGI awareness, quantum cables, and static rules'
     ],
     answer: 0,
-    explanation: 'A model-based reflex agent maintains an internal state reflecting the unobserved history of the world to make decisions in partially observable environments.'
+    explanation: 'Modern AI performance relies on large digitized datasets, fast parallel GPU/TPU compute, and scalable optimization algorithms working together.'
   },
-  // Unit 1: Problem Solving & Search Strategies
+  // Unit 1: Core Learning Paradigms & Decision Making
   {
     id: 'q-ai-1-1',
     subjectId: 'ai',
     unitIndex: 1,
-    unitTitle: 'Problem Solving & Search Strategies',
-    question: 'What condition guarantees that the A* search algorithm is admissible and optimal on graphs?',
+    unitTitle: 'Unit 2.0: Core Learning Paradigms & Decision Making',
+    question: 'Which supervised task outputs a discrete category such as "Crack vs Safe" rather than a continuous number like peak load in MW?',
     options: [
-      'The heuristic h(n) is admissible (never overestimates) and consistent (satisfies triangle inequality)',
-      'The heuristic h(n) is strictly greater than the true remaining cost',
-      'The search queue is implemented as a LIFO stack',
-      'All edge costs are strictly negative'
+      'Classification',
+      'Regression',
+      'Unsupervised Clustering',
+      'Reinforcement Policy'
     ],
     answer: 0,
-    explanation: 'On graph searches, A* is guaranteed to return the optimal shortest path if its heuristic function h(n) never overestimates the true cost to the goal (admissible) and obeys the triangle inequality h(n) ≤ c(n, a, n\') + h(n\') (consistent).'
+    explanation: 'Classification predicts discrete categorical labels, whereas Regression estimates continuous quantitative measurements.'
   },
   {
     id: 'q-ai-1-2',
     subjectId: 'ai',
     unitIndex: 1,
-    unitTitle: 'Problem Solving & Search Strategies',
-    question: 'In two-player game tree search with Alpha-Beta pruning, an alpha cutoff occurs at a MIN node when:',
+    unitTitle: 'Unit 2.0: Core Learning Paradigms & Decision Making',
+    question: 'In safety-critical structural or medical AI monitoring, what does a False Negative represent?',
     options: [
-      'The current node\'s beta value becomes less than or equal to alpha (β ≤ α)',
-      'The depth exceeds the maximum game limit',
-      'The heuristic value is zero',
-      'Both players choose cooperative strategies'
+      'A Missed Danger — failing to trigger an alert when a real hazard is present',
+      'A False Alarm — flagging a healthy bridge or patient unnecessarily',
+      'A model that generalizes accurately on new test data',
+      'An unsupervised cluster without target labels'
     ],
     answer: 0,
-    explanation: 'Alpha represents the lower bound of score MAX can achieve. When a MIN node discovers an option with value ≤ α, MAX will never choose this branch, allowing all remaining siblings to be pruned.'
+    explanation: 'A False Negative (Missed Danger) fails to flag an actual structural crack or illness, carrying much higher safety risk than a False Positive alarm.'
   },
-  // Unit 2: Knowledge Representation & Logic
+  // Unit 2: Generative AI & Prompt Engineering
   {
     id: 'q-ai-2-1',
     subjectId: 'ai',
     unitIndex: 2,
-    unitTitle: 'Knowledge Representation & Logic',
-    question: 'What is the primary difference between forward chaining and backward chaining in an inference engine?',
+    unitTitle: 'Unit 3.0: Generative AI & Prompt Engineering',
+    question: 'What do the letters in the rigorous prompt-engineering framework RTCF stand for?',
     options: [
-      'Forward chaining is data-driven (from facts to conclusions); backward chaining is goal-driven (from query to sub-goals)',
-      'Forward chaining is used only for game playing; backward chaining only for NLP',
-      'Forward chaining works only on negations; backward chaining only on disjunctions',
-      'Forward chaining requires exponential space; backward chaining requires constant space'
+      'Role, Task, Context, Constraints, Format',
+      'Random, Token, Compute, Function',
+      'Rule, Tree, Cluster, Feedback',
+      'Retrieval, Training, Cost, Fairness'
     ],
     answer: 0,
-    explanation: 'Forward chaining starts with known facts and triggers rules whose premises are satisfied to infer new facts. Backward chaining starts from a hypothesis (goal) and seeks supporting rules and facts.'
+    explanation: 'RTCF anchors prompts with Role (persona), Task (exact goal), Context (inputs), Constraints (units/limits), and Format (desired structure).'
   },
   {
     id: 'q-ai-2-2',
     subjectId: 'ai',
     unitIndex: 2,
-    unitTitle: 'Knowledge Representation & Logic',
-    question: 'In propositional resolution refutation, proving a formula φ from knowledge base KB involves:',
+    unitTitle: 'Unit 3.0: Generative AI & Prompt Engineering',
+    question: 'Why can Large Language Models produce confident-sounding hallucinations?',
     options: [
-      'Adding ¬φ to KB converted to CNF and deriving the empty clause (contradiction □)',
-      'Verifying all truth table rows are true',
-      'Replacing every implication with an equivalence',
-      'Finding an assignment where all variables are false'
+      'They statistically predict plausible next tokens within a context window rather than querying a verified fact store',
+      'They divide numbers by zero inside the GPU cache',
+      'They only read grayscale bitmap images instead of text',
+      'They lock every prompt to zero-shot templates'
     ],
     answer: 0,
-    explanation: 'Resolution refutation is a proof by contradiction: we assume ¬φ is true alongside KB. If applying resolution rules yields the empty clause (□), the assumption is false and KB ⊨ φ.'
+    explanation: 'Autoregressive next-token prediction rewards linguistic plausibility, not factual truth—making independent verification essential.'
   },
-  // Unit 3: Machine Learning & Neural Networks
+  // Unit 3: India's AI Landscape & Multidisciplinary Applications
   {
     id: 'q-ai-3-1',
     subjectId: 'ai',
     unitIndex: 3,
-    unitTitle: 'Machine Learning & Neural Networks',
-    question: 'What classic logical function cannot be learned by a single-layer perceptron with a linear decision boundary?',
+    unitTitle: 'Unit 4.0: India’s AI Landscape & Multidisciplinary Applications',
+    question: 'What primary national barrier do Project Bhashini and AI4Bharat address across India’s Digital Public Infrastructure?',
     options: [
-      'XOR (exclusive OR)',
-      'AND',
-      'OR',
-      'NOT'
+      'Breaking the vernacular digital divide through regional speech and language translation across 22+ Indian languages',
+      'Replacing all electrical substation transformers with wind turbines',
+      'Eliminating GPUs from university laboratories',
+      'Encrypting citizen passwords inside public SMS banners'
     ],
     answer: 0,
-    explanation: 'As famously shown by Minsky and Papert in 1969, the XOR function is not linearly separable and therefore cannot be solved by a single-layer perceptron without hidden layers.'
+    explanation: 'Project Bhashini provides voice-first ASR, translation, and TTS pipelines across Indian languages so citizens can access DPI services natively.'
   },
   {
     id: 'q-ai-3-2',
     subjectId: 'ai',
     unitIndex: 3,
-    unitTitle: 'Machine Learning & Neural Networks',
-    question: 'In machine learning gradient descent, what happens if the learning rate η is set excessively high?',
+    unitTitle: 'Unit 4.0: India’s AI Landscape & Multidisciplinary Applications',
+    question: 'Which five elements make up the common multidisciplinary Case Template for analyzing AI engineering cases?',
     options: [
-      'The optimization can oscillate wildly and diverge away from the minimum',
-      'The model converges to the global minimum in a single step',
-      'The gradient of the loss function becomes identically zero',
-      'The training dataset shrinks in memory'
+      'Problem, Data, AI Task Type, Benefit, Risk',
+      'Guesswork, Unverified Claims, Fabricated Citations, Hype, Bias',
+      'Voltage, Current, Impedance, Frequency, Power',
+      'Stack, Queue, Heap, Pointer, Recursion'
     ],
     answer: 0,
-    explanation: 'An oversized learning rate causes gradient descent to overshoot the valley of the cost function, causing divergence instead of convergence.'
+    explanation: 'Every engineering discipline evaluates deployments across Problem, Data, AI Task Type, Measurable Benefit, and Operational Risk.'
   },
-  // Unit 4: Natural Language, Ethics & Future of AI
+  // Unit 4: Responsible AI & Future Horizons
   {
     id: 'q-ai-4-1',
     subjectId: 'ai',
     unitIndex: 4,
-    unitTitle: 'Natural Language, Ethics & Future of AI',
-    question: 'The Turing Test assesses machine intelligence based on:',
+    unitTitle: 'Unit 5.0: Responsible AI & Future Horizons (Module 5A & 5B)',
+    question: 'Under India’s DPDP Act 2023 and DPDP Rules 2025, who is the "Data Principal" and who is the "Data Fiduciary"?',
     options: [
-      'Whether a human interrogator in blind text conversation cannot reliably distinguish machine from human responses',
-      'The raw FLOPS calculation speed of the neural network processor',
-      'Whether the machine can solve chess endgame puzzles under 3 seconds',
-      'The physical resemblance of the android to human anatomy'
+      'Data Principal is the individual citizen whose personal data is collected; Data Fiduciary is the platform/entity determining processing purpose',
+      'Data Principal is the GPU cluster; Data Fiduciary is the programming compiler',
+      'Data Principal is the tech company; Data Fiduciary is the end citizen',
+      'Both refer solely to hardware manufacturers storing e-waste'
     ],
     answer: 0,
-    explanation: 'Alan Turing proposed the Imitation Game (1950): if a human judge communicating via text cannot distinguish between a machine and a human, the machine exhibits intelligent behavior.'
+    explanation: 'The citizen owns consent and erasure rights as the Data Principal, while organizations collecting or processing personal data carry legal duties as Data Fiduciaries.'
   },
   {
     id: 'q-ai-4-2',
     subjectId: 'ai',
     unitIndex: 4,
-    unitTitle: 'Natural Language, Ethics & Future of AI',
-    question: 'Algorithmic bias in AI models most commonly arises from:',
+    unitTitle: 'Unit 5.0: Responsible AI & Future Horizons (Module 5A & 5B)',
+    question: 'If an engineer suspects deepfake voice cloning or financial synthetic-media fraud in India, which immediate verification & reporting channels apply?',
     options: [
-      'Historical biases, sampling skews, or unrepresentative demographics in training datasets',
-      'Writing the code in Python instead of C++',
-      'Using double precision floating point numbers',
-      'Excessive cooling of GPU server racks'
+      'Verify provenance via direct callback/reverse search and report financial cyber fraud on helpline 1930 or cybercrime.gov.in',
+      'Transfer money rapidly to confirm account activity',
+      'Disable multi-factor authentication on all devices',
+      'Publish unverified audio without warning colleagues'
     ],
     answer: 0,
-    explanation: 'Machine learning systems learn directly from historical data; if the input data reflects systemic inequality or skewed sampling, the model reflects and amplifies those biases.'
+    explanation: 'Immediate provenance checks (direct callback on known numbers) plus official reporting via 1930 or cybercrime.gov.in help halt synthetic-media fraud.'
   },
 
   // ==========================================

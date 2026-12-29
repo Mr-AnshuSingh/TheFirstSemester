@@ -53,9 +53,15 @@ export async function generateMetadata({ params }: TopicPageProps): Promise<Meta
   const topicTitle = stripTopicStar(unit.topics[topicIdx]);
   const tc = getTopicContent(found.subject.id, unitIdx, topicIdx);
   const canonical = `${CANONICAL_DOMAIN}${getStudyUrl(found.subject.id, unitIdx, topicIdx)}`;
+  const unitLabel =
+    (found.subject.id === 'beee' || found.subject.id === 'phy') && unitIdx === 5
+      ? 'Practical Lab'
+      : found.subject.id === 'pps'
+      ? `Lab Set ${unitIdx + 1}`
+      : `Unit ${unitIdx + 1}`;
 
   return {
-    title: `${topicTitle} — ${found.subject.co} Unit ${unitIdx + 1}`,
+    title: `${topicTitle} — ${found.subject.co} ${unitLabel}`,
     description: (tc?.definition || unit.s).slice(0, 160),
     alternates: { canonical },
     openGraph: {
@@ -83,6 +89,12 @@ export default async function TopicStudyPage({ params }: TopicPageProps) {
 
   const unit = found.subject.units[unitIdx];
   const topicTitle = stripTopicStar(unit.topics[topicIdx]);
+  const unitLabel =
+    (found.subject.id === 'beee' || found.subject.id === 'phy') && unitIdx === 5
+      ? 'Practical Lab'
+      : found.subject.id === 'pps'
+      ? `Lab Set ${unitIdx + 1}`
+      : `Unit ${unitIdx + 1}`;
 
   return (
     <SemesterOneWorkspace
@@ -94,7 +106,7 @@ export default async function TopicStudyPage({ params }: TopicPageProps) {
         { label: 'Home', href: '/' },
         { label: 'Study', href: '/study' },
         { label: found.subject.co, href: getStudyUrl(found.subject.id) },
-        { label: `Unit ${unitIdx + 1}`, href: getStudyUrl(found.subject.id, unitIdx) },
+        { label: unitLabel, href: getStudyUrl(found.subject.id, unitIdx) },
         { label: topicTitle },
       ]}
     />

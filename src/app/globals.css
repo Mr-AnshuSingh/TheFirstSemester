@@ -2663,8 +2663,16 @@ html.xmas-swap *::after {
   .xf-cap,
   .logo-snow-cap,
   .xt-tip,
-  .xt-pop {
+  .xt-pop,
+  .no-print,
+  #units,
+  #study [data-testid="study-tabs-bar"] {
     display: none !important;
+  }
+
+  .solution-panel,
+  details > *:not(summary) {
+    display: block !important;
   }
 }
 

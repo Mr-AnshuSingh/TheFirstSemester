@@ -447,14 +447,14 @@ export async function runTutorContextChecks(): Promise<boolean> {
     const res = await POST(req);
     const data = await res.json();
     const hasFiveSections =
-      data.answer?.includes('### Answer in one line') &&
-      data.answer?.includes('### Step by step') &&
-      data.answer?.includes('### Formula used') &&
-      data.answer?.includes('### Common slip') &&
-      data.answer?.includes('### How to write it for full marks');
+      data.answer?.includes('### Proposal in Simple Daily Life Context') &&
+      data.answer?.includes('### Natural Acceptance Inner Check') &&
+      data.answer?.includes('### Self (I) vs Body / Harmony / Value Breakdown') &&
+      data.answer?.includes('### Campus or Engineering Workplace Application') &&
+      data.answer?.includes('### Framework Vocabulary Trap');
 
     assertCheck(
-      'Mock case: No API key returns offline_template with 5-section layout',
+      'Mock case: No API key returns offline_template with subject-native 5-section layout',
       res.status === 200 && data.source === 'offline_template' && data.isLiveAi === false && hasFiveSections,
       true,
       true

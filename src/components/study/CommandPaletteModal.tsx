@@ -185,12 +185,19 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
       });
 
       s.units.forEach((u, uIdx) => {
+        const isLabUnit = (s.id === 'beee' || s.id === 'phy') && uIdx === 5;
+        const unitShort = isLabUnit ? 'Lab' : s.id === 'pps' ? `Set ${uIdx + 1}` : `U${uIdx + 1}`;
+        const unitLong = isLabUnit
+          ? 'Practical Lab'
+          : s.id === 'pps'
+          ? `Lab Set ${uIdx + 1}`
+          : `Unit ${uIdx + 1}`;
         list.push({
           id: `unit-${s.id}-${uIdx}`,
           type: 'unit',
-          title: `${s.co} U${uIdx + 1}: ${u.t}`,
+          title: `${s.co} ${unitShort}: ${u.t}`,
           subtitle: `${u.h} · ${u.topics.length} syllabus topics`,
-          badge: 'Unit',
+          badge: isLabUnit || s.id === 'pps' ? 'Lab' : 'Unit',
           onSelect: () => {
             onClose();
             onSelectSubjectUnit(sIdx, uIdx);
@@ -205,7 +212,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
             id: `top-${s.id}-${uIdx}-${tIdx}`,
             type: 'topic',
             title: cleanTop,
-            subtitle: `${s.co} · Unit ${uIdx + 1}: ${u.t} ${star ? '(High Yield ★)' : ''}`,
+            subtitle: `${s.co} · ${unitLong}: ${u.t} ${star ? '(High Yield ★)' : ''}`,
             badge: star ? 'Topic ★' : 'Topic',
             onSelect: () => {
               onClose();
@@ -222,7 +229,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         id: `pps-${exp.id}`,
         type: 'pps',
         title: `PPS ${exp.codeNum}: ${exp.title}`,
-        subtitle: `${exp.language} Code & Live Execution · Unit ${exp.unitIndex + 1}`,
+        subtitle: `${exp.language} Code & Live Execution · Lab Set ${exp.unitIndex + 1}`,
         badge: 'PPS Lab',
         onSelect: () => {
           const ppsIdx = subjects.findIndex((s) => s.id === 'pps');

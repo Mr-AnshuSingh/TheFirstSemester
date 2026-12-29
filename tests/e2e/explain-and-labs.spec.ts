@@ -70,7 +70,7 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     // 3D #stage docks inside the first matched topic (Math U1 Topic 4: Consistency), NOT forced onto unmatched Topic 1
     const firstTopicCard = page.getByTestId('explain-topic-0');
     await expect(firstTopicCard).toBeVisible();
-    await expect(firstTopicCard).toContainText('coming soon');
+    await expect(firstTopicCard).toContainText('Concept Breakdown');
     await expect(page.getByTestId('topic-sync-3d-0')).toHaveCount(0);
 
     const matchedDefaultCard = page.getByTestId('explain-topic-3');
@@ -167,12 +167,15 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(facBox!.x).toBeLessThanOrEqual(subjectLineBox!.x + 12);
     await expect(page.locator('#units')).toContainText('Topics (8)');
 
-    // 2D diagram is hidden in Explain and cleanly rendered in Notes with non-overlapping Inductor vs Capacitor labels
+    // Live 2D canvas diagram is hidden in Explain and rendered in Notes; Static Vector Sketch dialog keeps non-overlapping Inductor vs Capacitor labels
     await expect(page.locator('#tab-content [data-testid="topic-2d-diagram"]')).toHaveCount(0);
     await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
     await expect(page.getByTestId('notes-2d-diagram-0')).toBeVisible();
+    await expect(page.locator('[data-testid="notes-2d-diagram-0"] canvas')).toBeVisible();
+    await page.locator('[data-testid="notes-2d-diagram-0"] button:has-text("Static Vector Sketch")').click();
+    await expect(page.locator('[role="dialog"] .dg-themed svg')).toBeVisible();
     const svgMetrics = await page.evaluate(() => {
-      const svg = document.querySelector('[data-testid="notes-2d-diagram-0"] svg');
+      const svg = document.querySelector('[role="dialog"] .dg-themed svg');
       if (!svg) return null;
       const texts = Array.from(svg.querySelectorAll('text')).map((el) => {
         const b = (el as SVGTextElement).getBBox();
@@ -195,6 +198,7 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(svgMetrics).not.toBeNull();
     expect(svgMetrics!.ind!.right).toBeLessThanOrEqual(svgMetrics!.cap!.x);
     expect(svgMetrics!.footer!.right).toBeLessThanOrEqual(svgMetrics!.svgViewBoxWidth);
+    await page.locator('[role="dialog"] button[aria-label="Close diagram preview"]').click();
 
     // Separate BEEE Practical tab switches units exclusively to BEEE Lab (LE 1-16)
     await page.getByTestId('header-tab-beee-practical').click();

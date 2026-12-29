@@ -184,14 +184,14 @@ test.describe('AI Tutor Safe KaTeX Rendering & Resilience', () => {
     const offlineBadge = page.locator('text=Offline Syllabus Grounded');
     await expect(offlineBadge.first()).toBeVisible();
 
-    // Verify all 5 structured sections are rendered
+    // Verify all 5 structured subject-native sections are rendered (Math-I)
     const answerContainer = page.locator('#tab-content');
     const answerText = await answerContainer.innerText();
-    expect(answerText).toContain('Answer in one line');
-    expect(answerText).toContain('Step by step');
-    expect(answerText).toContain('Formula used');
-    expect(answerText).toContain('Common slip');
-    expect(answerText).toContain('How to write it for full marks');
+    expect(answerText).toContain('Theorem / Criterion Applicability Check');
+    expect(answerText).toContain('Step-by-Step Symbolic / Row-Operation Trace');
+    expect(answerText).toContain('Boxed Exact Result & Edge Cases');
+    expect(answerText).toContain('10-Second Sanity Cross-Check');
+    expect(answerText).toContain('Matching Method Link');
 
     // Verify unit diagrams section is visible
     const diagramsTitle = page.locator('text=From this unit\'s notes');
@@ -234,7 +234,7 @@ test.describe('AI Tutor Safe KaTeX Rendering & Resilience', () => {
     await expect(notesTab).toHaveClass(/on/);
 
     // Verify Notes tab content is displayed
-    const notesHeader = page.locator('h3:has-text("Exam Revision Notes")');
+    const notesHeader = page.locator('h3:has-text("Study Notebook")');
     await expect(notesHeader.first()).toBeVisible();
   });
 

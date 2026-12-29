@@ -10,14 +10,14 @@ test.describe('Worked Examples 100% Coverage & Modal Export', () => {
   }) => {
     await page.goto('/');
 
-    // 1. Verify Exam Model Worked Problem on default tab (Tab 0: Explain)
-    const workedCard = page.locator('.we, .worked-problem-box, :is(h3, h4):has-text("Exam Model Worked Problem")');
+    // 1. Verify Unit Worked Numerical Problem on default tab (Tab 0: Explain)
+    const workedCard = page.locator('.we, .worked-problem-box, :is(h3, h4):has-text("Unit Worked Numerical Problem")');
     await expect(workedCard.first()).toBeVisible();
 
     // Verify presence of step numbers and boxed final answer
     const tabContent = page.locator('#tab-content');
     const tabText = await tabContent.innerText();
-    expect(tabText).toContain('Exam Model Worked Problem');
+    expect(tabText).toContain('Unit Worked Numerical Problem');
     expect(tabText).toContain('Star–Delta Transformation');
 
     // 2. Open All Notes Modal from Header Tools dropdown
@@ -42,7 +42,7 @@ test.describe('Worked Examples 100% Coverage & Modal Export', () => {
     await expect(modal.locator('text=Rank of Matrix').first()).toBeVisible();
     await expect(modal.locator('text=Lagrange Mean Value Theorem').first()).toBeVisible();
     await expect(modal.locator('text=Star–Delta Transformation').first()).toBeVisible();
-    await expect(modal.locator('text=PEAS Specification').first()).toBeVisible();
+    await expect(modal.locator('text=RTCF Prompt Blueprint').first()).toBeVisible();
 
     // Close modal via Escape key
     await page.keyboard.press('Escape');

@@ -1,370 +1,297 @@
 import { TopicContent, UnitStory } from '@/types/syllabus';
 
-/* ---------- SVG Builder Helpers ---------- */
 const S = (w: number, h: number, b: string) =>
   `<svg viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" class="w-full h-auto">${b}</svg>`;
-const L = (a: number, b: number, c: number, d: number, k = 'l') =>
-  `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="${k}"/>`;
 const escT = (s: string) =>
   String(s).replace(/&(?!(lt|gt|amp);)/g, '&amp;').replace(/</g, '&lt;');
 const T = (x: number, y: number, s: string, k = 't', an = 'start') =>
   `<text x="${x}" y="${y}" class="${k}" text-anchor="${an}">${escT(s)}</text>`;
-const P = (d: string, k = 'l', m = '') =>
-  `<path d="${d}" class="${k}" ${m}/>`;
-const C = (x: number, y: number, r: number, k = 'l') =>
-  `<circle cx="${x}" cy="${y}" r="${r}" class="${k}"/>`;
 const R = (x: number, y: number, w: number, h: number, k = 'l') =>
   `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${k}"/>`;
 const LA = (a: number, b: number, c: number, d: number, k = 'a') =>
   `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" class="${k}" marker-end="url(#ar)"/>`;
 
-/* ---------- AI UNIT STORIES (5 Units) ---------- */
 export const AI_UNIT_STORIES: Record<string, UnitStory> = {
   'ai:0': {
     whatItIs:
-      'Artificial Intelligence is the science and engineering of designing rational computational agents—systems that perceive their environment through sensors, reason about internal and external states, and execute actions via actuators to achieve desired goals.',
+      'Foundations of Data-Driven Thinking explains why modern AI flipped software from writing manual rules to learning rules directly from data, powered by massive datasets, GPU compute, and digitized signals.',
     whyItMatters:
-      'From autonomous driving and aircraft collision avoidance to algorithmic drug discovery and smart electrical grids, intelligent agents automate decision-making under uncertainty at speeds and scales beyond human capacity.',
+      'Every engineering application—from voice translation on phone chips to structural crack detection—begins by choosing whether fixed rules suffice or data-driven pattern learning is needed.',
     howItWorks:
-      'Every agent is modeled by the PEAS framework (Performance measure, Environment, Actuators, Sensors). Agents evolve across five structural tiers: simple reflex (condition-action lookup), model-based (tracks hidden history), goal-based (forward planning), utility-based (balances trade-offs), and learning agents (self-improves through reward/critic loops).',
+      'Real-world inputs (images as pixel arrays, sound as sampled waveforms, text as integer tokens) enter the AI Lifecycle: formulate problem, gather clean data, train/validate a model, and monitor deployment.',
   },
   'ai:1': {
     whatItIs:
-      'Problem solving by search models complex goals as navigating a directed graph of states, transitions, path costs, and goal conditions from an initial state to a target state.',
+      'Core Learning Paradigms separates how machines acquire patterns—Supervised (labeled answers), Unsupervised (hidden clusters), and Reinforcement (reward feedback)—alongside model generalization.',
     whyItMatters:
-      'GPS navigation routing, robotic motion planning, VLSI chip routing, puzzle solving, and game AI all boil down to graph search algorithms that find optimal or near-optimal solutions under strict memory and time limits.',
+      'Choosing Classification vs Regression vs Clustering decides both the data you collect and the safety risks you face between False Alarms and Missed Dangers.',
     howItWorks:
-      'Uninformed algorithms explore blindly: BFS guarantees shortest hop paths using FIFO queues (high O(b^d) memory), while DFS plunges deeply with LIFO stacks (O(bm) memory). Informed algorithms use heuristics: Greedy Best-First pursues lowest h(n), while A* evaluates f(n) = g(n) + h(n), guaranteeing optimality if h is admissible. In adversarial games, Minimax with Alpha-Beta pruning evaluates optimal minimax values while discarding subtrees that cannot influence the final decision.',
+      'A good model learns smooth underlying boundaries that work on unseen test cases rather than overfitting noise in the training set.',
   },
   'ai:2': {
     whatItIs:
-      'Knowledge representation and reasoning formalizes human domain knowledge into symbolic logic structures (Propositional Logic, First-Order Predicate Logic, Horn Clauses, Semantic Nets) enabling machines to perform automated deduction and theorem proving.',
+      'Generative AI shifts from predicting a single label to predicting the next statistical token across text, code, and images using large foundation models.',
     whyItMatters:
-      'Unlike black-box statistical models, logic-based reasoning systems provide 100% mathematically verifiable, explainable conclusions essential in legal compliance, safety-critical medical protocols, and formal software verification.',
+      'Engineers rely on LLMs daily for ideation and explanation—yet fluent outputs can still invent wrong numbers or citations unless controlled via RTCF prompting and verification.',
     howItWorks:
-      'Statements are converted into Conjunctive Normal Form (CNF). Resolution refutation negates the candidate query and repeatedly cancels complementary literals (A ∨ B and ¬A ∨ C yielding B ∨ C) until deriving the empty clause (contradiction). Forward chaining infers new facts from data, whereas backward chaining starts at the goal to trace supporting evidence.',
+      'Structured RTCF prompts (Role, Task, Context, Constraints, Format) paired with zero-, one-, or few-shot examples focus generation while keeping human fact-checking intact.',
   },
   'ai:3': {
     whatItIs:
-      'Reasoning under uncertainty provides probabilistic frameworks to make rational inferences when real-world data is noisy, incomplete, ambiguous, or partially observed.',
+      'India’s AI Landscape connects sovereign digital infrastructure (IndiaAI Mission, Project Bhashini, UPI, AgriStack, ABDM) with real-world domain engineering across every B.Tech discipline.',
     whyItMatters:
-      'Medical symptoms do not guarantee a single disease; weather readings carry instrument drift; sensor noise corrupts robot localization. Deterministic Boolean logic fails when observations have probabilities rather than absolutes.',
+      'Population-scale impact requires multilingual access and domain grounding, not isolated lab models.',
     howItWorks:
-      'Bayes’ theorem updates prior probabilities into posterior beliefs upon observing evidence: P(H|E) = [P(E|H) · P(H)] / P(E). Bayesian Belief Networks represent conditional dependencies via Directed Acyclic Graphs, factorizing joint probability tables into compact local conditional distributions. Fuzzy logic replaces binary {0, 1} truth with continuous membership functions μ ∈ [0, 1].',
+      'Each engineering case follows a 5-part analysis: Problem, Domain Data, AI Task Type, Measurable Benefit, and Operational Risk.',
   },
   'ai:4': {
     whatItIs:
-      'Machine Learning empowers computational models to extract patterns, formulate predictive decision boundaries, and optimize actions directly from data without hand-crafted symbolic rules.',
+      'Responsible AI & Future Horizons examines algorithmic fairness, deepfake defence (1930 helpline), data privacy mandates under DPDP Act 2023 / Rules 2025, Green AI footprints, and Agentic/Physical/Edge AI.',
     whyItMatters:
-      'Speech recognition, autonomous vision, natural language translation, fraud detection, and industrial robotics cannot be solved with hardcoded if-else statements due to combinatorial complexity.',
+      'Modern engineers are legally and ethically accountable for privacy consent, bias audits, energy/water cost, and human oversight in safety-critical deployments.',
     howItWorks:
-      'Learning divides into supervised (labeled data for classification and regression), unsupervised (clustering via k-means without labels), and reinforcement learning (reward-driven policies). Neural networks compute weighted sums passed through non-linear activation functions, updating weights via gradient descent. Modern deployment demands ethical considerations regarding algorithmic bias and data fairness.',
+      'Apply the integrated Responsible-AI Case Clinic checklist—Bias, Verification, DPDP Consent, Sustainability, and Human Accountability—to every automated workflow.',
   },
 };
 
-/* ---------- AI UNIT 0 TOPIC CONTENT (6 Topics) ---------- */
 export const AI_UNIT0_TOPICS: Record<string, TopicContent> = {
   'ai:0:0': {
     explain: [
-      'Artificial Intelligence (AI) is the computational study of synthesizing rational behavior—building systems that perceive their environment, think, and take actions that maximize their probability of success.',
-      'Historically classified into 4 quadrants: Thinking Humanly (cognitive modeling), Thinking Rationally (laws of thought/logic), Acting Humanly (Turing Test), and Acting Rationally (rational agents).',
-      'The modern rational agent paradigm prioritizes acting rationally under uncertainty rather than mimicking human cognitive mistakes.',
+      'Narrow AI (Weak AI) is engineered to perform one well-defined task extraordinarily well—like routing UPI fraud scores, translating Hindi speech, or spotting lung nodules—without understanding anything outside that task.',
+      'Artificial General Intelligence (AGI) refers to a hypothetical system matching flexible human reasoning across unrelated domains. Today’s everyday systems, including chatbots and chess engines, are all Narrow AI.',
     ],
     definition:
-      'Artificial Intelligence is the science and engineering of making intelligent machines, especially intelligent computer programs, that can perceive, synthesize, infer information, and execute rational actions to achieve specified goals.',
-    formula: '\\text{Rationality} \\iff \\max_{a \\in A} \\mathbb{E}[U(s\') \\mid \\text{percept sequence}]',
+      'Narrow AI performs specialized pattern recognition or generation within one bounded domain, whereas General AI (AGI) denotes hypothetical human-level adaptability across arbitrary domains (TSO 1a).',
+    formula: '\\text{Deployed Systems Today} \\subset \\text{Narrow AI} \\neq \\text{General AI (AGI)}',
     steps: [
-      'Turing Test (1950): Interrogator communicates via terminal with a machine and a human. If interrogator cannot reliably tell which is which, the machine passes.',
-      'Dartmouth Workshop (1956): John McCarthy, Marvin Minsky, Nathaniel Rochester, and Claude Shannon coined "Artificial Intelligence".',
-      'Symbolic AI Era (1950s-1970s): Logic Theorist, General Problem Solver (GPS), microworlds; suffered from combinatorial explosion.',
-      'AI Winters (1974-1980, 1987-1993): Caused by overpromising, rigid rule bases, and compute limitations.',
-      'Modern Deep Learning (2012-present): Convergence of massive datasets, GPUs, and multi-layer neural networks.',
+      'State Narrow AI with two concrete engineering examples (spam filter, vision defect detector).',
+      'Contrast with AGI (transfers learning across unfamiliar tasks without task-specific retraining).',
+      'Debunk common misconceptions: fluency in text chat does not equal consciousness or general agency.',
     ],
     examAnswer: [
-      'Define AI across Russell & Norvig’s 4 dimensions: Thinking Humanly vs Rationally; Acting Humanly vs Rationally.',
-      'Explain the Turing Test and its necessary subfields (NLP, Knowledge Representation, Automated Reasoning, Machine Learning).',
-      'Cite the Dartmouth Workshop (1956) where John McCarthy officially coined the discipline.',
-      'State the modern rational agent paradigm: Acting rationally means selecting the action that maximizes expected utility.',
+      'Define Narrow AI vs General AI cleanly and cite two real-world Narrow AI systems.',
+      'Explain why an LLM still belongs to Narrow/Foundation AI rather than human consciousness.',
     ],
-    slip: 'Do not confuse "thinking humanly" (matching human psychological errors and biases) with "acting rationally" (maximizing expected utility mathematically).',
+    slip: 'Assuming a fluent conversational AI understands real-world physics or possesses human consciousness.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'AI HISTORICAL EVOLUTION & 4 QUADRANTS', 'ta') +
-          R(20, 32, 150, 48) +
-          T(95, 52, 'Thinking Humanly', 't', 'middle') +
-          T(95, 68, '(Cognitive Science)', 'ta', 'middle') +
-          R(190, 32, 150, 48) +
-          T(265, 52, 'Thinking Rationally', 't', 'middle') +
-          T(265, 68, '(Laws of Logic)', 'ta', 'middle') +
-          R(20, 90, 150, 48) +
-          T(95, 110, 'Acting Humanly', 't', 'middle') +
-          T(95, 126, '(Turing Test)', 'ta', 'middle') +
-          R(190, 90, 150, 48) +
-          T(265, 110, 'Acting Rationally', 't', 'middle') +
-          T(265, 126, '(Rational Agents ★)', 'ta', 'middle') +
-          L(20, 158, 340, 158, 'l') +
-          C(30, 158, 4, 'fa') +
-          T(30, 174, '1950: Turing', 't') +
-          C(110, 158, 4, 'fa') +
-          T(110, 184, '1956: Dartmouth', 'ta') +
-          C(190, 158, 4, 'fa') +
-          T(190, 174, '1980s: Expert', 't') +
-          C(270, 158, 4, 'fa') +
-          T(270, 184, '2012: Deep Net', 'ta') +
-          C(335, 158, 4, 'fa') +
-          T(335, 174, 'Now', 't', 'end')
+        160,
+        T(8, 16, 'NARROW AI vs GENERAL AI', 'ta') +
+          R(18, 36, 150, 96, 'fa') +
+          T(93, 60, 'NARROW AI (Today)', 'ta', 'middle') +
+          T(93, 84, 'UPI fraud · Bhashini', 't', 'middle') +
+          T(93, 102, 'Single bounded task', 't', 'middle') +
+          R(192, 36, 150, 96) +
+          T(267, 60, 'GENERAL AI (AGI)', 'ta', 'middle') +
+          T(267, 84, 'Cross-domain reason', 't', 'middle') +
+          T(267, 102, 'Hypothetical future', 't', 'middle')
       ),
-      caption: 'Historical timeline and 4-quadrant definition matrix of Artificial Intelligence.',
+      caption: 'All deployed systems today operate inside Narrow AI boundaries.',
     },
   },
-
   'ai:0:1': {
     explain: [
-      'Artificial Intelligence is built upon multi-disciplinary foundations: Philosophy (formal logic, theories of mind), Mathematics (logic, computability, probability), Economics (decision theory, game theory), Neuroscience (biological neurons), and Cognitive Science (human reasoning models).',
-      'Mathematics supplied three pillars: Logic (Boole, Frege, Gödel), Computability (Turing machines, Church-Turing thesis), and Probability (Bayes).',
+      'In deterministic programming, the engineer supplies explicit Data and hand-coded Rules (`if temp > 80 alert`) to compute Output.',
+      'Empirical data-driven learning flips the direction: you supply large Data paired with known Output examples, and the learning algorithm infers the Rules automatically (TSO 1b).',
     ],
     definition:
-      'Foundations of AI encompass the mathematical, philosophical, neurological, and computational principles that define knowledge representation, logical deduction, algorithmic tractability, and expected utility maximization.',
-    formula: '\\text{AI} = \\text{Logic} + \\text{Computability} + \\text{Probability} + \\text{Utility Theory} + \\text{Neuro-Cognition}',
+      'The Paradigm Shift replaces hand-authored conditional rules (Data + Rules → Output) with empirical learning that extracts generalizable decision rules directly from examples (Data + Output → Learned Rules).',
+    formula: '\\text{Classic: } (\\text{Data}, \\text{Rules}) \\to \\text{Output} \\quad|\\quad \\text{ML: } (\\text{Data}, \\text{Output}) \\to \\text{Model Rules}',
     steps: [
-      'Philosophy: Solved how mind emerges from physical brain; established epistemology and formal syllogisms.',
-      'Mathematics: Gödel showed true statements exist that cannot be proved; Turing proved undecidability of halting problem.',
-      'Intractability & NP-Completeness: Cook and Karp showed exponential search cannot always be avoided, necessitating heuristics.',
-      'Economics: von Neumann & Morgenstern formulated Expected Utility Theory: $EU(a) = \\sum P(s\'|a,e) U(s\')$.',
-      'Neuroscience: McCulloch & Pitts (1943) built the first mathematical model of biological synaptic thresholds.',
+      'Identify when explicit rules suffice (payroll tax formula, Ohm’s law calculation).',
+      'Identify when empirical ML shines (handwriting, voice recognition, subtle crack patterns).',
     ],
     examAnswer: [
-      'List and elaborate at least 4 contributing disciplines: Philosophy, Mathematics, Economics, Neuroscience/Cognitive Science.',
-      'For Mathematics: Mention Logic (Boolean/Predicate), Computability (Turing machines, NP-completeness), and Probability (Bayes).',
-      'For Economics: Cite Decision Theory and von Neumann-Morgenstern Expected Utility Theory.',
-      'For Neuroscience: Note the McCulloch-Pitts artificial neuron model (1943) simulating biological synaptic thresholds.',
+      'Draw the side-by-side Data+Rules vs Data+Output block comparison cleanly.',
+      'Explain why hand-written if-else rules fail on noisy images or speech.',
     ],
-    slip: 'Do not just write "computers make AI". AI is primarily a mathematical and cognitive framework; computing hardware is merely the execution substrate.',
+    slip: 'Using heavy ML for deterministic formula problems where exact code is cheaper and 100% exact.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'INTERDISCIPLINARY PILLARS OF AI', 'ta') +
-          C(180, 100, 36, 'fa') +
-          T(180, 96, 'AI', 't', 'middle') +
-          T(180, 110, 'CORE', 'ta', 'middle') +
-          R(20, 26, 100, 34) +
-          T(70, 48, 'Philosophy', 't', 'middle') +
-          LA(110, 60, 150, 84, 'a') +
-          R(240, 26, 100, 34) +
-          T(290, 48, 'Mathematics', 't', 'middle') +
-          LA(250, 60, 210, 84, 'a') +
-          R(15, 136, 105, 34) +
-          T(67, 158, 'Neuroscience', 't', 'middle') +
-          LA(115, 140, 150, 116, 'a') +
-          R(240, 136, 105, 34) +
-          T(292, 158, 'Economics', 't', 'middle') +
-          LA(245, 140, 210, 116, 'a') +
-          T(180, 182, 'Logic · Computability · Utility · Neurons', 'ta', 'middle')
+        160,
+        T(8, 16, 'PARADIGM SHIFT', 'ta') +
+          R(18, 40, 140, 48) +
+          T(88, 60, 'Data + Rules', 't', 'middle') +
+          T(88, 76, '→ Output', 't', 'middle') +
+          R(200, 40, 142, 48, 'fa') +
+          T(271, 60, 'Data + Output', 'ta', 'middle') +
+          T(271, 76, '→ Learned Rules', 't', 'middle') +
+          LA(158, 64, 200, 64, 'a') +
+          T(180, 130, 'ML learns rules directly from paired examples', 't', 'middle')
       ),
-      caption: 'Interdisciplinary foundational pillars converging into modern Artificial Intelligence.',
+      caption: 'Deterministic programming vs empirical data-driven learning.',
     },
   },
-
   'ai:0:2': {
     explain: [
-      'An agent is anything that perceives its environment through sensors and acts upon that environment through actuators.',
-      'Rational agents act so as to achieve the best outcome or best expected outcome under uncertainty. PEAS (Performance measure, Environment, Actuators, Sensors) is the mandatory formal specification for any intelligent agent.',
+      'Although core learning ideas existed decades ago, modern AI surged only when three pillars matured together: massive digitized datasets, parallel GPU/TPU compute, and scalable optimization algorithms (TSO 1c).',
+      'Without any leg of this AI Triad—clean data, fast matrix hardware, or stable algorithms—training stalls.',
     ],
     definition:
-      'An intelligent agent is an autonomous entity that directs its activity towards achieving goals by perceiving its environment through sensors and executing actions via actuators. Its specification is formally defined using the PEAS framework.',
-    formula: 'f: \\mathcal{P}^* \\longrightarrow \\mathcal{A}, \\quad \\text{Agent} = \\text{Architecture} + \\text{Program}',
+      'The AI Triad consists of three interdependent engines behind modern AI performance: (1) Massive diverse Datasets, (2) Hardware Acceleration (GPUs/TPUs), and (3) Efficient Learning Algorithms.',
+    formula: '\\text{Modern AI Performance} = \\text{Data} \\times \\text{Compute (GPU/TPU)} \\times \\text{Algorithms}',
     steps: [
-      'Percept Sequence: Complete historical sequence of everything the agent has perceived (\\mathcal{P}^*).',
-      'Rationality criteria: Depends on the performance measure, prior knowledge of environment, available actions, and percept sequence to date.',
-      'Performance Measure: Objective external metric for measuring success, designed around desired environmental states (not internal agent motions).',
-      'Automated Taxi PEAS: P = safe, fast, legal, comfortable, max profit; E = roads, traffic, pedestrians, weather; A = steering, accelerator, brake, horn; S = cameras, sonar, speedometer, GPS, accelerometer.',
-      'Vacuum Cleaner PEAS: P = cleanliness, power efficiency, time; E = floor, obstacles, dirt; A = wheels, brushes, suction motor; S = bump sensor, dirt sensor, cliff sensor.',
+      'Explain why GPUs accelerate matrix multiplies across thousands of cores vs sequential CPUs.',
+      'Explain why clean, representative data bounds accuracy more than algorithm tweaks.',
     ],
     examAnswer: [
-      'Draw the Agent-Environment feedback loop with Sensors, Percepts, Actuators, Actions.',
-      'State the formula f: P* -> A and define Percept Sequence vs Instantaneous Percept.',
-      'Define Rationality: maximizing expected performance measure, distinct from omniscience, clairvoyance, or success.',
-      'Construct a complete 4-column PEAS table for an assigned system (e.g. Automated Taxi or Vacuum Cleaner).',
+      'Draw the 3-node AI Triad triangle linking Data, Compute, and Algorithms.',
+      'Give one concrete reason why each leg mattered for modern AI breakthroughs.',
     ],
-    slip: 'Do not confuse the agent function (mathematical abstract mapping) with the agent program (the concrete runnable code). Never design performance measures based on agent behavior; design them around real-world environmental outcomes.',
+    slip: 'Crediting only algorithms while forgetting massive labeled datasets and GPU parallelism.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'AGENT-ENVIRONMENT INTERACTION & PEAS', 'ta') +
-          R(30, 40, 110, 90) +
-          T(85, 68, 'AGENT', 't', 'middle') +
-          T(85, 88, 'Agent Program', 'ta', 'middle') +
-          T(85, 108, 'f: P* -> A', 't', 'middle') +
-          R(220, 40, 110, 90) +
-          T(275, 78, 'ENVIRONMENT', 't', 'middle') +
-          T(275, 98, '(World / Domain)', 'ta', 'middle') +
-          LA(220, 60, 140, 60, 'a') +
-          T(180, 52, 'Sensors (Percepts)', 'ta', 'middle') +
-          LA(140, 110, 220, 110, 'a') +
-          T(180, 126, 'Actuators (Actions)', 'ta', 'middle') +
-          R(20, 148, 320, 32) +
-          T(30, 168, 'PEAS:', 'ta') +
-          T(75, 168, 'Performance · Environment · Actuators · Sensors', 't')
+        170,
+        T(8, 16, 'THE AI TRIAD', 'ta') +
+          R(115, 28, 130, 34, 'fa') +
+          T(180, 49, 'MASSIVE DATA', 'ta', 'middle') +
+          R(20, 108, 140, 36) +
+          T(90, 130, 'GPU / TPU COMPUTE', 't', 'middle') +
+          R(200, 108, 140, 36) +
+          T(270, 130, 'ALGORITHMS', 't', 'middle') +
+          LA(140, 62, 95, 108, 'a') +
+          LA(220, 62, 265, 108, 'a')
       ),
-      caption: 'Agent-Environment interaction loop and PEAS structural taxonomy.',
+      caption: 'Three pillars powering modern data-driven AI.',
     },
   },
-
   'ai:0:3': {
     explain: [
-      'The character of the environment largely dictates the design and complexity of the agent program.',
-      'Russell & Norvig classify environments along six fundamental orthogonal dimensions: Observable, Deterministic, Episodic, Static, Discrete, and Single-agent.',
+      'Computers cannot see photos or hear speech directly—everything physical is converted into grids or sequences of numbers (TSO 1d).',
+      'A grayscale image becomes a 2D array of pixel intensities (`0–255`), RGB color becomes 3 stacked grids, and audio becomes amplitude samples taken thousands of times per second.',
     ],
     definition:
-      'Environment classification is the systematic categorization of an agent’s operating domain across observability, determinism, episodic nature, dynamism, discreteness, and agent population to dictate appropriate algorithmic architecture.',
-    formula: '\\text{Hardest Environment} = \\text{Partially Observable} + \\text{Stochastic} + \\text{Sequential} + \\text{Dynamic} + \\text{Continuous} + \\text{Multi-Agent}',
+      'Digitization maps continuous physical sights and sounds into finite numerical arrays: pixel brightness grids for images and sampled time-series waveforms for audio.',
+    formula: '\\text{RGB Image Values} = \\text{Width} \\times \\text{Height} \\times 3 \\text{ channels } (0\\text{–}255)',
     steps: [
-      'Fully vs Partially Observable: Can sensors detect the complete environmental state at each point in time? (Chess = Fully; Driving = Partially).',
-      'Deterministic vs Stochastic: Is next state completely determined by current state and action? (Chess = Deterministic; Taxi driving = Stochastic).',
-      'Episodic vs Sequential: Does current decision affect future decisions? (Part inspection = Episodic; Maze = Sequential).',
-      'Static vs Dynamic: Does environment change while agent is deliberating? (Crossword = Static; Driving = Dynamic).',
-      'Discrete vs Continuous: Are states, time, and actions distinct or continuous? (Chess = Discrete; Steering = Continuous).',
-      'Single-Agent vs Multi-Agent: Is agent acting alone or with competitors/collaborators? (Crossword = Single; Chess = Multi-agent).',
+      'Image: divide frame into pixels; store Red, Green, Blue byte values.',
+      'Audio: sample microphone voltage at e.g. 16 kHz and quantize amplitudes.',
     ],
     examAnswer: [
-      'List all 6 environment dimensions precisely.',
-      'Define each dimension with both ends of the spectrum.',
-      'Give a comparative matrix: Chess (Fully obs, Det, Seq, Semi-dynamic/Static, Disc, Multi) vs Autonomous Driving (Partially obs, Stoch, Seq, Dynamic, Cont, Multi).',
-      'Conclude that the real world (driving, robotics) is the hardest possible combination.',
+      'Show how pixels represent color images as numeric intensity grids and waveforms sample sound.',
+      'Explain why numeric representation lets matrix algorithms process media.',
     ],
-    slip: 'Do not classify an environment as "stochastic" just because the agent lacks full knowledge; if the underlying physical transition is strictly deterministic but hidden, it is partially observable, not stochastic.',
+    slip: 'Thinking an AI "looks at pictures with eyes" rather than reading numeric pixel grids.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'THE 6 TAXONOMIC DIMENSIONS OF ENVIRONMENTS', 'ta') +
-          R(20, 30, 150, 40) +
-          T(30, 46, 'Observability:', 'ta') +
-          T(30, 62, 'Full vs Partial', 't') +
-          R(190, 30, 150, 40) +
-          T(200, 46, 'Determinism:', 'ta') +
-          T(200, 62, 'Deterministic vs Stoch.', 't') +
-          R(20, 78, 150, 40) +
-          T(30, 94, 'Episodic vs Seq:', 'ta') +
-          T(30, 110, 'Independent vs Linked', 't') +
-          R(190, 78, 150, 40) +
-          T(200, 94, 'Dynamism:', 'ta') +
-          T(200, 110, 'Static vs Dynamic', 't') +
-          R(20, 126, 150, 40) +
-          T(30, 142, 'Discreteness:', 'ta') +
-          T(30, 158, 'Discrete vs Continuous', 't') +
-          R(190, 126, 150, 40) +
-          T(200, 142, 'Agent Count:', 'ta') +
-          T(200, 158, 'Single vs Multi-Agent', 't') +
-          T(180, 182, 'Easiest: Fully Obs, Det, Episodic, Static, Discrete, Single', 'ta', 'middle')
+        160,
+        T(8, 16, 'DIGITIZING IMAGES & SOUND', 'ta') +
+          R(20, 40, 140, 80) +
+          T(90, 68, 'Pixels: [0..255]', 'ta', 'middle') +
+          T(90, 92, 'R, G, B integer grids', 't', 'middle') +
+          R(195, 40, 145, 80, 'fa') +
+          T(267, 68, 'Audio Waveform', 'ta', 'middle') +
+          T(267, 92, '16,000 samples / sec', 't', 'middle')
       ),
-      caption: 'The 6 fundamental environmental dimensions with representative domain classifications.',
+      caption: 'Turning continuous physical signals into numeric arrays.',
     },
   },
-
   'ai:0:4': {
     explain: [
-      'Agent programs are structured into five architectural tiers of increasing capability: Simple Reflex Agents, Model-Based Reflex Agents, Goal-Based Agents, Utility-Based Agents, and Learning Agents.',
-      'Simple Reflex agents map directly via if-then rules; Model-Based agents track hidden state; Goal-Based agents plan trajectories; Utility-Based agents balance trade-offs; Learning agents adapt from experience.',
+      'Just as pixels digitize photos, Language Models split text into chunks called tokens—whole short words, common prefixes, or punctuation—before mapping each token to an integer ID.',
+      'Token length also controls how much text fits inside a model’s memory budget (context window).',
     ],
     definition:
-      'Agent architectures define the internal control structure and decision pipeline of an agent program, ranging from stateless condition-action mappings to internal state tracking, goal planning, utility optimization, and adaptive self-learning.',
-    formula: '\\text{Utility: } U: \\mathcal{S} \\to \\mathbb{R}, \\quad a^* = \\arg\\max_a \\sum_{s\'} P(s\' \\mid s, a) U(s\')',
+      'Tokenization segments raw human text into subword or character units mapped to numeric token IDs so statistical language models can process text numerically.',
+    formula: '\\text{Rough Scale: } 100 \\text{ English words} \\approx 130\\text{–}140 \\text{ tokens}',
     steps: [
-      'Simple Reflex Agent: Direct condition-action rules. Memoryless; infinite loops in partially observable domains.',
-      'Model-Based Reflex Agent: Maintains internal state reflecting hidden history using transition and sensor models.',
-      'Goal-Based Agent: Evaluates whether future states achieve an explicit goal using forward search and planning.',
-      'Utility-Based Agent: Maps states to a real-valued utility U(s), allowing trade-offs when conflicting goals exist.',
-      'Learning Agent: Composed of Learning Element (makes improvements), Critic (evaluates performance), Learning Goals, and Performance Element (selects actions).',
+      'Break rare long words into smaller reusable pieces ("unbelievable" → "un", "believ", "able").',
+      'Assign each token an integer ID from a fixed vocabulary table.',
     ],
     examAnswer: [
-      'Enumerate the 5 agent types in strict hierarchical order.',
-      'Draw clear block diagrams for Model-Based and Learning Agents (showing Critic, Learning Element, Performance Element, Problem Generator).',
-      'State the crucial limitation of Simple Reflex agents (infinite loops when unobservable).',
-      'Explain why Utility-Based agents are required instead of pure Goal-Based agents (trade-off optimization and handling uncertainty).',
+      'Define tokenization and explain why subword tokens handle unseen words without huge vocabularies.',
     ],
-    slip: 'In learning agents, remember that the "Critic" evaluates behavior against an EXTERNAL performance standard, NOT against the agent’s own internal preferences.',
+    slip: 'Assuming 1 word always equals 1 token across English and Indian regional scripts.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'THE 5 AGENT ARCHITECTURAL TIERS', 'ta') +
-          R(20, 32, 140, 24) +
-          T(90, 48, '1. Simple Reflex', 't', 'middle') +
-          LA(160, 44, 200, 44, 'a') +
-          T(210, 48, 'Condition-Action', 'ta') +
-          R(20, 62, 140, 24) +
-          T(90, 78, '2. Model-Based', 't', 'middle') +
-          LA(160, 74, 200, 74, 'a') +
-          T(210, 78, 'Internal State + History', 'ta') +
-          R(20, 92, 140, 24) +
-          T(90, 108, '3. Goal-Based', 't', 'middle') +
-          LA(160, 104, 200, 104, 'a') +
-          T(210, 108, 'Planning & Search', 'ta') +
-          R(20, 122, 140, 24) +
-          T(90, 138, '4. Utility-Based', 't', 'middle') +
-          LA(160, 134, 200, 134, 'a') +
-          T(210, 138, 'Trade-offs: Max U(s)', 'ta') +
-          R(20, 152, 140, 26, 'fa') +
-          T(90, 169, '5. Learning Agent', 't', 'middle') +
-          LA(160, 165, 200, 165, 'a') +
-          T(210, 169, 'Critic + Learning Element', 'ta')
+        150,
+        T(8, 16, 'TEXT AS TOKENS', 'ta') +
+          R(20, 44, 95, 40) +
+          T(67, 68, '"Engineering"', 't', 'middle') +
+          LA(115, 64, 150, 64, 'a') +
+          R(152, 44, 95, 40, 'fa') +
+          T(199, 68, '["Eng", "ineer", "ing"]', 't', 'middle') +
+          LA(247, 64, 275, 64, 'a') +
+          R(277, 44, 65, 40) +
+          T(309, 68, '[IDs]', 'ta', 'middle')
       ),
-      caption: 'The 5-tier evolutionary architectural ladder of intelligent agents.',
+      caption: 'Subword tokenization pipeline before model processing.',
     },
   },
-
   'ai:0:5': {
     explain: [
-      'Artificial Intelligence has transformed foundational engineering disciplines, enabling autonomous navigation, automated structural defect recognition, electrical grid load balancing, automated compiler optimization, and biomedical robotic interventions.',
-      'Engineering AI bridges physical sensing (IoT/SCADA) with statistical pattern recognition and closed-loop control.',
+      'Building a real AI feature is a repeatable engineering lifecycle, not a single button click: (1) Problem Formulation, (2) Data Collection & Cleaning, (3) Model Training & Validation, (4) Deployment, and (5) Continuous Monitoring (TSO 1e).',
+      'Most real project time goes into framing the right measurable metric and cleaning noisy data.',
     ],
     definition:
-      'AI engineering applications represent the domain-specific integration of perception, reasoning, pattern recognition, and autonomous control algorithms into industrial, structural, mechanical, electrical, and computational systems.',
-    formula: '\\text{Industrial Impact} = \\text{Perception (Vision/Sensors)} + \\text{Optimization} + \\text{Predictive Maintenance}',
+      'The AI Project Lifecycle is the structured sequence from problem scoping and data acquisition through training, evaluation, system deployment, and ongoing drift monitoring.',
+    formula: '\\text{Formulate} \\to \\text{Collect/Clean} \\to \\text{Train/Validate} \\to \\text{Deploy} \\to \\text{Monitor}',
     steps: [
-      'Civil/Structural: Automated crack detection via UAV inspection drones and GAN-driven structural generative design.',
-      'Electrical Engineering: SCADA smart grids use ML for peak load forecasting and dynamic solar/wind generation balancing.',
-      'Mechanical Systems: Digital Twins predict Remaining Useful Life (RUL) of high-speed turbine bearings using vibration FFT analysis.',
-      'Computer Engineering: Branch prediction, compiler loop unrolling, and automated fuzzing for software vulnerabilities.',
-      'Biomedical Engineering: AlphaFold protein structure prediction and automated radiographic tumor segmentation.',
+      'Step 1: Define clear goal, inputs, and failure cost.',
+      'Step 2: Collect balanced, consented data and split Train / Validation / Test.',
+      'Step 3: Deploy behind a guardrailed API and monitor real-world accuracy drift.',
     ],
     examAnswer: [
-      'Structure the answer across at least 4 engineering branches: Civil, Electrical, Mechanical, and Biomedical.',
-      'Provide concrete engineering examples for each: e.g. RUL vibration analysis for mechanical, SCADA smart grid forecasting for electrical.',
-      'Explain the role of Digital Twins: physics-based simulation paired with real-time sensor updates for predictive optimization.',
+      'Draw and briefly explain all 5 stages of the AI Project Lifecycle in sequence.',
     ],
-    slip: 'Do not give vague commercial examples like "e-commerce shopping recommendations". LNJPIT engineering exams require physical engineering examples (structural health, electrical distribution, robotics).',
+    slip: 'Training on dirty unsplit data and skipping post-deployment monitoring when conditions shift.',
     diagram: {
       svg: S(
         360,
-        190,
-        T(10, 18, 'CROSS-ENGINEERING APPLICATIONS OF AI', 'ta') +
-          R(20, 32, 95, 60) +
-          T(67, 52, 'Civil / Mech', 't', 'middle') +
-          T(67, 70, 'Defect Detection', 'ta', 'middle') +
-          T(67, 84, 'Digital Twins', 't', 'middle') +
-          R(132, 32, 95, 60) +
-          T(179, 52, 'Electrical', 't', 'middle') +
-          T(179, 70, 'Smart Grids', 'ta', 'middle') +
-          T(179, 84, 'Load Forecast', 't', 'middle') +
-          R(245, 32, 95, 60) +
-          T(292, 52, 'Comp Sci', 't', 'middle') +
-          T(292, 70, 'Compilers', 'ta', 'middle') +
-          T(292, 84, 'Auto-Sec / NLP', 't', 'middle') +
-          R(75, 108, 100, 56) +
-          T(125, 128, 'Biomedical', 't', 'middle') +
-          T(125, 146, 'AlphaFold / MRI', 'ta', 'middle') +
-          R(195, 108, 100, 56) +
-          T(245, 128, 'Robotics', 't', 'middle') +
-          T(245, 146, 'Path Planning', 'ta', 'middle') +
-          T(180, 180, 'Core: Perception · Optimization · Autonomous Action', 'ta', 'middle')
+        150,
+        T(8, 16, 'AI PROJECT LIFECYCLE', 'ta') +
+          R(12, 52, 62, 42) +
+          T(43, 76, '1. Scope', 't', 'middle') +
+          LA(74, 73, 88, 73, 'a') +
+          R(88, 52, 62, 42) +
+          T(119, 76, '2. Data', 't', 'middle') +
+          LA(150, 73, 164, 73, 'a') +
+          R(164, 52, 62, 42, 'fa') +
+          T(195, 76, '3. Train', 't', 'middle') +
+          LA(226, 73, 240, 73, 'a') +
+          R(240, 52, 54, 42) +
+          T(267, 76, '4. Ship', 't', 'middle') +
+          LA(294, 73, 306, 73, 'a') +
+          R(306, 52, 46, 42) +
+          T(329, 76, 'Watch', 't', 'middle')
       ),
-      caption: 'Cross-disciplinary engineering applications powered by AI core technologies.',
+      caption: 'Five-stage deployment lifecycle for dependable engineering AI.',
+    },
+  },
+  'ai:0:6': {
+    explain: [
+      'A model showing 99% accuracy on clean lab photos often struggles in dusty factories or noisy railway stations due to lighting glare, sensor drift, and missing edge cases.',
+      'Good engineering tests latency, memory footprint, privacy, and fallback behavior under bad conditions.',
+    ],
+    definition:
+      'Production deployment evaluates latency, hardware limits, sensor noise, distribution drift, and fallback safety alongside raw accuracy scores.',
+    steps: [
+      'Compare clean lab dataset conditions against field lighting, weather, and hardware latency.',
+      'Include a safe manual or threshold fallback whenever confidence drops.',
+    ],
+    examAnswer: [
+      'List three field constraints (data drift, latency/edge compute, noisy sensors) that separate lab accuracy from production reliability.',
+    ],
+    slip: 'Assuming high test-split accuracy guarantees reliable behavior on unseen field hardware.',
+    diagram: {
+      svg: S(
+        360,
+        150,
+        T(8, 16, 'LAB DEMO vs FIELD REALITY', 'ta') +
+          R(22, 44, 145, 76) +
+          T(94, 72, 'Clean Lab Data', 'ta', 'middle') +
+          T(94, 96, '99% Demo Score', 't', 'middle') +
+          LA(167, 82, 195, 82, 'a') +
+          R(195, 44, 145, 76, 'fa') +
+          T(267, 72, 'Field Conditions', 'ta', 'middle') +
+          T(267, 96, 'Noise · Drift · Latency', 't', 'middle')
+      ),
+      caption: 'Field engineering demands robustness beyond clean benchmark scores.',
     },
   },
 };

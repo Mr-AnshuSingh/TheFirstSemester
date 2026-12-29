@@ -79,7 +79,7 @@ export const UnitSidebar: React.FC<UnitSidebarProps> = ({
                 className={`un ${isOn ? 'on' : ''} shrink-0`}
               >
                 <div className="a">
-                  <i>{uIdx + 1}</i>
+                  <i>{isPracticalMode && uIdx === 5 ? 'Lab' : uIdx + 1}</i>
                   <b>{u.t}</b>
                 </div>
                 <div className="b">

@@ -289,91 +289,121 @@ fm:['Delta to star conversion numerical','Derivation of RMS, form factor, peak f
 hook:'Walk the loop, volts add to zero. Four-four-four f N phi. Bridge flips the half. Earth first.'
 });
 SUBJECTS.push({
-id:'ai',code:'100105',name:'Introduction to AI',co:'AI',sub:'42 h theory · 3-0-0',fac:'Mr. Nauman Jawaid',cr:3,
-tag:'Concept-heavy, trace-heavy, no heavy maths. Score by tracing algorithms on paper.',
-why:'Its course outcomes begin with “explain”, “trace” and “perform manual inference”, which means the paper asks you to run algorithms by hand on small examples. Search (BFS, DFS, A*, alpha-beta) and logic (resolution, chaining) are the predictable heavy hitters. The rest is definitions you can recite in the same structure each time.',
-eff:3,ret:4,tint:'#363936',bg:'#161a16',call:'Trace it by hand',
+id:'ai',code:'100105',name:'Introduction to AI',co:'AI',sub:'42 h theory · 3-0-0 · BEU Unit 1.0–5.0',fac:'Mr. Nauman Jawaid',cr:3,
+tag:'Data-driven thinking, RTCF prompting, India DPI & Responsible AI.',
+why:'Every unit asks you to contrast deterministic code with data-driven learning, apply the RTCF prompting frame, trace Indian DPI pipelines (Bhashini, UPI, AgriStack, ABDM), and defend fairness, deepfake checks, DPDP Act 2023/2025, and Green AI decisions using concrete engineering cases.',
+eff:3,ret:5,tint:'#363936',bg:'#161a16',call:'Analogies, RTCF & Responsible Cases',
 units:[
-{t:'Introduction to Artificial Intelligence',h:'8h',topics:[
-'What is AI; history and evolution','Foundations: philosophy, mathematics, cognitive science','★ Intelligent agents: agent–environment interaction and PEAS','★ Types of environments','★ Types of agents: simple reflex, model-based, goal-based, utility-based, learning','Overview of AI application domains across engineering disciplines'],
-s:'An agent is anything that senses its surroundings and acts on them, like a thermostat or a self-driving car. PEAS is a checklist for describing one: how it is judged (Performance), where it works (Environment), what it can do (Actuators), what it can sense (Sensors). Environments are classified by questions like “can it see everything?” and “does the world change while it thinks?”. The five agent types are a ladder: from “if this then that” up to “learns from experience”.',
-k:['PEAS = Performance measure, Environment, Actuators, Sensors','Environment axes: observable / partly, deterministic / stochastic, episodic / sequential, static / dynamic, discrete / continuous, single / multi-agent','Agent ladder: simple reflex → model-based → goal-based → utility-based → learning','Reflex agent has no memory; model-based keeps internal state','Utility-based picks the best action when goals alone are not enough']},
-{t:'Problem Solving by Search',h:'9h',topics:[
-'★ Problem formulation and state-space representation','★ Uninformed search: BFS and DFS','Uniform cost, depth-limited and iterative deepening search','★ Greedy best-first search','★ A* algorithm','★ Heuristic design: admissibility and consistency','Local search: hill climbing','Simulated annealing (concept)','★ Adversarial search: minimax','★ Alpha-beta pruning','Constraint satisfaction problems: concept and backtracking (overview)'],
-s:'Search means exploring a tree of choices. BFS explores level by level, like ripples in a pond, so it always finds the shortest path in steps. DFS dives down one branch first, like exploring a maze with one hand on the wall. A* is smart BFS: it scores each option as “cost so far” plus “my optimistic guess to the goal” and always expands the lowest score. In two-player games, minimax assumes the opponent plays perfectly, and alpha-beta skips branches that cannot change the final decision.',
-k:['A*: f(n) = g(n) + h(n)','Admissible: h(n) ≤ true cost h*(n); consistent: h(n) ≤ c(n, n′) + h(n′)','BFS: complete, optimal for equal step cost, O(bᵈ) time and space','DFS: O(bm) space, not guaranteed to find shortest path','Iterative deepening = DFS memory with BFS completeness','Alpha-beta: prune when α ≥ β; best case examines about b^(m/2) nodes']},
-{t:'Knowledge Representation and Reasoning',h:'8h',topics:[
-'Knowledge representation issues; propositional logic syntax and semantics','★ Inference in propositional logic: resolution','First-order predicate logic: syntax and quantifiers','★ Forward chaining','★ Backward chaining','Resolution in first-order logic (concept)','Semantic networks and frames','Rule-based (production) systems'],
-s:'Logic lets a machine be certain. To prove a claim by resolution you assume the claim is false, add it to what you know, and keep combining clauses until you reach an obvious contradiction, the empty clause. Forward chaining starts from known facts and fires rules until the goal appears; backward chaining starts from the goal and asks “what would I need to prove first?”. A semantic network is a map of things and the links between them.',
-k:['Modus ponens: from P and P → Q, conclude Q','Resolution: (A ∨ B) and (¬A ∨ C) give (B ∨ C)','To prove α: add ¬α to the KB, derive the empty clause','Forward chaining is data-driven; backward chaining is goal-driven','∀ usually pairs with →; ∃ usually pairs with ∧','Convert to CNF before resolving']},
-{t:'Reasoning Under Uncertainty',h:'7h',topics:[
-'Sources of uncertainty; review of probability theory','★ Bayes’ theorem and its application','★ Bayesian networks: representation and manual inference','Introduction to fuzzy logic and fuzzy sets','Certainty factors and rule-based uncertainty (overview)'],
-s:'Bayes’ theorem updates a belief when new evidence arrives, like revising “it will rain” after you see dark clouds. A Bayesian network draws which things cause which, and each node stores how likely it is given its parents. Fuzzy logic replaces “hot or not hot” with a dial from 0 to 1, because real concepts like “warm” have soft edges.',
-k:['P(A|B) = P(B|A)·P(A)/P(B)','P(B) = Σ P(B|Aᵢ)·P(Aᵢ)','Bayes net joint: P(x₁…xₙ) = Π P(xᵢ | parents(xᵢ))','Fuzzy: union = max, intersection = min, complement = 1 − μ','Membership value lies between 0 and 1']},
-{t:'Introduction to Machine Learning and AI Applications',h:'10h',topics:[
-'★ Machine learning paradigms: supervised, unsupervised, reinforcement','Regression and classification: linear regression, k-NN, decision trees','★ Clustering: k-means','★ Artificial neural networks: perceptron and basic architecture','Natural language processing','Computer vision','Expert systems: architecture and applications','Robotics and AI','Ethics, bias and responsible AI; societal impact; SDGs'],
-s:'Supervised learning is studying with an answer key; unsupervised is sorting a pile of photos with no labels; reinforcement is learning a game by getting rewards and penalties. A perceptron is the simplest artificial neuron: multiply each input by a weight, add them up, and fire if the sum crosses a threshold. k-means groups points by repeatedly assigning each to the nearest centre and then moving the centre to the middle of its group. Bias in AI enters mostly through the data it was trained on.',
-k:['Perceptron: y = step(Σ wᵢxᵢ + b); update w ← w + η(t − y)x','k-means: pick k centres → assign → recompute centres → repeat until stable','k-NN: majority vote among the k nearest points','Linear regression: choose the line that minimises squared error','Decision tree: split on the feature that best separates classes','Expert system = knowledge base + inference engine + user interface']}
+{t:'Unit 1.0: Foundations of AI & Data-Driven Thinking',h:'8h',topics:[
+'★ Narrow AI vs General AI & everyday misconceptions',
+'★ The Paradigm Shift: deterministic coding (Data + Rules → Output) vs empirical learning (Data + Output → Rules)',
+'★ The AI Triad: massive datasets, GPU/TPU compute, and modern algorithms',
+'Digitizing the world: pixels as numbers & audio waveforms',
+'Text as tokens (how LLMs read numeric pieces instead of raw words)',
+'★ The AI lifecycle: problem formulation, data collection & deployment',
+'Real-world deployment constraints vs clean lab demos'],
+s:'Traditional software forces engineers to type every rule by hand. Empirical machine learning flips the arrow: supply data and known outcomes, and the system infers the pattern rules. Modern AI stands on a three-legged stool—massive datasets, GPU/TPU compute, and optimization algorithms—turning pixels, sound waves, and text tokens into numbers before deploying through an iterative lifecycle.',
+k:['Narrow AI solves one bounded domain; General AI (AGI) remains hypothetical','Deterministic: Data + Rules → Output | Empirical ML: Data + Output → Learned Rules','AI Triad = Massive Data + Compute (GPUs/TPUs) + Algorithms','Pixels (0–255 grids), audio (sampled waveform numbers), text (subword tokens)','TSO 1a–1e: Narrow vs General, Triad, Digitization, AI Lifecycle']},
+{t:'Unit 2.0: Core Learning Paradigms & Decision Making',h:'9h',topics:[
+'★ How machines learn: Supervised, Unsupervised & Reinforcement intuition',
+'★ Predicting outcomes (Supervised): Classification (categories) vs Regression (numbers)',
+'★ Discovering patterns (Unsupervised): Clustering without predefined labels',
+'★ Intuitive decision making: visual flowcharts & decision trees',
+'★ Learning vs Memorizing: generalization & overfitting intuition',
+'Underfitting vs balanced fit vs overfitting data tradeoffs',
+'★ Real-world AI mistakes: False Positive (False Alarm) vs False Negative (Missed Danger)',
+'Engineering cost of false alarms vs missed dangers in safety systems'],
+s:'Supervised models learn from labeled examples—either discrete categories (Classification: crack vs safe) or continuous numbers (Regression: peak load kW). Unsupervised clustering groups unlabeled data (soil types, vibration states), while Reinforcement learns via rewards and penalties. A model must generalize patterns rather than memorize noise (overfitting), and engineers must weigh a harmless False Alarm against a dangerous Missed Danger.',
+k:['Classification → category label | Regression → continuous numerical quantity','Unsupervised Clustering groups data without predefined answer keys','Decision Tree splits inputs via a visual yes/no flowchart without entropy calculus','Overfitting = high lab accuracy, poor real-world generalization','False Positive = False Alarm | False Negative = Missed Structural/Medical Danger']},
+{t:'Unit 3.0: Generative AI & Prompt Engineering',h:'8h',topics:[
+'★ The Generative Revolution: predictive models vs Generative Foundation Models',
+'★ LLM intuition: statistical next-token guessing & context window limits',
+'★ AI hallucinations: why models fabricate confident text & fact-checking',
+'★ Prompt Engineering Craft: RTCF (Role, Task, Context, Constraints, Format)',
+'Prompting techniques: Zero-shot structured prompting',
+'★ Prompting techniques: One-shot & Few-shot prompting methodologies',
+'Multimodal AI: text-to-image & text-to-code engineering ideation',
+'★ Academic integrity: ethical AI study aid vs uncritical copy-pasting'],
+s:'Unlike classifiers that output one label, Foundation Models generate fresh text, code, or images one probable token at a time within a fixed context window. Because LLMs predict plausible continuations rather than looking up verified facts, they can hallucinate confident errors. Treating AI as a rigorous tool means writing structured RTCF prompts, giving few-shot examples, fact-checking every claim, and using AI ethically.',
+k:['Predictive AI classifies/forecasts; Generative AI creates new tokens/media','LLM = statistical next-token predictor bounded by context window tokens','Hallucination occurs when fluency outruns factual grounding — always verify','RTCF = Role + Task + Context + Constraints + Format','Zero-shot (instruction only), One-shot (1 example), Few-shot (2–5 pattern examples)']},
+{t:'Unit 4.0: India’s AI Landscape & Multidisciplinary Applications',h:'7h',topics:[
+'★ National AI Strategy: AIForAll vision, IndiaAI Mission & sovereign datasets',
+'★ Vernacular inclusion: Project Bhashini & AI4Bharat bridging the digital divide',
+'★ AI in DPI: real-time anomaly detection in UPI payments',
+'★ AI in DPI: AgriStack targeted crop & soil advisories',
+'★ AI in DPI: Ayushman Bharat Digital Mission (ABDM) healthcare access',
+'★ The Case Template: Problem | Data | AI Task | Benefit | Risk',
+'Industry cases: Manufacturing vision QC & Civil structural/flood forecasting',
+'Industry cases: Electrical smart grids, Chemical materials, Healthcare & Finance'],
+s:'India deploys AI atop open Digital Public Infrastructure (DPI) for population-scale inclusion: Project Bhashini translates speech across 22+ languages, UPI models flag fraud in milliseconds, AgriStack connects farmers to localized advisories, and ABDM assists rural clinical triage. Every domain engineering case follows one clear 5-column lens: Problem, Data, AI Task Type, Benefit, and Risk.',
+k:['IndiaAI Mission + AIForAll: sovereign compute, Indian-language datasets, talent','Project Bhashini & AI4Bharat break vernacular voice/text barriers','DPI trio: UPI (real-time fraud anomaly), AgriStack (crop/soil), ABDM (health triage)','Case Template: Problem | Data | AI Task Type | Measurable Benefit | Key Risk','Branches: Manufacturing (vision QC), Civil (SHM/flood), Electrical (smart grid/load), Chemical (discovery)']},
+{t:'Unit 5.0: Responsible AI & Future Horizons (Module 5A & 5B)',h:'10h',topics:[
+'★ [Module 5A] Algorithmic bias & fairness: Indian dialect, region & gender proxies',
+'★ [Module 5A] Synthetic media threats: deepfakes, voice cloning, 1930 helpline & cybercrime.gov.in',
+'★ [Module 5A] Data privacy: DPDP Act 2023 & Rules 2025 (Consent, Data Principals, Fiduciaries)',
+'★ [Module 5A] Professional ethics: safety-critical oversight, copyright & academic integrity',
+'[Module 5A] Green AI: energy, water & e-waste footprint of data centres',
+'★ [Module 5B] Future horizons: Agentic AI & Physical AI / Robotics with accountability',
+'[Module 5B] Edge AI & Digital Twins: human-machine workforce collaboration',
+'★ Integrated Responsible-AI Case Clinic: applying bias, privacy & sustainability checklist'],
+s:'Safe engineering goes beyond accuracy. Module 5A covers dataset fairness across Indian dialects and regions, verification habits against deepfake/voice scams (1930 helpline / cybercrime.gov.in), citizen consent rights and fiduciary duties under the DPDP Act 2023 & Rules 2025, safety oversight, and Green AI energy/water/e-waste footprints. Module 5B examines Agentic workflows, Physical AI, Edge AI, and Digital Twins—closed via an Integrated Case Clinic.',
+k:['Algorithmic bias enters via historical data & proxy features (region, dialect, gender)','Deepfake check: verify source, provenance & reverse-search; report cyber fraud on 1930 / cybercrime.gov.in','DPDP Act 2023 / Rules 2025: explicit consent, Data Principal (citizen) rights, Data Fiduciary obligations','Green AI estimates compute energy (kWh), cooling water & hardware e-waste','Module 5B: Agentic AI, Physical AI/Robotics, Edge AI & Digital Twins with human-in-the-loop accountability']}
 ],
 dg:[
 {svg:S(360,190,
- T(8,16,'AGENT AND ENVIRONMENT','ta')+
- R(30,60,100,70)+T(80,100,'AGENT','t','middle')+R(230,60,100,70)+T(280,100,'ENVIRONMENT','t','middle')+
- LA(230,76,130,76,'a')+T(180,70,'percepts (sensors)','t','middle')+LA(130,114,230,114,'a')+T(180,134,'actions (actuators)','t','middle')+
- T(180,170,'PEAS: Performance · Environment · Actuators · Sensors','ta','middle')),
- c:'Loop of percepts in and actions out. PEAS names the four things to describe.'},
-{svg:S(360,210,
- T(8,16,'SEARCH ORDER ON ONE TREE','ta')+
- L(180,40,100,90)+L(180,40,260,90)+L(100,90,60,140)+L(100,90,140,140)+L(260,90,220,140)+L(260,90,300,140)+
- C(180,40,11,'fa')+T(180,44,'A','t','middle')+C(100,90,11,'fa')+T(100,94,'B','t','middle')+C(260,90,11,'fa')+T(260,94,'C','t','middle')+
- C(60,140,11)+T(60,144,'D','t','middle')+C(140,140,11)+T(140,144,'E','t','middle')+C(220,140,11)+T(220,144,'F','t','middle')+C(300,140,11)+T(300,144,'G','t','middle')+
- P('M30 118 C20 80 150 70 180 100 C230 120 330 110 330 160 C330 180 30 180 30 118','d')+T(180,196,'BFS: A B C D E F G   DFS: A B D E C F G','ta','middle')+T(332,34,'dashed = frontier','t','end')),
- c:'Same tree, different visiting order. BFS goes level by level; DFS goes down-left first.'},
-{svg:S(360,210,
- T(8,16,'A* : f = g + h','ta')+
- C(40,100,12,'fa')+T(40,104,'S','t','middle')+C(150,50,12)+T(150,54,'A','t','middle')+C(150,150,12)+T(150,154,'B','t','middle')+C(280,100,12,'fa')+T(280,104,'G','t','middle')+
- L(52,94,138,56)+T(88,64,'1','t')+L(52,106,138,144)+T(88,138,'4','t')+L(162,56,268,94)+T(220,64,'5','t')+L(162,144,268,106)+T(220,138,'1','t')+
- T(150,32,'h = 5','t','middle')+T(150,184,'h = 1','t','middle')+T(280,128,'h = 0','t','middle')+
- T(180,204,'via A: 1+5 = 6   via B: 4+1 = 5  → expand B first','ta','middle')),
- c:'Pick the node with the lowest f = cost so far + estimate to goal. Write f beside every node in the exam.'},
-{svg:S(360,210,
- T(8,16,'ALPHA-BETA PRUNING','ta')+
- R(160,30,40,22)+T(180,46,'MAX','t','middle')+
- L(170,52,90,92)+L(190,52,270,92)+
- R(70,92,40,22)+T(90,108,'MIN','t','middle')+R(250,92,40,22)+T(270,108,'MIN','t','middle')+
- L(80,114,50,150)+L(100,114,130,150)+L(260,114,230,150)+L(280,114,310,150,'d')+
- T(50,166,'3','ta','middle')+T(130,166,'5','t','middle')+T(230,166,'2','ta','middle')+T(310,166,'?','t','middle')+
- T(90,136,'3','t','middle')+T(270,136,'≤ 2','t','middle')+T(180,196,'MAX already has 3; 2 &lt; 3, so prune the “?” branch','ta','middle')),
- c:'Once a MIN node can only be 2 and MAX can already guarantee 3, the rest of that branch is irrelevant.'},
-{svg:S(360,200,
- T(8,16,'RESOLUTION REFUTATION','ta')+
- T(20,50,'1. P ∨ Q','t')+T(20,68,'2. ¬P ∨ R','t')+T(20,86,'3. ¬Q ∨ R','t')+T(20,104,'4. ¬R  (negated goal)','ta')+
- T(190,50,'1 + 2 → Q ∨ R','t')+T(190,68,'+ 3 → R ∨ R = R','t')+T(190,86,'R + 4 → ⊥ (empty)','ta')+
- T(190,120,'contradiction, so R is proved','ta')+T(20,160,'steps: CNF → add ¬goal → resolve pairs','t')+T(20,176,'until the empty clause appears','t')),
- c:'Prove R by assuming ¬R and resolving until the empty clause appears.'},
-{svg:S(360,200,
- T(8,16,'BAYESIAN NETWORK','ta')+
- C(90,50,22)+T(90,54,'Burglary','t','middle')+C(270,50,22)+T(270,54,'Earthquake','t','middle')+
- C(180,115,22,'fa')+T(180,119,'Alarm','t','middle')+C(90,175,0.1,'t')+
- LA(100,70,164,100,'a')+LA(260,70,196,100,'a')+
- C(100,176,16)+T(100,180,'John','t','middle')+C(260,176,16)+T(260,180,'Mary','t','middle')+
- LA(168,132,114,162,'a')+LA(192,132,248,162,'a')+
- T(180,198,'P(B,E,A,J,M) = P(B) P(E) P(A|B,E) P(J|A) P(M|A)','ta','middle')),
- c:'Arrows go from cause to effect; the joint probability is a product of each node given its parents.'},
+ T(8,16,'PARADIGM SHIFT: CODE vs ML','ta')+
+ R(20,44,140,48)+T(90,64,'Data + Rules','t','middle')+T(90,80,'→ Output (Classic)','t','middle')+
+ R(200,44,140,48,'fa')+T(270,64,'Data + Output','ta','middle')+T(270,80,'→ Learned Rules','t','middle')+
+ LA(160,68,200,68,'a')+
+ R(40,120,280,46)+T(180,140,'AI TRIAD: Massive Data + GPU Compute + Algorithms','ta','middle')+T(180,156,'Digitized into Pixels · Waveforms · Tokens','t','middle')),
+ c:'Traditional coding feeds rules to get outputs; empirical ML learns rules from paired data and outcomes.'},
 {svg:S(360,190,
- T(8,16,'PERCEPTRON','ta')+
- T(20,50,'x₁','t')+T(20,100,'x₂','t')+T(20,150,'x₃','t')+
- LA(40,46,160,92,'t')+LA(40,96,160,100,'t')+LA(40,146,160,108,'t')+
- T(86,60,'w₁','ta')+T(86,92,'w₂','ta')+T(86,132,'w₃','ta')+
- C(180,100,26,'fa')+T(180,96,'Σ + b','t','middle')+T(180,110,'step','t','middle')+LA(206,100,300,100,'a')+T(310,104,'y')+
- T(180,180,'y = step(w₁x₁ + w₂x₂ + w₃x₃ + b)','ta','middle')),
- c:'Weighted sum, add bias, compare with a threshold.'}
+ T(8,16,'RTCF PROMPT ENGINEERING','ta')+
+ R(20,40,72,56)+T(56,64,'ROLE','ta','middle')+T(56,80,'Who','t','middle')+
+ R(102,40,72,56)+T(138,64,'TASK','ta','middle')+T(138,80,'What','t','middle')+
+ R(184,40,72,56)+T(220,64,'CONTEXT','ta','middle')+T(220,80,'Limits','t','middle')+
+ R(266,40,74,56)+T(303,64,'FORMAT','ta','middle')+T(303,80,'Output','t','middle')+
+ T(180,132,'Verify claims — LLMs predict next token, not guaranteed truth','ta','middle')+
+ T(180,156,'Zero-shot (0 ex) → One-shot (1 ex) → Few-shot (2–5 ex)','t','middle')),
+ c:'RTCF turns open chat into a structured engineering specification while catching hallucinations.'},
+{svg:S(360,195,
+ T(8,16,'INDIA DPI & RESPONSIBLE AI','ta')+
+ R(20,40,100,46,'fa')+T(70,60,'BHASHINI','ta','middle')+T(70,75,'22+ Languages','t','middle')+
+ R(130,40,100,46,'fa')+T(180,60,'UPI / AGRI','ta','middle')+T(180,75,'Fraud & Crops','t','middle')+
+ R(240,40,100,46,'fa')+T(290,60,'ABDM','ta','middle')+T(290,75,'Health Access','t','middle')+
+ R(20,108,320,64)+T(180,130,'Module 5A & 5B Guardrails','ta','middle')+
+ T(180,150,'Bias Audit · Deepfake 1930 · DPDP Act 2023/2025 · Green AI · Agentic Oversight','t','middle')),
+ c:'Population-scale Indian DPI paired with fairness, consent, deepfake verification, and Green AI checks.'}
 ],
-ex:{q:['Describe an agent using PEAS and classify its environment [short-long]','Differentiate the five agent types with diagrams [long]','Trace BFS and DFS on a given tree/graph and compare them [long]','Trace A* search with f = g + h and check admissibility of h [long]','Alpha-beta pruning on a game tree: show values and pruned branches [long]','Prove a statement by resolution (convert to CNF first) [long]','Forward and backward chaining on a given knowledge base [long]','Bayes’ theorem numerical; build a simple Bayesian network [long]','Supervised vs unsupervised vs reinforcement; k-means steps; perceptron structure [short-long]'],
-a:['Open every search answer with the data structure: queue for BFS, stack for DFS, priority queue for A*','Write node, g, h, f in a small table at each expansion','For logic: number every clause and note which two were resolved','State assumptions before a Bayes calculation (“let D be disease…”)'],
-x:['Using an h that overestimates the cost and calling A* optimal','Expanding nodes in the wrong tie-break order without saying which rule you used','Forgetting to negate the goal in resolution','Mixing P(A|B) with P(B|A)','Listing ethics points with no example']},
-fm:['PEAS description of a given agent','BFS and DFS traversal order on a given tree','A* on a small graph with f-values','Alpha-beta on a 3-level tree','Resolution proof with the negated goal','Bayes’ theorem numerical'],
-hook:'Sense, think, act. Lowest f goes first. Negate the goal, empty clause wins. Bayes flips the condition.'
+ex:{
+q:[
+  'Compare Narrow AI vs General AI and deterministic programming vs empirical ML with an example [long]',
+  'Classify Supervised (Classification vs Regression), Unsupervised Clustering & Reinforcement learning; explain False Positive vs False Negative safety costs [long]',
+  'Explain how LLMs generate tokens, why hallucinations happen, and write an RTCF prompt (plus Zero/One/Few-shot examples) [long]',
+  'Analyze IndiaAI Mission, Project Bhashini, and DPI (UPI, AgriStack, ABDM) using the 5-column Case Template [long]',
+  'Evaluate an AI deployment using Module 5A & 5B: Algorithmic Bias, Deepfake 1930 reporting, DPDP Act 2023/2025 (Data Principal vs Fiduciary), Green AI, and Agentic oversight [long]'
+],
+a:[
+  'Anchor every answer with its TSO goal (Narrow vs General, Paradigm Shift, RTCF, Case Template, DPDP Act)',
+  'Present Unit 4 industry/DPI applications strictly in the 5-column matrix: Problem | Data | AI Task Type | Benefit | Risk',
+  'Distinguish False Positive (false alarm cost) vs False Negative (safety hazard missed) clearly with an engineering scenario',
+  'Pair every Responsible-AI critique with a concrete engineering mitigation (audit subset, human review, provenance check, DPDP consent)'
+],
+x:[
+  'Confusing Classification (discrete categories) with Regression (continuous numerical values)',
+  'Treating LLM fluency as verified factual accuracy instead of statistical next-token prediction',
+  'Listing DPDP Act terms without distinguishing Data Principal (citizen) from Data Fiduciary (platform)',
+  'Forgetting the Risk column in the Unit 4 Case Template'
+]
+},
+fm:[
+  'Deterministic (Data + Rules → Output) vs Empirical ML (Data + Output → Rules)',
+  'Classification vs Regression vs Unsupervised Clustering',
+  'RTCF Prompt Blueprint + Zero/One/Few-shot prompt conversion',
+  'India DPI Case Table (UPI, AgriStack, ABDM, Bhashini)',
+  'DPDP Act 2023 / Rules 2025 + Bias + Deepfake 1930 + Green AI Checklist'
+],
+hook:'Data+Output learns rules. Classification picks bucket, Regression picks number. RTCF tames prompts. DPI serves India; DPDP protects consent.'
 });
 SUBJECTS.push({
 id:'cfet',code:'100108',name:'Computer Fundamentals & Emerging Technologies',co:'CFET',sub:'42 h theory · 3-0-0',fac:'Miss. Aiswarya Singh',cr:3,

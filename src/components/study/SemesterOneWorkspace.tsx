@@ -2,7 +2,17 @@
 
 import React, { useEffect, useLayoutEffect, useState, useCallback, useRef, useMemo } from 'react';
 import Link from 'next/link';
-import { Maximize2, Minimize2, Box, ArrowUp, ChevronRight } from 'lucide-react';
+import {
+  Maximize2,
+  Minimize2,
+  Box,
+  ArrowUp,
+  ChevronRight,
+  ChevronsUpDown,
+  Printer,
+  Check,
+  Archive,
+} from 'lucide-react';
 import { SUBJECTS } from '@/data/subjects';
 import { SC } from '@/data/scenes';
 import { WORKED } from '@/data/worked';
@@ -82,6 +92,29 @@ const AuthModal = dynamic(
 );
 import { ConfidenceLevel, FlashcardProgress } from '@/types/syllabus';
 import { getTopicContent, getUnitStory } from '@/data/topicContent';
+import { getTopicDepth } from '@/data/depth';
+import { getExtraTopicDiagrams } from '@/data/topicDiagrams';
+import {
+  TopicDepthExplain,
+  TopicDepthNotes,
+  TopicDepthExam,
+  prepareThemedSvg,
+} from '@/components/study/TopicDepthPanel';
+import { AnimatedTopicDiagram } from '@/components/study/AnimatedTopicDiagram';
+import { resolveTopicAnimations, AnimatedDiagramItem } from '@/data/animatedDiagrams';
+import {
+  CLASSICAL_AI_SUBJECT,
+  CLASSICAL_AI_WORKED,
+  getClassicalAiTopicContent,
+  getClassicalAiUnitStory,
+  getClassicalAiTopicDepth,
+} from '@/data/aiClassicalArchive';
+import {
+  StudyAddonsState,
+  loadStudyAddons,
+  saveStudyAddons,
+} from '@/lib/studyAddonsStorage';
+import { getExpandedQuestionsForUnit } from '@/data/expandedQuizBank';
 import {
   DEFAULT_STUDY_STATE,
   PersistedStudyState,
@@ -101,12 +134,24 @@ const SUBJECT_DG_UNIT_MAP: Record<string, number[]> = {
   beee: [0, 1, 1, 2, 3, 3, 3, 4, 4],
   phy: [0, 0, 1, 1, 3, 4, 4],
   math: [0, 0, 1, 2, 3, 4],
-  ai: [0, 1, 1, 1, 2, 3, 4],
+  ai: [0, 2, 3, 3, 4],
   cfet: [0, 0, 1, 1, 3, 3, 4],
   uhv: [0, 1, 3],
   pps: [0, 2, 3, 4],
   eic: [1, 4, 3],
 };
+
+const TAB_NAME_TO_IDX: Record<string, number> = {
+  explain: 0,
+  notes: 1,
+  topics: 2,
+  quiz: 3,
+  exam: 4,
+  tutor: 5,
+};
+
+const stripFigurePrefix = (text: string): string =>
+  text.replace(/^Figure\s+\d+(?:\.\d+)?\s*:\s*/i, '').trim();
 
 const extractDiagramTitle = (svg: string, fallback: string): string => {
   const match = svg.match(/<text[^>]*class=["'][^"']*ta[^"']*["'][^>]*>([^<]+)<\/text>/i);
@@ -158,7 +203,18 @@ export default function SemesterOneWorkspace({
   const [backupModalOpen, setBackupModalOpen] = useState<boolean>(false);
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authInitialError, setAuthInitialError] = useState<string | null>(null);
-  const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
+  const [diagramModal, setDiagramModal] = useState<{
+    svg?: string;
+    anims?: AnimatedDiagramItem[];
+    title: string;
+    caption: string;
+  } | null>(null);
+  const [aiArchiveMode, setAiArchiveMode] = useState<boolean>(false);
+  const [addons, setAddons] = useState<StudyAddonsState>({ reviewedNotes: {}, recallStatus: {} });
+  const [notesFilter, setNotesFilter] = useState<'all' | 'core' | 'needs_review'>('all');
+  const [expandAllNotes, setExpandAllNotes] = useState<boolean>(false);
+  const [highlightTopicIdx, setHighlightTopicIdx] = useState<number | null>(null);
+  const [openRecallAnswers, setOpenRecallAnswers] = useState<Record<string, boolean>>({});
   const [explainFullText, setExplainFullText] = useState<boolean>(false);
   const [isScrolledPastTop, setIsScrolledPastTop] = useState<boolean>(false);
   const [activeExplainTopicIdx, setActiveExplainTopicIdx] = useState<number | null>(
@@ -206,11 +262,36 @@ export default function SemesterOneWorkspace({
       }
     }
 
+    setAddons(loadStudyAddons());
+
     loadStudyState().then((loaded) => {
       const initProps = initPropsRef.current;
+      let deepTabOverride: number | null = null;
+      let deepArchive = false;
+      if (typeof window !== 'undefined' && window.location.search) {
+        const p = new URLSearchParams(window.location.search);
+        const tabParam = (p.get('tab') || '').toLowerCase();
+        if (tabParam in TAB_NAME_TO_IDX) {
+          deepTabOverride = TAB_NAME_TO_IDX[tabParam];
+        } else if (tabParam && !isNaN(Number(tabParam))) {
+          const nTab = parseInt(tabParam, 10);
+          if (nTab >= 0 && nTab <= 5) deepTabOverride = nTab;
+        }
+        if (p.get('archive') === '1') {
+          deepArchive = true;
+        }
+      }
+      if (deepArchive) {
+        setAiArchiveMode(true);
+      }
       setSt((prev) => ({
         ...loaded,
-        tab: typeof initProps.initialTab === 'number' ? initProps.initialTab : loaded.tab,
+        tab:
+          typeof initProps.initialTab === 'number'
+            ? initProps.initialTab
+            : deepTabOverride !== null
+            ? deepTabOverride
+            : loaded.tab,
       }));
       let validSi = initProps.forceSkipLanding
         ? initProps.safeInitSi
@@ -382,9 +463,13 @@ export default function SemesterOneWorkspace({
     setUi(0);
   };
 
-  const activeSubject = SUBJECTS[si];
-  const activeUnit = activeSubject.units[ui];
-  const sceneKey = `${activeSubject.id}:${ui}`;
+  const rawSubject = SUBJECTS[si];
+  const isClassicalAi = rawSubject.id === 'ai' && aiArchiveMode;
+  const activeSubject = isClassicalAi ? CLASSICAL_AI_SUBJECT : rawSubject;
+  const safeUi = Math.min(activeSubject.units.length - 1, Math.max(0, ui));
+  const activeUnit = activeSubject.units[safeUi];
+  const sceneKey = `${rawSubject.id}:${safeUi}`;
+  const topicStoragePrefix = isClassicalAi ? 'ai-archive' : activeSubject.id;
   const activeScene = useMemo(() => {
     return (
       SC[sceneKey] || {
@@ -393,8 +478,50 @@ export default function SemesterOneWorkspace({
       }
     );
   }, [sceneKey, activeUnit.t, activeUnit.s]);
-  const workedExample = WORKED[sceneKey];
-  const unitStory = getUnitStory(activeSubject.id, ui);
+  const workedExample = isClassicalAi ? CLASSICAL_AI_WORKED[safeUi] : WORKED[sceneKey];
+  const unitStory = isClassicalAi ? getClassicalAiUnitStory(safeUi) : getUnitStory(activeSubject.id, safeUi);
+  const quizQuestions = useMemo(
+    () =>
+      getExpandedQuestionsForUnit(activeSubject.id, safeUi, {
+        isClassicalAiArchive: isClassicalAi,
+      }),
+    [activeSubject.id, safeUi, isClassicalAi]
+  );
+
+  const resolveTopicData = useCallback(
+    (uIdx: number, tIdx: number) =>
+      isClassicalAi
+        ? getClassicalAiTopicContent(uIdx, tIdx)
+        : getTopicContent(activeSubject.id, uIdx, tIdx),
+    [isClassicalAi, activeSubject.id]
+  );
+
+  const resolveTopicDepthData = useCallback(
+    (uIdx: number, tIdx: number) =>
+      isClassicalAi
+        ? getClassicalAiTopicDepth(uIdx, tIdx)
+        : getTopicDepth(activeSubject.id, uIdx, tIdx),
+    [isClassicalAi, activeSubject.id]
+  );
+
+  const updateAddons = useCallback((updater: (prev: StudyAddonsState) => StudyAddonsState) => {
+    setAddons((prev) => {
+      const next = updater(prev);
+      saveStudyAddons(next);
+      return next;
+    });
+  }, []);
+
+  const isStandaloneLabUnit =
+    ((activeSubject.id === 'beee' || activeSubject.id === 'phy') && safeUi === 5) ||
+    activeSubject.id === 'pps';
+
+  const cleanUnitBadge =
+    (activeSubject.id === 'beee' || activeSubject.id === 'phy') && safeUi === 5
+      ? 'Practical Lab'
+      : activeSubject.id === 'pps'
+      ? `Lab Set ${safeUi + 1}`
+      : `Unit ${safeUi + 1}`;
 
   const isTopicDone = (subId: string, uIdx: number, tIdx: number) =>
     !!st.done[`${subId}:${uIdx}:${tIdx}`];
@@ -436,6 +563,11 @@ export default function SemesterOneWorkspace({
   const totalClearedAll = SUBJECTS.reduce((acc, _, idx) => acc + subjectDoneCount(idx), 0);
 
   const selectSubjectUnit = (nextSi: number, nextUi: number) => {
+    if (nextSi !== si) {
+      setAiArchiveMode(false);
+    }
+    setNotesFilter('all');
+    setHighlightTopicIdx(null);
     setSi(nextSi);
     setUi(nextUi);
     setStep(0);
@@ -488,12 +620,17 @@ export default function SemesterOneWorkspace({
   useEffect(() => {
     if (!isLoadedRef.current || showLanding || typeof window === 'undefined') return;
     const url = new URL(window.location.href);
-    url.searchParams.set('subject', activeSubject.id);
-    url.searchParams.set('unit', String(ui + 1));
+    url.searchParams.set('subject', rawSubject.id);
+    url.searchParams.set('unit', String(safeUi + 1));
     url.searchParams.set('view', currentUnitView.mode);
     url.searchParams.set('step', String(currentUnitView.step + 1));
+    if (isClassicalAi) {
+      url.searchParams.set('archive', '1');
+    } else {
+      url.searchParams.delete('archive');
+    }
     window.history.replaceState(null, '', url.toString());
-  }, [activeSubject.id, ui, currentUnitView.mode, currentUnitView.step, showLanding]);
+  }, [rawSubject.id, isClassicalAi, safeUi, currentUnitView.mode, currentUnitView.step, showLanding]);
 
   // Current unit diagrams from activeSubject.dg and topicContent in syllabus order
   const currentUnitDiagrams = useMemo<UnitDiagramItem[]>(() => {
@@ -501,14 +638,16 @@ export default function SemesterOneWorkspace({
 
     // 1. Add mapped core hand-drawn exam diagrams for this specific unit first
     if (activeSubject.dg && activeSubject.dg.length > 0) {
-      const unitMap = SUBJECT_DG_UNIT_MAP[activeSubject.id] || [];
+      const unitMap = isClassicalAi
+        ? [0, 1, 1, 1, 2, 3, 4]
+        : SUBJECT_DG_UNIT_MAP[activeSubject.id] || [];
       activeSubject.dg.forEach((dg, i) => {
         const mappedUnit = unitMap[i] ?? -1;
-        if (mappedUnit === ui) {
+        if (mappedUnit === safeUi) {
           list.push({
             title: `★ ${extractDiagramTitle(dg.svg, `${activeSubject.co} Core Diagram #${i + 1}`)}`,
             svg: dg.svg,
-            caption: dg.c || `Hand-drawn exam diagram for Unit ${ui + 1}`,
+            caption: dg.c || `Diagram for ${cleanUnitBadge}`,
           });
         }
       });
@@ -516,12 +655,12 @@ export default function SemesterOneWorkspace({
 
     // 2. Add topic-level diagrams from syllabus
     activeUnit.topics.forEach((tStr, tIdx) => {
-      const tc = getTopicContent(activeSubject.id, ui, tIdx);
+      const tc = resolveTopicData(safeUi, tIdx);
       if (tc?.diagram?.svg) {
         list.push({
           title: tStr.replace(/^★\s*/, ''),
           svg: tc.diagram.svg,
-          caption: tc.diagram.caption || tStr,
+          caption: stripFigurePrefix(tc.diagram.caption || tStr),
           redrawLabelMap: tc.diagram.redrawLabelMap,
         });
       }
@@ -531,14 +670,14 @@ export default function SemesterOneWorkspace({
     if (list.length === 0 && activeSubject.dg && activeSubject.dg.length > 0) {
       activeSubject.dg.forEach((dg, i) => {
         list.push({
-          title: extractDiagramTitle(dg.svg, `${activeSubject.co} Exam Diagram #${i + 1}`),
+          title: extractDiagramTitle(dg.svg, `${activeSubject.co} Diagram #${i + 1}`),
           svg: dg.svg,
           caption: dg.c || '',
         });
       });
     }
     return list;
-  }, [activeSubject, ui, activeUnit]);
+  }, [activeSubject, isClassicalAi, safeUi, activeUnit, cleanUnitBadge, resolveTopicData]);
 
   const toggleTopic = (topicKey: string, checked: boolean) => {
     persist((prev) => {
@@ -748,8 +887,15 @@ export default function SemesterOneWorkspace({
 
       <UnitSidebar
         subject={activeSubject}
-        activeUnitIndex={ui}
-        unitDoneCount={(uIdx) => unitDoneCount(si, uIdx)}
+        activeUnitIndex={safeUi}
+        unitDoneCount={(uIdx) =>
+          isClassicalAi
+            ? activeSubject.units[uIdx].topics.reduce(
+                (acc, _, tIdx) => acc + (isTopicDone('ai-archive', uIdx, tIdx) ? 1 : 0),
+                0
+              )
+            : unitDoneCount(si, uIdx)
+        }
         onSelectUnit={(uIdx) => selectSubjectUnit(si, uIdx)}
         onSelectTopic={(tIdx) => {
           persist((prev) => ({ ...prev, tab: 0 }));
@@ -837,7 +983,7 @@ export default function SemesterOneWorkspace({
               <NotebookCanvas3D
                 scene={activeScene}
                 subjectShortName={activeSubject.co}
-                unitIndex={ui}
+                unitIndex={safeUi}
                 totalUnits={activeSubject.units.length}
                 unitTitle={activeUnit.t}
                 mode={currentUnitView.mode}
@@ -861,6 +1007,58 @@ export default function SemesterOneWorkspace({
           </div>
 
           <div id="tab-content" className="flex-1 min-w-0 p-4 sm:p-5 space-y-4">
+          {rawSubject.id === 'ai' && (
+            <div
+              data-testid="ai-curriculum-switcher"
+              className="no-print flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg border-[1.5px] border-ink bg-paper shadow-xs"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                <Archive className="w-4 h-4 text-accentTeal shrink-0" aria-hidden="true" />
+                <div className="text-xs sm:text-sm font-sans leading-snug">
+                  <strong className="text-ink">
+                    {isClassicalAi
+                      ? 'Classical AI Archive (Preserved Reference Syllabus)'
+                      : 'BEU Official Syllabus · Introduction to AI [100105]'}
+                  </strong>
+                  <span className="hidden md:inline text-dim ml-2">
+                    {isClassicalAi
+                      ? 'Includes PEAS, A*, Alpha-Beta, Resolution, Bayes Nets & Perceptron.'
+                      : 'Units 1.0–5.0, IndiaAI, Bhashini, UPI/DPDP 2023 & Modules 5A/5B.'}
+                  </span>
+                </div>
+              </div>
+              <div className="inline-flex rounded-md border border-ink/40 bg-paper2 p-0.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiArchiveMode(false);
+                    setUi((u) => Math.min(SUBJECTS[si].units.length - 1, u));
+                  }}
+                  className={`px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+                    !isClassicalAi
+                      ? 'bg-ink text-paper'
+                      : 'text-ink/80 hover:bg-paper3'
+                  }`}
+                >
+                  BEU Syllabus [100105]
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAiArchiveMode(true);
+                    setUi((u) => Math.min(CLASSICAL_AI_SUBJECT.units.length - 1, u));
+                  }}
+                  className={`px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+                    isClassicalAi
+                      ? 'bg-accentTeal text-paper'
+                      : 'text-ink/80 hover:bg-paper3'
+                  }`}
+                >
+                  Classical AI Archive
+                </button>
+              </div>
+            </div>
+          )}
           {/* TAB 0: EXPLAIN ("Understand it") — Each Topic Shows Only Its Own Matching 2D & 3D Diagram */}
           {Math.min(st.tab, TABS.length - 1) === 0 && (
             <div className="space-y-5">
@@ -943,15 +1141,15 @@ export default function SemesterOneWorkspace({
                         <h3 className="font-hand text-2xl font-bold text-ink leading-tight">
                           <ScrollRevealText
                             text={
-                              (activeSubject.id === 'beee' || activeSubject.id === 'phy') && ui === 5
-                                ? 'Practical Experiments & 3D Circuit Models'
+                              isStandaloneLabUnit
+                                ? 'Practical Experiments & 3D Lab Models'
                                 : 'Topic-by-Topic Intuition & 3D Diagrams'
                             }
-                            resetKey={`${activeSubject.id}:${ui}:0`}
+                            resetKey={`${topicStoragePrefix}:${safeUi}:0`}
                           />
                         </h3>
                         <p className="text-xs font-sans text-dim">
-                          3D hand-drawn models live here inside their matching topics (click any preview to rotate &amp; zoom; 2D exam sketches are in Notes)
+                          3D hand-drawn models live here inside their matching topics (click any preview to rotate &amp; zoom; live 2D diagrams are in Notes)
                         </p>
                       </div>
                       <span className="text-sm text-dim font-mono shrink-0">{activeUnit.topics.length} topics</span>
@@ -960,7 +1158,8 @@ export default function SemesterOneWorkspace({
                     {activeUnit.topics.map((top, tIdx) => {
                       const star = top.startsWith('★');
                       const cleanTitle = star ? top.slice(1).trim() : top;
-                      const topicData = getTopicContent(activeSubject.id, ui, tIdx);
+                      const topicData = resolveTopicData(safeUi, tIdx);
+                      const topicDepth = resolveTopicDepthData(safeUi, tIdx);
                       const matchedStepIdx = topicStepAssignments[tIdx];
                       const matchedStepObj =
                         matchedStepIdx !== null && matchedStepIdx !== undefined
@@ -971,15 +1170,13 @@ export default function SemesterOneWorkspace({
                         effectiveActiveTopicIdx === tIdx &&
                         matchedStepIdx !== null &&
                         matchedStepIdx !== undefined;
-                      const isLabTopic =
-                        ((activeSubject.id === 'beee' || activeSubject.id === 'phy') && ui === 5) ||
-                        activeSubject.id === 'pps';
+                      const isLabTopic = isStandaloneLabUnit;
 
                       return (
                         <ScrollRevealCard
                           key={tIdx}
                           id={`topic-card-${tIdx}`}
-                          resetKey={`${activeSubject.id}:${ui}:0`}
+                          resetKey={`${topicStoragePrefix}:${safeUi}:0`}
                           data-testid={`explain-topic-${tIdx}`}
                           className={`topic-card scroll-mt-14 p-3.5 bg-paper border-[1.5px] rounded-lg shadow-sketchy space-y-3 ${
                             isDockedHere ? 'border-accentRed' : 'border-ink'
@@ -991,7 +1188,7 @@ export default function SemesterOneWorkspace({
                                 {star && <span className="text-accentRed mr-1">★</span>}
                                 <ScrollRevealText
                                   text={cleanTitle}
-                                  resetKey={`${activeSubject.id}:${ui}:0`}
+                                  resetKey={`${topicStoragePrefix}:${safeUi}:0`}
                                 />
                               </h4>
                               {matchedStepObj ? (
@@ -1000,7 +1197,7 @@ export default function SemesterOneWorkspace({
                                 </span>
                               ) : (
                                 <span className="text-xs font-sans text-dim block mt-0.5">
-                                  Concept Explanation · 3D model coming soon
+                                  Concept Breakdown · Live 2D diagram in Notes
                                 </span>
                               )}
                             </div>
@@ -1038,8 +1235,10 @@ export default function SemesterOneWorkspace({
                               ))}
                             </div>
                           ) : (
-                            <p className="text-sm text-dim not-italic">Concept overview being compiled...</p>
+                            <p className="text-sm text-dim not-italic">Concept overview is being refined.</p>
                           )}
+
+                          <TopicDepthExplain depth={topicDepth} />
 
                           {/* 3D Hand-Drawn Diagram Inside Every Matched Topic Card (No 2D SVG Diagrams in Explain) */}
                           {matchedStepObj && matchedStepIdx !== null && matchedStepIdx !== undefined && !explainFullText && (
@@ -1185,205 +1384,378 @@ export default function SemesterOneWorkspace({
 
               {workedExample && (
                 <div className="box space-y-2">
-                  <h3 className="font-hand text-xl font-bold text-ink">Exam Model Worked Problem</h3>
+                  <h3 className="font-hand text-xl font-bold text-ink">Unit Worked Numerical Problem</h3>
                   <div className="text-sm md:text-base font-mono bg-paper p-3.5 rounded-lg border-[1.5px] border-ink whitespace-pre-wrap leading-relaxed shadow-sketch">
                     <KatexText htmlOrText={workedExample} />
                   </div>
                 </div>
               )}
 
-              {activeSubject.id === 'pps' && <PpsCodeRunner unitIndex={ui} />}
+              {activeSubject.id === 'pps' && <PpsCodeRunner unitIndex={safeUi} />}
             </div>
           )}
 
-          {/* TAB 1: NOTES ("Revise it fast, exam-ready") */}
-          {Math.min(st.tab, TABS.length - 1) === 1 && (
-            <div className="space-y-6">
-              <div className="flex items-center justify-between pb-1 border-b-2 border-ink">
-                <div>
-                  <h3 className="font-hand text-2xl font-bold">
-                    <ScrollRevealText
-                      text={`Exam Revision Notes · ${activeSubject.co} U${ui + 1}`}
-                      resetKey={`${activeSubject.id}:${ui}:1`}
-                    />
-                  </h3>
-                  <p className="text-sm text-dim">Structured definition, formulas, steps, diagrams &amp; marking schemes</p>
+          {/* TAB 1: NOTES (Authoritative Study Notebook — zero exam-scheme clutter) */}
+          {Math.min(st.tab, TABS.length - 1) === 1 && (() => {
+            const totalTopicsInUnit = activeUnit.topics.length;
+            const reviewedCount = activeUnit.topics.reduce(
+              (acc, _, idx) => acc + (addons.reviewedNotes[`${topicStoragePrefix}:${safeUi}:${idx}`] ? 1 : 0),
+              0
+            );
+            const coreCount = activeUnit.topics.filter((t) => t.startsWith('★')).length;
+            const needsReviewCount = totalTopicsInUnit - reviewedCount;
+            const filteredEntries = activeUnit.topics
+              .map((top, tIdx) => ({ top, tIdx }))
+              .filter(({ top, tIdx }) => {
+                if (notesFilter === 'core') return top.startsWith('★');
+                if (notesFilter === 'needs_review') {
+                  return !addons.reviewedNotes[`${topicStoragePrefix}:${safeUi}:${tIdx}`];
+                }
+                return true;
+              });
+
+            return (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b-2 border-ink">
+                  <div>
+                    <h3 className="font-hand text-2xl font-bold text-ink">
+                      <ScrollRevealText
+                        text={`Study Notebook · ${activeSubject.co} · ${cleanUnitBadge}`}
+                        resetKey={`${topicStoragePrefix}:${safeUi}:1`}
+                      />
+                    </h3>
+                    <p className="text-sm text-dim">
+                      Definitions, formulas, derivations, live animated 2D diagrams, core results &amp; worked examples
+                    </p>
+                  </div>
+                  <div className="no-print flex flex-wrap items-center gap-2">
+                    <span className="px-2.5 py-1 rounded-md border border-ink/35 bg-paper text-xs font-mono font-bold text-accentTeal">
+                      Reviewed: {reviewedCount}/{totalTopicsInUnit}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setExpandAllNotes((v) => !v)}
+                      className="inline-flex items-center gap-1 text-xs px-2.5 py-1.5 border border-ink/40 rounded font-sans font-semibold bg-paper hover:bg-paper3"
+                      title="Expand or collapse all derivations, worked examples, and confusion pairs"
+                    >
+                      <ChevronsUpDown className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{expandAllNotes ? 'Collapse All' : 'Expand All'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="inline-flex items-center gap-1 text-xs px-3 py-1.5 border-[1.5px] border-ink rounded font-hand font-bold bg-paper hover:bg-gold/20"
+                    >
+                      <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Print Unit Notes</span>
+                    </button>
+                  </div>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => window.print()}
-                  className="text-sm px-3 py-1 border-[1.5px] border-ink rounded font-hand font-bold bg-paper hover:bg-gold/20"
-                >
-                  Print Unit Notes
-                </button>
-              </div>
 
-              {activeUnit.topics.map((top, tIdx) => {
-                const star = top.startsWith('★');
-                const cleanTitle = star ? top.slice(1).trim() : top;
-                const topicData = getTopicContent(activeSubject.id, ui, tIdx);
-
-                return (
-                  <ScrollRevealCard
-                    key={tIdx}
-                    resetKey={`${activeSubject.id}:${ui}:1`}
-                    className="topic-card p-4 bg-paper border-[1.5px] border-ink rounded-lg shadow-sketchy space-y-3 font-sans"
-                  >
-                    <div className="flex items-baseline justify-between border-b border-dashed border-ink/30 pb-1">
-                      <h4 className="font-hand text-xl font-bold text-ink">
-                        {star && <span className="text-accentRed mr-1">★</span>}
-                        <ScrollRevealText
-                          text={cleanTitle}
-                          resetKey={`${activeSubject.id}:${ui}:1`}
-                        />
-                      </h4>
-                      <span className="text-xs font-mono text-dim">Topic {tIdx + 1}</span>
+                {/* Practical Filter & Add-On Jump Strip */}
+                <div className="no-print p-3 rounded-lg border border-ink/30 bg-paper space-y-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {(
+                        [
+                          ['all', `All (${totalTopicsInUnit})`],
+                          ['core', `★ Core (${coreCount})`],
+                          ['needs_review', `Needs Review (${needsReviewCount})`],
+                        ] as const
+                      ).map(([fKey, fLabel]) => (
+                        <button
+                          key={fKey}
+                          type="button"
+                          onClick={() => setNotesFilter(fKey)}
+                          className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
+                            notesFilter === fKey
+                              ? 'border-ink bg-ink text-paper'
+                              : 'border-ink/25 bg-paper2 text-ink/80 hover:bg-paper3'
+                          }`}
+                        >
+                          {fLabel}
+                        </button>
+                      ))}
                     </div>
-
-                    {topicData ? (
-                      <div className="space-y-3.5 text-base">
-                        {/* 1. Definition (1 line) */}
-                        <div>
-                          <span className="font-bold text-accentRed uppercase tracking-wider text-xs block font-mono">
-                            1. DEFINITION
+                    <span className="text-[11px] font-mono text-dim uppercase tracking-wider">
+                      Quick Topic Jump
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeUnit.topics.map((top, idx) => {
+                      const star = top.startsWith('★');
+                      const label = star ? top.slice(1).trim() : top;
+                      const isRev = Boolean(
+                        addons.reviewedNotes[`${topicStoragePrefix}:${safeUi}:${idx}`]
+                      );
+                      return (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => {
+                            setNotesFilter('all');
+                            setHighlightTopicIdx(idx);
+                            setTimeout(() => {
+                              document.getElementById(`notes-topic-${idx}`)?.scrollIntoView({
+                                behavior: 'smooth',
+                                block: 'start',
+                              });
+                            }, 30);
+                          }}
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-sans border transition-colors max-w-[220px] truncate ${
+                            isRev
+                              ? 'border-accentTeal/50 bg-accentTeal/10 text-accentTeal font-medium'
+                              : 'border-ink/20 bg-paper2/70 text-ink/85 hover:border-ink/50'
+                          }`}
+                          title={label}
+                        >
+                          <span className="font-mono text-[10px] opacity-75">
+                            {isStandaloneLabUnit ? `LE${idx + 1}` : `${idx + 1}`}
                           </span>
-                          <p className="font-normal text-ink/90 leading-relaxed">
-                            <KatexText htmlOrText={topicData.definition} />
-                          </p>
-                        </div>
-
-                        {/* 2. Formula or rule (boxed) */}
-                        {topicData.formula && (
-                          <div>
-                            <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
-                              2. FORMULA / RULE
-                            </span>
-                            <div className="p-2.5 bg-gold/10 border-[1.5px] border-ink rounded font-mono text-base my-1.5 overflow-x-auto max-w-full">
-                              <KatexText htmlOrText={topicData.formula} />
-                            </div>
-                          </div>
-                        )}
-
-                        {/* 3. Derivation or procedure steps */}
-                        {topicData.steps && topicData.steps.length > 0 && (
-                          <div>
-                            <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
-                              3. STEP-BY-STEP PROCEDURE / DERIVATION
-                            </span>
-                            <ul className="space-y-1.5 list-none pl-1 text-ink/90 text-base">
-                              {topicData.steps.map((stItem, sIdx) => (
-                                <li key={sIdx} className="leading-relaxed">
-                                  <KatexText htmlOrText={stItem} />
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        )}
-
-                        {/* 4. 2D Diagram (Dedicated to Notes Section) */}
-                        {topicData.diagram && (
-                          <div data-testid={`notes-2d-diagram-${tIdx}`}>
-                            <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
-                              4. EXAM DIAGRAM
-                            </span>
-                            <div
-                              role="button"
-                              tabIndex={0}
-                              onClick={() =>
-                                setDiagramModal({
-                                  svg: topicData.diagram!.svg,
-                                  title: cleanTitle,
-                                  caption: topicData.diagram!.caption,
-                                })
-                              }
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter' || e.key === ' ') {
-                                  e.preventDefault();
-                                  setDiagramModal({
-                                    svg: topicData.diagram!.svg,
-                                    title: cleanTitle,
-                                    caption: topicData.diagram!.caption,
-                                  });
-                                }
-                              }}
-                              title="Click to enlarge 2D diagram"
-                              dangerouslySetInnerHTML={{
-                                __html: (() => {
-                                  let svg = topicData.diagram.svg;
-                                  if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
-                                    svg = svg.replace(
-                                      /<svg\b([^>]*)>/i,
-                                      `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" style="fill:var(--ink);stroke:none"/></marker></defs>`
-                                    );
-                                  }
-                                  return svg.includes('aria-label')
-                                    ? svg
-                                    : svg.replace(
-                                        '<svg ',
-                                        `<svg aria-label="${(topicData.diagram.caption || cleanTitle).replace(/"/g, '&quot;')} diagram" `
-                                      );
-                                })(),
-                              }}
-                              className="dg-themed w-full bg-paper rounded border border-ink/20 px-3 py-2 my-1 overflow-x-auto cursor-zoom-in [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)]"
-                            />
-                            <p className="text-sm text-dim font-hand mt-1 not-italic text-center">
-                              Figure {ui + 1}.{tIdx + 1}: {topicData.diagram.caption}
-                            </p>
-                          </div>
-                        )}
-
-                        {/* 5. Write this for full marks */}
-                        <div>
-                          <span className="font-bold text-accentTeal uppercase tracking-wider text-xs block font-mono">
-                            5. WRITE THIS FOR FULL MARKS
-                          </span>
-                          <ul className="list-disc list-inside space-y-1 text-base text-ink/90">
-                            {topicData.examAnswer.map((ans, aIdx) => (
-                              <li key={aIdx}><KatexText htmlOrText={ans} /></li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        {/* 6. Common slip */}
-                        <div className="p-2.5 bg-accentRed/10 border-l-2 border-accentRed rounded-r text-sm md:text-base text-accentRed font-normal">
-                          <span className="font-bold font-mono uppercase text-xs block">COMMON EXAM SLIP:</span>
-                          <KatexText htmlOrText={topicData.slip} />
-                        </div>
-                      </div>
-                    ) : (
-                      <p className="text-sm text-dim not-italic">Notes being compiled for this topic...</p>
-                    )}
-                  </ScrollRevealCard>
-                );
-              })}
-
-              {/* Free text personal notes (hidden until later update) */}
-              {SHOW_PERSONAL_NOTES && (
-                <div className="box mt-6">
-                  <h3>Personal Student Notes (Synced to IndexedDB / Prisma)</h3>
-                  <textarea
-                    rows={6}
-                    value={st.customNotes[`${activeSubject.id}:${ui}`] || ''}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      persist((prev) => ({
-                        ...prev,
-                        customNotes: { ...prev.customNotes, [`${activeSubject.id}:${ui}`]: val },
-                      }));
-                    }}
-                    placeholder={`Add personal lecturer tips, worked steps or doubts for ${activeUnit.t}...`}
-                    className="w-full p-2.5 text-base font-hand bg-paper border-[1.5px] border-ink rounded-lg"
-                  />
+                          {star && <span className="text-accentRed">★</span>}
+                          <span className="truncate">{label}</span>
+                          {isRev && <Check className="w-3 h-3 shrink-0" aria-hidden="true" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              )}
-            </div>
-          )}
 
-          {/* TAB 2: TOPICS (Checklist + Diagram Thumbnails) */}
+                {filteredEntries.length === 0 ? (
+                  <div className="p-5 text-center rounded-lg border border-dashed border-ink/30 bg-paper text-sm text-dim">
+                    Every topic in this filter is already reviewed! Switch back to All to inspect full notes.
+                  </div>
+                ) : (
+                  filteredEntries.map(({ top, tIdx }) => {
+                    const star = top.startsWith('★');
+                    const cleanTitle = star ? top.slice(1).trim() : top;
+                    const topicData = resolveTopicData(safeUi, tIdx);
+                    const topicDepth = resolveTopicDepthData(safeUi, tIdx);
+                    const extraDiagrams = isClassicalAi
+                      ? []
+                      : getExtraTopicDiagrams(activeSubject.id, safeUi, tIdx);
+                    const topicAnims = resolveTopicAnimations(
+                      activeSubject.id,
+                      safeUi,
+                      cleanTitle,
+                      { isClassicalAiArchive: isClassicalAi }
+                    );
+                    const reviewKey = `${topicStoragePrefix}:${safeUi}:${tIdx}`;
+                    const isNoteReviewed = Boolean(addons.reviewedNotes[reviewKey]);
+                    const toggleNoteReviewed = () =>
+                      updateAddons((prev) => {
+                        const nextRev = { ...prev.reviewedNotes };
+                        if (nextRev[reviewKey]) delete nextRev[reviewKey];
+                        else nextRev[reviewKey] = true;
+                        return { ...prev, reviewedNotes: nextRev };
+                      });
+
+                    return (
+                      <ScrollRevealCard
+                        key={tIdx}
+                        id={`notes-topic-${tIdx}`}
+                        resetKey={`${topicStoragePrefix}:${safeUi}:1`}
+                        className={`topic-card scroll-mt-14 p-4 bg-paper border-[1.5px] rounded-lg shadow-sketchy space-y-3 font-sans transition-colors ${
+                          highlightTopicIdx === tIdx
+                            ? 'border-accentTeal ring-2 ring-accentTeal/25'
+                            : 'border-ink'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-dashed border-ink/30 pb-1.5">
+                          <h4 className="font-hand text-xl font-bold text-ink">
+                            {star && <span className="text-accentRed mr-1">★</span>}
+                            <ScrollRevealText
+                              text={cleanTitle}
+                              resetKey={`${topicStoragePrefix}:${safeUi}:1`}
+                            />
+                          </h4>
+                          <div className="flex items-center gap-2 shrink-0">
+                            <button
+                              type="button"
+                              onClick={toggleNoteReviewed}
+                              className={`no-print inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold border transition-colors ${
+                                isNoteReviewed
+                                  ? 'border-accentTeal bg-accentTeal/15 text-accentTeal'
+                                  : 'border-ink/30 bg-paper2 text-ink/75 hover:border-ink'
+                              }`}
+                            >
+                              <Check className="w-3 h-3 shrink-0" aria-hidden="true" />
+                              <span>{isNoteReviewed ? 'Reviewed' : 'Mark Reviewed'}</span>
+                            </button>
+                            <span className="text-xs font-mono text-dim">
+                              {isStandaloneLabUnit ? `LE-${tIdx + 1}` : `Topic ${tIdx + 1}`}
+                            </span>
+                          </div>
+                        </div>
+
+                        {topicData ? (
+                          <div className="space-y-3.5 text-base">
+                            {/* 1. Definition */}
+                            <div>
+                              <span className="font-bold text-accentRed uppercase tracking-wider text-xs block font-mono">
+                                1. DEFINITION
+                              </span>
+                              <p className="font-normal text-ink/90 leading-relaxed">
+                                <KatexText htmlOrText={topicData.definition} />
+                              </p>
+                            </div>
+
+                            {/* 2. Formula or rule (boxed) */}
+                            {topicData.formula && (
+                              <div>
+                                <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
+                                  2. FORMULA / RULE
+                                </span>
+                                <div className="p-2.5 bg-gold/10 border-[1.5px] border-ink rounded font-mono text-base my-1.5 overflow-x-auto max-w-full">
+                                  <KatexText htmlOrText={topicData.formula} />
+                                </div>
+                              </div>
+                            )}
+
+                            {/* 3. Derivation or procedure steps */}
+                            {topicData.steps && topicData.steps.length > 0 && (
+                              <div>
+                                <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
+                                  3. STEP-BY-STEP DERIVATION / METHOD
+                                </span>
+                                <ul className="space-y-1.5 list-none pl-1 text-ink/90 text-base">
+                                  {topicData.steps.map((stItem, sIdx) => (
+                                    <li key={sIdx} className="leading-relaxed">
+                                      <KatexText htmlOrText={stItem} />
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            )}
+
+                            {/* 4. Live Animated 2D Concept Diagram (Notes Section) */}
+                            {(topicAnims.length > 0 || topicData.diagram) && (
+                              <div data-testid={`notes-2d-diagram-${tIdx}`} className="space-y-2">
+                                <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
+                                  4. LIVE ANIMATED CONCEPT DIAGRAM
+                                </span>
+                                {topicAnims.length > 0 ? (
+                                  <AnimatedTopicDiagram items={topicAnims} title={cleanTitle} />
+                                ) : (
+                                  topicData.diagram && (
+                                    <div
+                                      role="button"
+                                      tabIndex={0}
+                                      onClick={() =>
+                                        setDiagramModal({
+                                          svg: prepareThemedSvg(
+                                            topicData.diagram!.svg,
+                                            stripFigurePrefix(topicData.diagram!.caption) || cleanTitle
+                                          ),
+                                          title: cleanTitle,
+                                          caption: stripFigurePrefix(topicData.diagram!.caption),
+                                        })
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          setDiagramModal({
+                                            svg: prepareThemedSvg(
+                                              topicData.diagram!.svg,
+                                              stripFigurePrefix(topicData.diagram!.caption) || cleanTitle
+                                            ),
+                                            title: cleanTitle,
+                                            caption: stripFigurePrefix(topicData.diagram!.caption),
+                                          });
+                                        }
+                                      }}
+                                      dangerouslySetInnerHTML={{
+                                        __html: prepareThemedSvg(
+                                          topicData.diagram.svg,
+                                          stripFigurePrefix(topicData.diagram.caption) || cleanTitle
+                                        ),
+                                      }}
+                                      className="dg-themed w-full bg-paper rounded border border-ink/20 px-3 py-2 my-1 overflow-x-auto cursor-zoom-in [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)]"
+                                    />
+                                  )
+                                )}
+                                {topicData.diagram && (
+                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-dim font-hand">
+                                    <span>{stripFigurePrefix(topicData.diagram.caption)}</span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setDiagramModal({
+                                          svg: prepareThemedSvg(
+                                            topicData.diagram!.svg,
+                                            stripFigurePrefix(topicData.diagram!.caption) || cleanTitle
+                                          ),
+                                          anims: topicAnims.length > 0 ? topicAnims : undefined,
+                                          title: cleanTitle,
+                                          caption: stripFigurePrefix(topicData.diagram!.caption),
+                                        })
+                                      }
+                                      className="no-print font-mono text-[11px] px-2 py-0.5 rounded border border-ink/30 bg-paper2 text-ink hover:bg-gold/15"
+                                    >
+                                      Static Vector Sketch
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+
+                            <TopicDepthNotes
+                              depth={topicDepth}
+                              extraDiagrams={extraDiagrams}
+                              cleanTitle={cleanTitle}
+                              onZoomDiagram={(m) => setDiagramModal(m)}
+                              isReviewed={isNoteReviewed}
+                              onToggleReviewed={toggleNoteReviewed}
+                              forceExpand={expandAllNotes}
+                            />
+                          </div>
+                        ) : (
+                          <p className="text-sm text-dim not-italic">
+                            Structured summary notes for this topic are queued for the next content pass.
+                          </p>
+                        )}
+                      </ScrollRevealCard>
+                    );
+                  })
+                )}
+
+                {/* Free text personal notes (hidden until later update) */}
+                {SHOW_PERSONAL_NOTES && (
+                  <div className="box mt-6">
+                    <h3>Personal Student Notes (Synced to IndexedDB / Prisma)</h3>
+                    <textarea
+                      rows={6}
+                      value={st.customNotes[`${topicStoragePrefix}:${safeUi}`] || ''}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        persist((prev) => ({
+                          ...prev,
+                          customNotes: { ...prev.customNotes, [`${topicStoragePrefix}:${safeUi}`]: val },
+                        }));
+                      }}
+                      placeholder={`Add personal lecturer tips, worked steps or doubts for ${activeUnit.t}...`}
+                      className="w-full p-2.5 text-base font-hand bg-paper border-[1.5px] border-ink rounded-lg"
+                    />
+                  </div>
+                )}
+              </div>
+            );
+          })()}
+
+          {/* TAB 2: TOPICS (Checklist + Live 2D + 3D Jump + 1-Mark Recall) */}
           {Math.min(st.tab, TABS.length - 1) === 2 && (
-            <div>
-              <div className="ct flex items-center justify-between">
-                <span className="font-medium">{activeUnit.t}: {unitDoneCount(si, ui)}/{activeUnit.topics.length} cleared</span>
+            <div className="space-y-2">
+              <div className="ct flex flex-wrap items-center justify-between gap-2">
+                <span className="font-medium">
+                  {activeUnit.t}:{' '}
+                  {isClassicalAi
+                    ? activeUnit.topics.reduce(
+                        (acc, _, tIdx) => acc + (isTopicDone('ai-archive', safeUi, tIdx) ? 1 : 0),
+                        0
+                      )
+                    : unitDoneCount(si, safeUi)}
+                  /{activeUnit.topics.length} cleared
+                </span>
                 <span className="text-xs text-dim normal-case">
                   Dot: ○ Unstudied · ◐ Familiar · ● Mastered
                 </span>
@@ -1391,72 +1763,189 @@ export default function SemesterOneWorkspace({
               {activeUnit.topics.map((t, idx) => {
                 const star = t.startsWith('★');
                 const label = star ? t.slice(1).trim() : t;
-                const key = `${activeSubject.id}:${ui}:${idx}`;
-                const checked = isTopicDone(activeSubject.id, ui, idx);
-                const conf = getTopicConfidence(activeSubject.id, ui, idx);
-                const topicData = getTopicContent(activeSubject.id, ui, idx);
+                const key = `${topicStoragePrefix}:${safeUi}:${idx}`;
+                const checked = isTopicDone(topicStoragePrefix, safeUi, idx);
+                const conf = getTopicConfidence(topicStoragePrefix, safeUi, idx);
+                const topicData = resolveTopicData(safeUi, idx);
+                const topicDepth = resolveTopicDepthData(safeUi, idx);
+                const topicAnims = resolveTopicAnimations(activeSubject.id, safeUi, label, {
+                  isClassicalAiArchive: isClassicalAi,
+                });
+                const matchedStepIdx = topicStepAssignments[idx];
+                const recallItem = topicDepth?.checkYourself?.[0];
+                const recallKey = `${topicStoragePrefix}:${safeUi}:${idx}:0`;
+                const recallState = addons.recallStatus[recallKey];
+                const isRecallOpen = Boolean(openRecallAnswers[recallKey]);
 
                 return (
-                  <div key={key} className="flex items-center justify-between gap-1 py-1.5 px-2 rounded hover:bg-gold/10 transition-colors">
-                    <label className="tk flex-1 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={(e) => toggleTopic(key, e.target.checked)}
-                      />
-                      <span className="bx">
-                        <svg viewBox="0 0 24 24">
-                          <path d="M5 12l5 5 9-10" />
-                        </svg>
-                      </span>
-                      <span className="tx text-base">
-                        {star && <span className="st">★</span>}
-                        {label}
-                      </span>
-                    </label>
+                  <div
+                    key={key}
+                    className="rounded-lg border border-transparent hover:border-ink/15 hover:bg-gold/10 transition-colors px-2 py-1.5"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="tk flex-1 min-w-[200px] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={(e) => toggleTopic(key, e.target.checked)}
+                        />
+                        <span className="bx">
+                          <svg viewBox="0 0 24 24">
+                            <path d="M5 12l5 5 9-10" />
+                          </svg>
+                        </span>
+                        <span className="tx text-base">
+                          {star && <span className="st">★</span>}
+                          {label}
+                        </span>
+                      </label>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      {/* Diagram thumbnail button */}
-                      {topicData?.diagram && (
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {matchedStepIdx !== null && matchedStepIdx !== undefined && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setExplainFullText(false);
+                              setActiveExplainTopicIdx(idx);
+                              updateUnitView({ step: matchedStepIdx, mode: '3d' });
+                              persist((prev) => ({ ...prev, tab: 0 }));
+                            }}
+                            className="px-2 py-0.5 text-xs font-mono border border-ink/30 rounded bg-paper hover:bg-gold/20 text-dim hover:text-ink"
+                            title="Jump to 3D interactive step in Explain tab"
+                          >
+                            3D View
+                          </button>
+                        )}
+
+                        {(topicAnims.length > 0 || topicData?.diagram) && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDiagramModal({
+                                anims: topicAnims.length > 0 ? topicAnims : undefined,
+                                svg: topicData?.diagram
+                                  ? prepareThemedSvg(topicData.diagram.svg, label)
+                                  : undefined,
+                                title: label,
+                                caption: topicData?.diagram
+                                  ? stripFigurePrefix(topicData.diagram.caption)
+                                  : `${label} · Live animated visual`,
+                              })
+                            }
+                            className="px-2 py-0.5 text-xs font-mono border border-ink/30 rounded bg-paper hover:bg-gold/20 text-dim hover:text-ink"
+                            title="Open interactive 2D animated diagram"
+                          >
+                            {topicAnims.length > 0 ? `Live 2D (${topicAnims.length})` : '2D Diagram'}
+                          </button>
+                        )}
+
+                        {/* 3-State Confidence Dot */}
                         <button
                           type="button"
-                          onClick={() =>
-                            setDiagramModal({
-                              svg: topicData.diagram.svg,
-                              title: label,
-                              caption: topicData.diagram.caption,
-                            })
+                          onClick={() => cycleTopicConfidence(topicStoragePrefix, safeUi, idx)}
+                          className="w-6 h-6 rounded-full flex items-center justify-center border-[1.5px] border-ink bg-paper hover:bg-gold/20 shrink-0 transition-colors"
+                          title={
+                            conf === 2
+                              ? 'Mastered (click to reset)'
+                              : conf === 1
+                              ? 'Familiar (click for Mastered)'
+                              : 'Unstudied (click for Familiar)'
                           }
-                          className="px-2 py-0.5 text-xs font-mono border border-ink/30 rounded bg-paper hover:bg-gold/20 text-dim hover:text-ink"
-                          title="Preview 2D Diagram"
+                          aria-label="Toggle confidence rating"
                         >
-                          2D Diagram
+                          {conf === 2 ? (
+                            <span className="w-3.5 h-3.5 rounded-full bg-accentTeal block" />
+                          ) : conf === 1 ? (
+                            <span className="w-2.5 h-2.5 rounded-full bg-gold block" />
+                          ) : (
+                            <span className="w-1.5 h-1.5 rounded-full bg-ink/25 block" />
+                          )}
                         </button>
-                      )}
-
-                      {/* 3-State Confidence Dot */}
-                      <button
-                        type="button"
-                        onClick={() => cycleTopicConfidence(activeSubject.id, ui, idx)}
-                        className="w-6 h-6 rounded-full flex items-center justify-center border-[1.5px] border-ink bg-paper hover:bg-gold/20 shrink-0 transition-colors"
-                        title={
-                          conf === 2
-                            ? 'Mastered (click to reset)'
-                            : conf === 1
-                            ? 'Familiar (click for Mastered)'
-                            : 'Unstudied (click for Familiar)'
-                        }
-                        aria-label="Toggle confidence rating"
-                      >
-                        {conf === 2 ? (
-                          <span className="w-3.5 h-3.5 rounded-full bg-accentTeal block" />
-                        ) : conf === 1 ? (
-                          <span className="w-2.5 h-2.5 rounded-full bg-gold block" />
-                        ) : (
-                          <span className="w-1.5 h-1.5 rounded-full bg-ink/25 block" />
-                        )}
-                      </button>
+                      </div>
                     </div>
+
+                    {/* Practical 1-Mark Self-Check Flip Card */}
+                    {recallItem && (
+                      <div className="ml-8 mt-1.5 p-2 rounded border border-ink/15 bg-paper/90 text-xs sm:text-sm space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-ink/90 font-medium">
+                            <strong className="font-mono text-[11px] uppercase text-accentTeal mr-1.5">
+                              1-Mark Recall:
+                            </strong>
+                            <KatexText htmlOrText={recallItem.q} />
+                          </span>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {recallState && (
+                              <span
+                                className={`px-1.5 py-0.5 rounded font-mono text-[10px] font-bold uppercase ${
+                                  recallState === 'got_it'
+                                    ? 'bg-accentTeal/15 text-accentTeal'
+                                    : 'bg-accentRed/15 text-accentRed'
+                                }`}
+                              >
+                                {recallState === 'got_it' ? 'Got it' : 'Review Again'}
+                              </span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setOpenRecallAnswers((prev) => ({
+                                  ...prev,
+                                  [recallKey]: !prev[recallKey],
+                                }))
+                              }
+                              className="px-2 py-0.5 rounded border border-ink/30 bg-paper2 text-xs font-semibold hover:bg-paper3"
+                            >
+                              {isRecallOpen ? 'Hide Answer' : 'Reveal Answer'}
+                            </button>
+                          </div>
+                        </div>
+                        {isRecallOpen && (
+                          <div className="pt-1 border-t border-dashed border-ink/15 flex flex-wrap items-center justify-between gap-2">
+                            <div className="text-ink/85 flex-1 min-w-[180px]">
+                              <KatexText htmlOrText={recallItem.a} />
+                            </div>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateAddons((prev) => ({
+                                    ...prev,
+                                    recallStatus: { ...prev.recallStatus, [recallKey]: 'got_it' },
+                                  }))
+                                }
+                                className={`px-2 py-0.5 rounded text-xs font-bold border ${
+                                  recallState === 'got_it'
+                                    ? 'border-accentTeal bg-accentTeal text-paper'
+                                    : 'border-accentTeal/50 text-accentTeal hover:bg-accentTeal/10'
+                                }`}
+                              >
+                                Got it
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateAddons((prev) => ({
+                                    ...prev,
+                                    recallStatus: {
+                                      ...prev.recallStatus,
+                                      [recallKey]: 'review_again',
+                                    },
+                                  }))
+                                }
+                                className={`px-2 py-0.5 rounded text-xs font-bold border ${
+                                  recallState === 'review_again'
+                                    ? 'border-accentRed bg-accentRed text-paper'
+                                    : 'border-accentRed/50 text-accentRed hover:bg-accentRed/10'
+                                }`}
+                              >
+                                Review Again
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
               })}
@@ -1467,7 +1956,8 @@ export default function SemesterOneWorkspace({
           {Math.min(st.tab, TABS.length - 1) === 3 && (
             <UnitQuiz
               subject={activeSubject}
-              unitIndex={ui}
+              unitIndex={safeUi}
+              questionsOverride={quizQuestions}
               onLaunchMockTest={() => setMockTestModalOpen(true)}
               onRecordResult={(qId, isCorrect) => {
                 if (!isCorrect) {
@@ -1483,9 +1973,76 @@ export default function SemesterOneWorkspace({
             />
           )}
 
-          {/* TAB 4: EXAM */}
+          {/* TAB 4: EXAM (Marking Skeletons, Slips & Full-Marks Method) */}
           {Math.min(st.tab, TABS.length - 1) === 4 && (
-            <div>
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink">
+                <div>
+                  <h3 className="font-hand text-2xl font-bold text-ink">
+                    Exam Blueprint · {activeSubject.co} · {cleanUnitBadge}
+                  </h3>
+                  <p className="text-xs sm:text-sm text-dim">
+                    Full-marks answer skeletons, common examiner traps &amp; subject strategy
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="no-print inline-flex items-center gap-1 text-xs px-3 py-1.5 border-[1.5px] border-ink rounded font-hand font-bold bg-paper hover:bg-gold/20"
+                >
+                  <Printer className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Print Exam Sheet</span>
+                </button>
+              </div>
+
+              {/* Topic-Level 4-5M / 14M Answer Skeletons & Common Slips */}
+              <div className="box space-y-3">
+                <h3>Unit Answer Skeletons &amp; Common Exam Slips</h3>
+                <div className="space-y-3">
+                  {activeUnit.topics.map((top, tIdx) => {
+                    const cleanTitle = top.replace(/^★\s*/, '').trim();
+                    const topicData = resolveTopicData(safeUi, tIdx);
+                    const topicDepth = resolveTopicDepthData(safeUi, tIdx);
+                    if (!topicData && !topicDepth) return null;
+
+                    return (
+                      <div key={tIdx} className="space-y-2">
+                        {topicDepth && topicDepth.examAnswerSkeleton.length > 0 ? (
+                          <TopicDepthExam depth={topicDepth} topicTitle={cleanTitle} />
+                        ) : (
+                          topicData &&
+                          topicData.examAnswer.length > 0 && (
+                            <div className="p-3.5 rounded-xl border border-ink/25 bg-paper space-y-2 text-sm">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <h4 className="font-hand text-xl font-bold text-ink">{cleanTitle}</h4>
+                                <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-accentTeal">
+                                  Write This for Full Marks
+                                </span>
+                              </div>
+                              <ul className="list-disc list-inside space-y-1 text-ink/90">
+                                {topicData.examAnswer.map((ans, aIdx) => (
+                                  <li key={aIdx} className="leading-relaxed">
+                                    <KatexText htmlOrText={ans} />
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )
+                        )}
+                        {topicData?.slip && (
+                          <div className="p-2.5 bg-accentRed/10 border-l-2 border-accentRed rounded-r text-sm text-accentRed">
+                            <span className="font-bold font-mono uppercase text-[11px] mr-1.5">
+                              COMMON EXAM SLIP ({cleanTitle}):
+                            </span>
+                            <KatexText htmlOrText={topicData.slip} />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="box">
                 <h3>Almost-guaranteed questions · {activeSubject.co}</h3>
                 <ul className="xq">
@@ -1527,14 +2084,14 @@ export default function SemesterOneWorkspace({
           {Math.min(st.tab, TABS.length - 1) === 5 && (
             <AiTutorPanel
               subject={activeSubject}
-              unitIndex={ui}
+              unitIndex={safeUi}
               stepIndex={currentUnitView.step}
               activeStep={activeScene.steps[currentUnitView.step] || activeScene.steps[0]}
               onSelectUnit={(idx) => selectSubjectUnit(si, idx)}
               onOpenNotes={() => persist((prev) => ({ ...prev, tab: 1 }))}
               onOpenQuiz={() => persist((prev) => ({ ...prev, tab: 3 }))}
               onSaveNote={(noteText) => {
-                const key = `${activeSubject.id}:${ui}`;
+                const key = `${topicStoragePrefix}:${safeUi}`;
                 persist((prev) => {
                   const existing = prev.customNotes[key] || '';
                   const updated = existing
@@ -1651,7 +2208,9 @@ export default function SemesterOneWorkspace({
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg bg-paper border-2 border-ink rounded-xl p-5 shadow-2xl space-y-3 font-sans text-ink"
+            className={`w-full ${
+              diagramModal.anims && diagramModal.anims.length > 0 ? 'max-w-3xl' : 'max-w-lg'
+            } bg-paper border-2 border-ink rounded-xl p-5 shadow-2xl space-y-3 font-sans text-ink max-h-[90vh] overflow-y-auto`}
           >
             <div className="flex items-center justify-between border-b border-dashed border-ink/30 pb-2">
               <h2 id="diagram-modal-title" className="font-hand text-2xl font-bold text-accentRed">
@@ -1666,10 +2225,15 @@ export default function SemesterOneWorkspace({
                 ✕
               </button>
             </div>
-            <div
-              dangerouslySetInnerHTML={{ __html: diagramModal.svg }}
-              className="dg-themed w-full bg-paper rounded border border-ink/20 p-3 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)] [&_svg_.t]:text-xs [&_svg_.ta]:text-xs"
-            />
+            {diagramModal.anims && diagramModal.anims.length > 0 && (
+              <AnimatedTopicDiagram items={diagramModal.anims} title={diagramModal.title} />
+            )}
+            {diagramModal.svg && (
+              <div
+                dangerouslySetInnerHTML={{ __html: diagramModal.svg }}
+                className="dg-themed w-full bg-paper rounded border border-ink/20 p-3 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)] [&_svg_.t]:text-xs [&_svg_.ta]:text-xs"
+              />
+            )}
             <p className="text-sm font-hand text-dim not-italic text-center">
               {diagramModal.caption}
             </p>

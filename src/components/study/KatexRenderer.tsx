@@ -6,7 +6,7 @@ import katex from 'katex';
 /**
  * Automatically upgrades key syllabus mathematical expressions in `k` and `WORKED`
  * (such as Rank, Gamma, Beta, curl/divergence, Maxwell's equations, Schrödinger, etc.)
- * into crisp KaTeX textbook typography while preserving readable surrounding prose.
+ * into crisp KaTeX mathematical typography while preserving readable surrounding prose.
  */
 const MATH_REPLACEMENTS: [RegExp, string][] = [
   [/\|A − λI\| = 0/g, '$\\det(A - \\lambda I) = 0$'],

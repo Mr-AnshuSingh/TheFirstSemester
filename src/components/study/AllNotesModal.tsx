@@ -30,8 +30,14 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
       s.units.forEach((u, i) => {
         const sc = SC[`${s.id}:${i}`];
         const W = WORKED[`${s.id}:${i}`];
+        const unitLabel =
+          (s.id === 'beee' || s.id === 'phy') && i === 5
+            ? 'Practical Lab'
+            : s.id === 'pps'
+            ? `Lab Set ${i + 1}`
+            : `Unit ${i + 1}`;
         t +=
-          `\n### Unit ${i + 1}: ${u.t} (${u.h})\nTopics:\n` +
+          `\n### ${unitLabel}: ${u.t} (${u.h})\nTopics:\n` +
           u.topics
             .map((x, ti) => {
               const isStar = x[0] === '★';
@@ -117,7 +123,12 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
               return (
                 <article key={u} className="nun">
                   <h5>
-                    Unit {u + 1}: {un.t} <small>{un.h}</small>
+                    {(s.id === 'beee' || s.id === 'phy') && u === 5
+                      ? `Practical Lab: ${un.t}`
+                      : s.id === 'pps'
+                      ? `Lab Set ${u + 1}: ${un.t}`
+                      : `Unit ${u + 1}: ${un.t}`}{' '}
+                    <small>{un.h}</small>
                   </h5>
                   <p className="nl">Syllabus topics (★ = exam favourite)</p>
                   <ul className="nt">
@@ -203,7 +214,7 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
                                     dangerouslySetInnerHTML={{ __html: tc.diagram.svg }}
                                   />
                                   <div className="text-xs text-dim mt-1 font-medium">
-                                    Fig: {tc.diagram.caption}
+                                    {tc.diagram.caption.replace(/^Figure\s+\d+(?:\.\d+)?\s*:\s*/i, '')}
                                   </div>
                                 </div>
                               )}

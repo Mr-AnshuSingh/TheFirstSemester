@@ -499,9 +499,15 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
     const createFallback = (): TutorResponsePayload => {
       const unitCtx = buildUnitContext(targetSubject.id, targetUnitIndex);
+      const fallbackLabel =
+        (targetSubject.id === 'beee' || targetSubject.id === 'phy') && targetUnitIndex === 5
+          ? 'Practical Lab'
+          : targetSubject.id === 'pps'
+          ? `Lab Set ${targetUnitIndex + 1}`
+          : `Unit ${targetUnitIndex + 1}`;
       const ans = unitCtx
         ? buildOfflineTutorAnswer(unitCtx, finalQuestion)
-        : `### Academic Syllabus Solution\nUnit ${targetUnitIndex + 1}: ${targetUnit.t}\n\n${targetUnit.s}`;
+        : `### Academic Syllabus Solution\n${fallbackLabel}: ${targetUnit.t}\n\n${targetUnit.s}`;
       return {
         answer: ans,
         source: 'offline_template',
@@ -618,7 +624,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     }
     if (payload.markingSchemeSteps && payload.markingSchemeSteps.length > 0) {
       textParts.push(
-        `\n### Step-by-Step Marking Scheme\n${payload.markingSchemeSteps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`
+        `\n### Step-by-Step Solution Guide\n${payload.markingSchemeSteps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`
       );
     }
     if (payload.trapWarning) {
@@ -1143,7 +1149,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               placeholder={
                 attachedImage
                   ? `Add specific instructions (e.g. "solve step 2 only"), or click Solve...`
-                  : `Ask any question, numerical, or snap a photo of paper/textbook... (Ctrl+V to paste screenshot)`
+                  : `Ask any question, numerical, or snap a photo of paper/notebook... (Ctrl+V to paste screenshot)`
               }
               className="w-full px-3 py-2 text-sm sm:text-base bg-[var(--surface-card)] border-[1.5px] border-ink rounded-lg focus:outline-none focus:ring-1 focus:ring-ink font-sans resize-none text-ink"
             />

@@ -14,4 +14,8 @@ coverage
 .DS_Store
 .mcp.json
 supabase/.temp/
+private/
+*.pdf
+*.epub
+*.djvu
 

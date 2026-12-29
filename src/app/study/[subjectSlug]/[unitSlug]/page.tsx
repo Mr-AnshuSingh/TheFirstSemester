@@ -39,13 +39,19 @@ export async function generateMetadata({ params }: UnitPageProps): Promise<Metad
 
   const unit = found.subject.units[unitIdx];
   const canonical = `${CANONICAL_DOMAIN}${getStudyUrl(found.subject.id, unitIdx)}`;
+  const unitLabel =
+    (found.subject.id === 'beee' || found.subject.id === 'phy') && unitIdx === 5
+      ? 'Practical Lab'
+      : found.subject.id === 'pps'
+      ? `Lab Set ${unitIdx + 1}`
+      : `Unit ${unitIdx + 1}`;
 
   return {
-    title: `Unit ${unitIdx + 1}: ${unit.t} — ${found.subject.co} (${found.subject.code})`,
+    title: `${unitLabel}: ${unit.t} — ${found.subject.co} (${found.subject.code})`,
     description: unit.s.slice(0, 160),
     alternates: { canonical },
     openGraph: {
-      title: `${found.subject.co} Unit ${unitIdx + 1}: ${unit.t}`,
+      title: `${found.subject.co} ${unitLabel}: ${unit.t}`,
       description: unit.s.slice(0, 160),
       url: canonical,
     },
@@ -64,6 +70,12 @@ export default async function UnitStudyPage({ params }: UnitPageProps) {
   }
 
   const unit = found.subject.units[unitIdx];
+  const unitLabel =
+    (found.subject.id === 'beee' || found.subject.id === 'phy') && unitIdx === 5
+      ? 'Practical Lab'
+      : found.subject.id === 'pps'
+      ? `Lab Set ${unitIdx + 1}`
+      : `Unit ${unitIdx + 1}`;
 
   return (
     <SemesterOneWorkspace
@@ -74,7 +86,7 @@ export default async function UnitStudyPage({ params }: UnitPageProps) {
         { label: 'Home', href: '/' },
         { label: 'Study', href: '/study' },
         { label: found.subject.co, href: getStudyUrl(found.subject.id) },
-        { label: `Unit ${unitIdx + 1}: ${unit.t}` },
+        { label: `${unitLabel}: ${unit.t}` },
       ]}
     />
   );

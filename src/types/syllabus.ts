@@ -276,3 +276,49 @@ export interface UnitStory {
   whyItMatters: string;
   howItWorks: string;
 }
+
+export interface KeyResultItem {
+  formula: string;
+  condition?: string;
+  units?: string;
+}
+
+export interface ProblemPattern {
+  pattern: string;
+  method: string;
+}
+
+export interface CommonMistake {
+  slip: string;
+  correction: string;
+}
+
+export interface CheckQuestion {
+  q: string;
+  a: string;
+}
+
+export interface WorkedDepthExample {
+  title: string;
+  given: string[];
+  steps: string[];
+  answer: string;
+}
+
+export interface TopicDepth {
+  intuition: string;
+  definition: string;
+  keyResults: KeyResultItem[];
+  derivation?: string[];
+  standardProblemTypes: ProblemPattern[];
+  workedExample?: WorkedDepthExample;
+  commonMistakes: CommonMistake[];
+  examAnswerSkeleton: string[];
+  checkYourself: CheckQuestion[];
+  beyondSyllabus?: {
+    label: string;
+    summary: string;
+  };
+}
+
+export type TopicDiagramMap = Record<string, DiagramRef[]>;
