@@ -802,19 +802,6 @@ export default function SemesterOneWorkspace({
             })}
           </div>
           <div className="flex items-center gap-1.5 pr-2 shrink-0">
-            {isScrolledPastTop && (
-              <button
-                type="button"
-                data-testid="study-scroll-top"
-                onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-ink/40 bg-paper hover:bg-ink hover:text-paper text-xs font-bold text-ink transition-colors"
-                title="Scroll back to subjects & units"
-                aria-label="Scroll back to top header and units"
-              >
-                <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Top</span>
-              </button>
-            )}
             {Math.min(st.tab, TABS.length - 1) === 0 && (
               <button
                 type="button"
@@ -1688,6 +1675,21 @@ export default function SemesterOneWorkspace({
             </p>
           </div>
         </div>
+      )}
+
+      {/* Floating Bottom-Right Scroll-to-Top Button */}
+      {isScrolledPastTop && (
+        <button
+          type="button"
+          data-testid="study-scroll-top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          className="no-print fixed bottom-5 right-5 z-40 inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-ink bg-paper hover:bg-ink hover:text-paper text-xs font-bold text-ink shadow-sketch transition-colors"
+          title="Scroll back to subjects & units"
+          aria-label="Scroll back to top header and units"
+        >
+          <ArrowUp className="w-4 h-4" aria-hidden="true" />
+          <span>Top</span>
+        </button>
       )}
     </main>
   );
