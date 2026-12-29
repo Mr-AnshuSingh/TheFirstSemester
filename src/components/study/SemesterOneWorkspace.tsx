@@ -1683,11 +1683,11 @@ export default function SemesterOneWorkspace({
           type="button"
           data-testid="study-scroll-top"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="no-print fixed bottom-5 right-5 z-40 inline-flex items-center gap-1.5 min-h-[44px] px-3.5 py-2 rounded-xl border-2 border-ink bg-paper hover:bg-ink hover:text-paper text-xs font-bold text-ink shadow-sketch transition-colors"
+          className="no-print fixed bottom-5 right-5 z-40 inline-flex items-center gap-1.5 min-h-[44px] min-w-[44px] px-3.5 py-2 rounded-full border-[1.5px] border-ink/35 bg-paper/45 text-ink/80 text-sm font-semibold hover:bg-paper/85 hover:border-ink/80 hover:text-ink hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accentTeal focus-visible:ring-offset-2 focus-visible:ring-offset-paper transition-all duration-200 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
           title="Scroll back to subjects & units"
           aria-label="Scroll back to top header and units"
         >
-          <ArrowUp className="w-4 h-4" aria-hidden="true" />
+          <ArrowUp className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>Top</span>
         </button>
       )}
