@@ -443,7 +443,7 @@ export const Header: React.FC<HeaderProps> = ({
       )}
 
       {/* ROW 1: Brand, Search, Progress, Quick Actions & Tools */}
-      <div className="flex items-center justify-between gap-2.5 px-3.5 py-1.5 border-b border-dashed border-ink/20 flex-wrap min-h-[44px]">
+      <div className="relative flex items-center justify-between gap-2 px-3 sm:px-3.5 py-1.5 border-b border-dashed border-ink/20 flex-wrap min-h-[44px]">
         {/* Brand with Application Logo */}
         <div className="flex items-center gap-2.5">
           <BrandLogo
@@ -474,11 +474,11 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Center / Right Control Cluster */}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 flex-wrap">
           {/* Spotlight Search */}
           <button
             type="button"
-            className="btn flex items-center gap-1.5 text-xs md:text-sm font-medium"
+            className="btn !px-2 sm:!px-3 flex items-center gap-1.5 text-xs md:text-sm font-medium shrink-0"
             onClick={onOpenCommandPalette}
             title="Spotlight Search (Ctrl+K)"
           >
@@ -506,7 +506,7 @@ export const Header: React.FC<HeaderProps> = ({
           <Link
             href="/schedule"
             data-testid="header-schedule-link"
-            className="btn gold text-xs md:text-sm flex items-center gap-1.5"
+            className="btn gold !px-2 sm:!px-3 text-xs md:text-sm flex items-center gap-1.5 shrink-0"
             title="Room 14 Class Schedule & 2026 University Holiday Calendar"
           >
             <span className="w-2 h-2 rounded-full bg-accentRed animate-ping inline-block" />
@@ -517,18 +517,20 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Mid-Sem Hub Link */}
           <Link
             href="/midsem"
-            className="btn flex items-center gap-1.5 text-xs md:text-sm font-bold border-2 border-accentRed bg-accentRed/10 hover:bg-accentRed/20 text-accentRed shadow-xs transition-colors"
+            className="btn !px-2 sm:!px-3 flex items-center gap-1 text-xs md:text-sm font-bold border-2 border-accentRed bg-accentRed/10 hover:bg-accentRed/20 text-accentRed shadow-xs transition-colors shrink-0"
             title="Mid-Sem Hub (Units 1–3, CBT MCQs & Formulas)"
           >
             <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Mid-Sem Hub</span>
+            <span>
+              Mid-Sem<span className="hidden sm:inline"> Hub</span>
+            </span>
           </Link>
 
           {/* Student Account / Google Sign In */}
           {onOpenAuthModal && (
             <button
               type="button"
-              className="btn flex items-center gap-1.5 text-xs md:text-sm font-medium border border-ink/30 hover:border-ink hover:bg-gold/15"
+              className="btn !px-2 sm:!px-3 flex items-center gap-1.5 text-xs md:text-sm font-medium border border-ink/30 hover:border-ink hover:bg-gold/15 shrink-0"
               onClick={onOpenAuthModal}
               title={currentUser ? `Signed in as ${currentUser.email}` : 'Sign in with Google'}
             >
@@ -549,10 +551,10 @@ export const Header: React.FC<HeaderProps> = ({
           )}
 
           {/* Tools Dropdown Menu */}
-          <div ref={toolsMenuRef} className="relative">
+          <div ref={toolsMenuRef} className="sm:relative">
             <button
               type="button"
-              className={`btn flex items-center gap-1.5 text-xs md:text-sm font-medium ${
+              className={`btn !px-2.5 sm:!px-3 flex items-center gap-1 text-xs md:text-sm font-medium shrink-0 ${
                 toolsOpen ? 'bg-ink text-paper' : ''
               }`}
               onClick={() => setToolsOpen((prev) => !prev)}
@@ -568,18 +570,18 @@ export const Header: React.FC<HeaderProps> = ({
             {toolsOpen && (
               <div
                 role="menu"
-                className="absolute left-0 sm:left-auto sm:right-0 top-full mt-1.5 w-72 sm:w-80 max-w-[calc(100vw-1.5rem)] bg-paper border-2 border-ink rounded-lg shadow-sketchy p-1.5 z-50 flex flex-col gap-1 font-sans text-xs text-ink animate-fadeIn"
+                className="absolute left-2 right-2 sm:left-auto sm:right-0 top-full mt-1.5 sm:w-80 max-w-[calc(100vw-1rem)] max-h-[70dvh] overflow-y-auto bg-paper border-2 border-ink rounded-lg shadow-sketchy p-2 sm:p-1.5 z-50 grid grid-cols-2 sm:flex sm:flex-col gap-1 font-sans text-xs text-ink animate-fadeIn"
               >
                 <Link
                   href="/midsem"
                   role="menuitem"
                   onClick={() => setToolsOpen(false)}
-                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-accentRed/10 text-left whitespace-normal transition-colors font-medium border-b border-dashed border-ink/20"
+                  className="col-span-2 flex items-center sm:items-start gap-2 w-full p-2 rounded hover:bg-accentRed/10 text-left whitespace-normal transition-colors font-medium border-b border-dashed border-ink/20"
                 >
-                  <Sparkles className="w-4 h-4 text-accentRed shrink-0 mt-0.5" />
+                  <Sparkles className="w-4 h-4 text-accentRed shrink-0 sm:mt-0.5" />
                   <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-accentRed font-bold">M&amp;C Mid-Sem Hub</strong>
-                    <span className="text-xs text-dim block leading-snug">
+                    <span className="hidden sm:block text-xs text-dim leading-snug">
                       Units 1–3 Notes, Diagrams &amp; CBT
                     </span>
                   </div>
@@ -591,12 +593,12 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenFlashcards();
                   }}
-                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
+                  className="flex items-center sm:items-start gap-2 w-full p-2 rounded border border-ink/15 sm:border-0 bg-paper2/50 sm:bg-transparent hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <Layers className="w-4 h-4 text-accentRed shrink-0 mt-0.5" />
+                  <Layers className="w-4 h-4 text-accentRed shrink-0 sm:mt-0.5" />
                   <div className="min-w-0 flex-1 whitespace-normal break-words">
-                    <strong className="block text-ink">Spaced Repetition Cards</strong>
-                    <span className="text-xs text-dim block leading-snug">
+                    <strong className="block text-ink leading-tight">Spaced Repetition Cards</strong>
+                    <span className="hidden sm:block text-xs text-dim leading-snug">
                       SM-2 formula &amp; concept flashcards
                     </span>
                   </div>
@@ -609,12 +611,12 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenFormulaSheet();
                   }}
-                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
+                  className="flex items-center sm:items-start gap-2 w-full p-2 rounded border border-ink/15 sm:border-0 bg-paper2/50 sm:bg-transparent hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <BookOpen className="w-4 h-4 text-accentTeal shrink-0 mt-0.5" />
+                  <BookOpen className="w-4 h-4 text-accentTeal shrink-0 sm:mt-0.5" />
                   <div className="min-w-0 flex-1 whitespace-normal break-words">
-                    <strong className="block text-ink">Formula Sheet</strong>
-                    <span className="text-xs text-dim block leading-snug">
+                    <strong className="block text-ink leading-tight">Formula Sheet</strong>
+                    <span className="hidden sm:block text-xs text-dim leading-snug">
                       Quick equations reference across 43 units
                     </span>
                   </div>
@@ -627,12 +629,12 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenMockTest();
                   }}
-                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
+                  className="flex items-center sm:items-start gap-2 w-full p-2 rounded border border-ink/15 sm:border-0 bg-paper2/50 sm:bg-transparent hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <HelpCircle className="w-4 h-4 text-accentGold shrink-0 mt-0.5" />
+                  <HelpCircle className="w-4 h-4 text-accentGold shrink-0 sm:mt-0.5" />
                   <div className="min-w-0 flex-1 whitespace-normal break-words">
-                    <strong className="block text-ink">Mock Test (20Q)</strong>
-                    <span className="text-xs text-dim block leading-snug">
+                    <strong className="block text-ink leading-tight">Mock Test (20Q)</strong>
+                    <span className="hidden sm:block text-xs text-dim leading-snug">
                       Timed full-semester diagnostic test
                     </span>
                   </div>
@@ -645,12 +647,12 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenNotesModal();
                   }}
-                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
+                  className="flex items-center sm:items-start gap-2 w-full p-2 rounded border border-ink/15 sm:border-0 bg-paper2/50 sm:bg-transparent hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <FileText className="w-4 h-4 text-ink shrink-0 mt-0.5" />
+                  <FileText className="w-4 h-4 text-ink shrink-0 sm:mt-0.5" />
                   <div className="min-w-0 flex-1 whitespace-normal break-words">
-                    <strong className="block text-ink">All Notes &amp; PDF Export</strong>
-                    <span className="text-xs text-dim block leading-snug">
+                    <strong className="block text-ink leading-tight">All Notes &amp; PDF Export</strong>
+                    <span className="hidden sm:block text-xs text-dim leading-snug">
                       Full syllabus notes in simple English
                     </span>
                   </div>
@@ -663,12 +665,12 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenPlanModal();
                   }}
-                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
+                  className="flex items-center sm:items-start gap-2 w-full p-2 rounded border border-ink/15 sm:border-0 bg-paper2/50 sm:bg-transparent hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium"
                 >
-                  <Calendar className="w-4 h-4 text-accentRed shrink-0 mt-0.5" />
+                  <Calendar className="w-4 h-4 text-accentRed shrink-0 sm:mt-0.5" />
                   <div className="min-w-0 flex-1 whitespace-normal break-words">
-                    <strong className="block text-ink">Exam Plan</strong>
-                    <span className="text-xs text-dim block leading-snug">
+                    <strong className="block text-ink leading-tight">Exam Plan</strong>
+                    <span className="hidden sm:block text-xs text-dim leading-snug">
                       Six-week exam countdown plan
                     </span>
                   </div>
@@ -681,18 +683,18 @@ export const Header: React.FC<HeaderProps> = ({
                     setToolsOpen(false);
                     onOpenBackupModal();
                   }}
-                  className="flex items-start gap-2.5 w-full p-2 rounded hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium border-t border-dashed border-ink/20 pt-2"
+                  className="flex items-center sm:items-start gap-2 w-full p-2 rounded border border-ink/15 sm:border-0 bg-paper2/50 sm:bg-transparent hover:bg-gold/15 text-left whitespace-normal transition-colors font-medium sm:border-t sm:border-dashed sm:border-ink/20 sm:pt-2"
                 >
-                  <Database className="w-4 h-4 text-accentTeal shrink-0 mt-0.5" />
+                  <Database className="w-4 h-4 text-accentTeal shrink-0 sm:mt-0.5" />
                   <div className="min-w-0 flex-1 whitespace-normal break-words">
-                    <strong className="block text-ink">Backup &amp; Data Hub</strong>
-                    <span className="text-xs text-dim block leading-snug">
+                    <strong className="block text-ink leading-tight">Backup &amp; Data Hub</strong>
+                    <span className="hidden sm:block text-xs text-dim leading-snug">
                       Export, restore or reset study data
                     </span>
                   </div>
                 </button>
 
-                <div className="border-t border-dashed border-ink/20 pt-1.5 mt-0.5 grid grid-cols-2 gap-1">
+                <div className="col-span-2 border-t border-dashed border-ink/20 pt-1.5 mt-0.5 grid grid-cols-2 gap-1">
                   <Link
                     href="/study"
                     role="menuitem"
@@ -898,7 +900,13 @@ export const Header: React.FC<HeaderProps> = ({
             <span className="font-bold text-accentRed">{activeSubject.co}</span>
             <span className="mx-1.5 text-dim">·</span>
             <span>
-              Unit {activeUnitIndex + 1}/{activeSubject.units.length}: {activeUnit.t}
+              {(activeSubject.id === 'beee' || activeSubject.id === 'phy') && activeUnitIndex === 5
+                ? `Practical Lab: ${activeUnit.t}`
+                : activeSubject.id === 'pps'
+                ? `Lab Set ${activeUnitIndex + 1}/${activeSubject.units.length}: ${activeUnit.t}`
+                : activeSubject.id === 'beee' || activeSubject.id === 'phy'
+                ? `Unit ${activeUnitIndex + 1}/5: ${activeUnit.t}`
+                : `Unit ${activeUnitIndex + 1}/${activeSubject.units.length}: ${activeUnit.t}`}
             </span>
           </div>
           <a

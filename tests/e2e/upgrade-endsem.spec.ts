@@ -66,6 +66,7 @@ test.describe('Semester Upgrade & End-Sem Hub Verification', () => {
   test('/endsem Hub displays live mastery sync, guess filters, and separated Practical & Viva Survival', async ({
     page,
   }) => {
+    // /endsem assertions
     await page.goto('/endsem');
 
     await expect(page.locator('h1:has-text("End-Semester Exam Hub")')).toBeVisible();
@@ -84,5 +85,23 @@ test.describe('Semester Upgrade & End-Sem Hub Verification', () => {
       () => document.documentElement.scrollWidth > window.innerWidth + 2
     );
     expect(overflow).toBe(false);
+  });
+
+  test('Mobile Tools menu fits cleanly inside viewport without overly tall expansion', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/?subject=beee&unit=1&tab=explain');
+    const toolsBtn = page.locator('button:has-text("Tools")').first();
+    await expect(toolsBtn).toBeVisible();
+    await toolsBtn.click();
+
+    const menu = page.locator('#hd [role="menu"]');
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    expect(box).not.toBeNull();
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(390);
+    expect(box!.height).toBeLessThan(380);
   });
 });
