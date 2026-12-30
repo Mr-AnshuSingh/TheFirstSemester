@@ -1,15 +1,776 @@
-import { QuizQuestion, SubjectId } from '@/types/syllabus';
+import { QuizQuestion } from '@/types/syllabus';
 import { QUIZ_BANK } from '@/data/quizBank';
-import { SUBJECTS } from '@/data/subjects';
-import { getTopicContent } from '@/data/topicContent';
-import { getTopicDepth } from '@/data/depth';
 import { CLASSICAL_AI_QUIZ } from '@/data/aiClassicalArchive';
+import { EXPANDED_QUIZ_STEM } from '@/data/expandedQuizStem';
+import { EXPANDED_QUIZ_CORE } from '@/data/expandedQuizCore';
+import { EXPANDED_QUIZ_STEM_PART2 } from '@/data/expandedQuizStemPart2';
+import { EXPANDED_QUIZ_CORE_PART2 } from '@/data/expandedQuizCorePart2';
 
 /**
- * Expands every unit's concept check to 10-12 authentic questions using core QUIZ_BANK
- * paired with TopicDepth check-yourself cards & cross-topic definitions within the same unit.
- * Never alters core QUIZ_BANK length (86) checked by scripts/check-data.ts.
+ * Per-unit curated expansion bank (hand-written conceptual & numerical MCQs)
+ * added on top of QUIZ_BANK without repetitive template filler.
+ * Preserves core QUIZ_BANK length (86) checked by scripts/check-data.ts.
  */
+export const CURATED_EXPANDED_QUIZ: Record<string, QuizQuestion[]> = {
+  ...EXPANDED_QUIZ_STEM,
+  ...EXPANDED_QUIZ_CORE,
+  // =========================================================================
+  // 01 BEEE — Unit 1: Basic Electrical Circuits (10 MCQs total)
+  // =========================================================================
+  'beee:0': [
+    {
+      id: 'exp-beee-0-1',
+      subjectId: 'beee',
+      unitIndex: 0,
+      unitTitle: 'Basic Electrical Circuits',
+      question: 'In a DC steady state ($di/dt = 0$, $dv/dt = 0$), how do an ideal inductor and an ideal capacitor behave respectively?',
+      options: [
+        'Inductor acts as a short circuit ($v_L = 0$); capacitor acts as an open circuit ($i_C = 0$)',
+        'Inductor acts as an open circuit; capacitor acts as a short circuit',
+        'Both act as infinite resistances',
+        'Both act as zero-ohm short circuits',
+      ],
+      answer: 0,
+      explanation: 'At steady DC, $v_L = L(di/dt) = 0$ (short circuit) and $i_C = C(dv/dt) = 0$ (open circuit). Students often swap these two when sketching $t \\to \\infty$ circuits.',
+    },
+    {
+      id: 'exp-beee-0-2',
+      subjectId: 'beee',
+      unitIndex: 0,
+      unitTitle: 'Basic Electrical Circuits',
+      question: 'Which statement correctly distinguishes a unilateral element from a bilateral element?',
+      options: [
+        'A bilateral element has the same $V\\text{–}I$ magnitude when polarity reverses ($R, L, C$), whereas a unilateral element ($p\\text{-}n$ diode) behaves differently on reversal',
+        'A unilateral element always obeys Ohm’s law at any polarity',
+        'A bilateral element can deliver sustained net energy on its own',
+        'Resistors are unilateral because voltage drops across them',
+      ],
+      answer: 0,
+      explanation: 'Reversing terminals on a resistor gives the same $|V/I|$ curve (bilateral), whereas a forward vs reverse biased diode has completely different characteristics (unilateral).',
+    },
+    {
+      id: 'exp-beee-0-3',
+      subjectId: 'beee',
+      unitIndex: 0,
+      unitTitle: 'Basic Electrical Circuits',
+      question: 'A current source of $3\\ \\text{A}$ is connected in parallel with a $4\\ \\Omega$ resistor. What is its exact equivalent practical voltage source?',
+      options: [
+        '$12\\ \\text{V}$ voltage source in series with $4\\ \\Omega$',
+        '$1.33\\ \\text{V}$ voltage source in series with $4\\ \\Omega$',
+        '$12\\ \\text{V}$ voltage source in parallel with $4\\ \\Omega$',
+        '$0.75\\ \\text{V}$ voltage source in series with $12\\ \\Omega$',
+      ],
+      answer: 0,
+      explanation: 'Source transformation gives $V_s = I_s R_p = 3 \\times 4 = 12\\ \\text{V}$, and the resistor $4\\ \\Omega$ moves from parallel to series. Dividing $I/R$ or keeping $R$ in parallel are common mistakes.',
+    },
+    {
+      id: 'exp-beee-0-4',
+      subjectId: 'beee',
+      unitIndex: 0,
+      unitTitle: 'Basic Electrical Circuits',
+      question: 'Two resistors $R_1 = 6\\ \\Omega$ and $R_2 = 3\\ \\Omega$ are connected in parallel, sharing a total incoming current of $9\\ \\text{A}$. What current flows through $R_1 = 6\\ \\Omega$?',
+      options: [
+        '$3\\ \\text{A}$',
+        '$6\\ \\text{A}$',
+        '$4.5\\ \\text{A}$',
+        '$9\\ \\text{A}$',
+      ],
+      answer: 0,
+      explanation: 'By current division, $I_1 = I \\cdot \\frac{R_2}{R_1 + R_2} = 9 \\times \\frac{3}{6 + 3} = 3\\ \\text{A}$. Using $R_1$ in the numerator (confusing it with voltage division) falsely yields $6\\ \\text{A}$.',
+    },
+    {
+      id: 'exp-beee-0-5',
+      subjectId: 'beee',
+      unitIndex: 0,
+      unitTitle: 'Basic Electrical Circuits',
+      question: 'A planar circuit has $5$ nodes (including ground) and $3$ independent closed window loops. Which analysis requires fewer simultaneous equations?',
+      options: [
+        'Mesh analysis ($3$ equations) vs Nodal analysis ($5 - 1 = 4$ equations)',
+        'Nodal analysis ($3$ equations) vs Mesh analysis ($5$ equations)',
+        'Both always require $5$ equations',
+        'Neither works if resistors have unequal values',
+      ],
+      answer: 0,
+      explanation: 'Nodal requires $N - 1 = 4$ equations, while Mesh requires $M = 3$ equations (one per window). Always count $M$ vs $N-1$ before picking a method.',
+    },
+    {
+      id: 'exp-beee-0-6',
+      subjectId: 'beee',
+      unitIndex: 0,
+      unitTitle: 'Basic Electrical Circuits',
+      question: 'Three identical resistors of $12\\ \\Omega$ each are connected in a Delta ($\\Delta$) loop. What is each resistance in the equivalent Star ($Y$) network?',
+      options: [
+        '$4\\ \\Omega$',
+        '$36\\ \\Omega$',
+        '$6\\ \\Omega$',
+        '$12\\ \\Omega$',
+      ],
+      answer: 0,
+      explanation: 'For a balanced network, $R_Y = R_{\\Delta} / 3 = 12 / 3 = 4\\ \\Omega$. Multiplying by $3$ gives $36\\ \\Omega$ (which converts $Y \\to \\Delta$, the reverse direction).',
+    },
+    {
+      id: 'exp-beee-0-7',
+      subjectId: 'beee',
+      unitIndex: 0,
+      unitTitle: 'Basic Electrical Circuits',
+      question: 'Kirchhoff’s Current Law (KCL) and Kirchhoff’s Voltage Law (KVL) are direct consequences of which two conservation principles?',
+      options: [
+        'KCL: Conservation of electric charge; KVL: Conservation of energy',
+        'KCL: Conservation of momentum; KVL: Conservation of mass',
+        'KCL: Conservation of energy; KVL: Conservation of charge',
+        'Both follow strictly from Faraday’s magnetic flux law',
+      ],
+      answer: 0,
+      explanation: 'No charge accumulates at a point node (KCL = conservation of charge), and net energy gained minus lost around any closed loop is zero (KVL = conservation of energy).',
+    },
+    {
+      id: 'exp-beee-0-8',
+      subjectId: 'beee',
+      unitIndex: 0,
+      unitTitle: 'Basic Electrical Circuits',
+      question: 'What is the energy stored in a $100\\ \\text{mH}$ inductor carrying a constant DC current of $4\\ \\text{A}$?',
+      options: [
+        '$0.80\\ \\text{J}$',
+        '$800\\ \\text{J}$',
+        '$0.40\\ \\text{J}$',
+        '$1.60\\ \\text{J}$',
+      ],
+      answer: 0,
+      explanation: '$w_L = \\frac{1}{2} L I^2 = 0.5 \\times 0.100 \\times 4^2 = 0.80\\ \\text{J}$. Forgetting to convert $\\text{mH} \\to \\text{H}$ gives $800\\ \\text{J}$, and forgetting the $\\frac{1}{2}$ factor gives $1.60\\ \\text{J}$.',
+    },
+  ],
+
+  // =========================================================================
+  // 01 BEEE — Unit 2: A.C. Circuits (10 MCQs total)
+  // =========================================================================
+  'beee:1': [
+    {
+      id: 'exp-beee-1-1',
+      subjectId: 'beee',
+      unitIndex: 1,
+      unitTitle: 'A.C. Circuits',
+      question: 'Standard Indian domestic AC mains is rated at $230\\ \\text{V}$ RMS, $50\\ \\text{Hz}$. What is its peak instantaneous voltage $V_m$?',
+      options: [
+        'Approximately $325\\ \\text{V}$ ($230 \\times \\sqrt{2}$)',
+        'Approximately $163\\ \\text{V}$ ($230 / \\sqrt{2}$)',
+        'Approximately $207\\ \\text{V}$',
+        '$230\\ \\text{V}$ peak',
+      ],
+      answer: 0,
+      explanation: 'RMS relates to peak by $V_{\\text{rms}} = V_m / \\sqrt{2}$, so $V_m = 230 \\times 1.414 \\approx 325.3\\ \\text{V}$. Insulation must withstand $325\\ \\text{V}$, not just $230\\ \\text{V}$.',
+    },
+    {
+      id: 'exp-beee-1-2',
+      subjectId: 'beee',
+      unitIndex: 1,
+      unitTitle: 'A.C. Circuits',
+      question: 'What are the Form Factor and Peak Factor of a pure sinusoidal AC wave?',
+      options: [
+        'Form Factor $= 1.11$, Peak Factor $= 1.414$',
+        'Form Factor $= 1.414$, Peak Factor $= 1.11$',
+        'Form Factor $= 0.707$, Peak Factor $= 0.637$',
+        'Both equal $1.00$',
+      ],
+      answer: 0,
+      explanation: 'Form factor $= V_{\\text{rms}}/V_{\\text{avg}} = (0.707 V_m)/(0.637 V_m) = 1.11$, while Peak (crest) factor $= V_m/V_{\\text{rms}} = \\sqrt{2} = 1.414$. Swapping the two ratios is a classic slip.',
+    },
+    {
+      id: 'exp-beee-1-3',
+      subjectId: 'beee',
+      unitIndex: 1,
+      unitTitle: 'A.C. Circuits',
+      question: 'In a pure capacitive AC circuit fed by sinusoidal voltage $v = V_m \\sin(\\omega t)$, what is the phase relationship of current $i$?',
+      options: [
+        'Current $i$ leads voltage $v$ by $90^\\circ$',
+        'Current $i$ lags voltage $v$ by $90^\\circ$',
+        'Current $i$ is in phase with voltage $v$',
+        'Current $i$ leads voltage $v$ by $45^\\circ$',
+      ],
+      answer: 0,
+      explanation: 'By ICE (in $C$, current $I$ leads $E$), current reaches peak a quarter cycle ($90^\\circ$) before voltage. Inductor lags by $90^\\circ$.',
+    },
+    {
+      id: 'exp-beee-1-4',
+      subjectId: 'beee',
+      unitIndex: 1,
+      unitTitle: 'A.C. Circuits',
+      question: 'A series circuit has $R = 6\\ \\Omega$, $X_L = 12\\ \\Omega$, and $X_C = 4\\ \\Omega$. What is the magnitude of impedance $|Z|$?',
+      options: [
+        '$10\\ \\Omega$ (lagging)',
+        '$22\\ \\Omega$',
+        '$14\\ \\Omega$',
+        '$8\\ \\Omega$ (leading)',
+      ],
+      answer: 0,
+      explanation: 'Net reactance $X = X_L - X_C = 12 - 4 = 8\\ \\Omega$ (inductive). $|Z| = \\sqrt{R^2 + X^2} = \\sqrt{6^2 + 8^2} = 10\\ \\Omega$.',
+    },
+    {
+      id: 'exp-beee-1-5',
+      subjectId: 'beee',
+      unitIndex: 1,
+      unitTitle: 'A.C. Circuits',
+      question: 'An AC load draws active power $P = 8\\ \\text{kW}$ and reactive power $Q = 6\\ \\text{kVAr}$. What is the apparent power $S$ in kVA?',
+      options: [
+        '$10\\ \\text{kVA}$',
+        '$14\\ \\text{kVA}$',
+        '$2\\ \\text{kVA}$',
+        '$48\\ \\text{kVA}$',
+      ],
+      answer: 0,
+      explanation: 'From the power triangle, $S = \\sqrt{P^2 + Q^2} = \\sqrt{8^2 + 6^2} = 10\\ \\text{kVA}$. Never add $P + Q$ algebraically because they are $90^\\circ$ orthogonal.',
+    },
+    {
+      id: 'exp-beee-1-6',
+      subjectId: 'beee',
+      unitIndex: 1,
+      unitTitle: 'A.C. Circuits',
+      question: 'In a balanced 3-phase Star ($Y$) connected load, how do line voltage $V_L$ and line current $I_L$ relate to phase values?',
+      options: [
+        '$V_L = \\sqrt{3}\\,V_{\\text{ph}}$ and $I_L = I_{\\text{ph}}$',
+        '$V_L = V_{\\text{ph}}$ and $I_L = \\sqrt{3}\\,I_{\\text{ph}}$',
+        '$V_L = 3\\,V_{\\text{ph}}$ and $I_L = 3\\,I_{\\text{ph}}$',
+        '$V_L = V_{\\text{ph}}/\\sqrt{3}$ and $I_L = \\sqrt{3}\\,I_{\\text{ph}}$',
+      ],
+      answer: 0,
+      explanation: 'In Star, each line feeds one phase winding directly so $I_L = I_{\\text{ph}}$, whereas line-to-line voltage sums two $120^\\circ$-shifted phases giving $V_L = \\sqrt{3}\\,V_{\\text{ph}}$. Delta reverses this.',
+    },
+    {
+      id: 'exp-beee-1-7',
+      subjectId: 'beee',
+      unitIndex: 1,
+      unitTitle: 'A.C. Circuits',
+      question: 'What is the total three-phase active power consumed by a balanced load (both Star and Delta) in terms of line quantities?',
+      options: [
+        '$P = \\sqrt{3}\\,V_L I_L \\cos\\phi$',
+        '$P = 3\\,V_L I_L \\cos\\phi$',
+        '$P = V_L I_L \\cos\\phi$',
+        '$P = \\sqrt{3}\\,V_L I_L \\sin\\phi$',
+      ],
+      answer: 0,
+      explanation: 'Total power $3 V_{\\text{ph}} I_{\\text{ph}} \\cos\\phi$ converts to $\\sqrt{3}\\,V_L I_L \\cos\\phi$ identically for both Star and Delta. Using $3 V_L I_L$ overcounts by $\\sqrt{3}$.',
+    },
+    {
+      id: 'exp-beee-1-8',
+      subjectId: 'beee',
+      unitIndex: 1,
+      unitTitle: 'A.C. Circuits',
+      question: 'Why does electrical utility billing penalize industrial factories operating at a very low lagging power factor?',
+      options: [
+        'Low $\\cos\\phi$ forces higher line current $I = P / (V \\cos\\phi)$ for the same useful power, raising $I^2 R$ heating losses and cable size',
+        'Low power factor reduces mains frequency below $50\\ \\text{Hz}$',
+        'Inductive loads return extra free real power to the grid',
+        'Meters cannot measure voltage below $0.8$ power factor',
+      ],
+      answer: 0,
+      explanation: 'Current scales inversely with $\\cos\\phi$, so copper losses ($I^2R$) climb quadratically and transformers saturate earlier unless corrected with shunt capacitors.',
+    },
+  ],
+
+  // =========================================================================
+  // 01 BEEE — Unit 3: Basic Electrical Machines (10 MCQs total)
+  // =========================================================================
+  'beee:2': [
+    {
+      id: 'exp-beee-2-1',
+      subjectId: 'beee',
+      unitIndex: 2,
+      unitTitle: 'Basic Electrical Machines',
+      question: 'What does the minus sign in Faraday–Lenz’s law $e = -N\\frac{d\\Phi}{dt}$ signify?',
+      options: [
+        'The polarity of induced EMF acts to oppose the change in magnetic flux producing it',
+        'Induced voltage is always negative relative to ground',
+        'Flux can never decrease inside an iron core',
+        'Mutual inductance must always be zero',
+      ],
+      answer: 0,
+      explanation: 'Lenz’s law enforces energy conservation: induced current creates flux opposing the change that caused it (never supporting runaway acceleration).',
+    },
+    {
+      id: 'exp-beee-2-2',
+      subjectId: 'beee',
+      unitIndex: 2,
+      unitTitle: 'Basic Electrical Machines',
+      question: 'Why must a single-phase transformer NEVER be energized by a pure DC voltage source on its primary winding?',
+      options: [
+        'Steady DC gives $d\\Phi/dt = 0$, so zero opposing back-EMF is induced; low winding resistance causes dangerously high current and burnout',
+        'DC cannot flow through copper wire',
+        'Laminated cores reverse DC polarity at $100\\ \\text{Hz}$',
+        'DC turns a step-down transformer into a step-up amplifier',
+      ],
+      answer: 0,
+      explanation: 'Without alternating flux ($f=0$), no primary self-induced EMF limits current, leaving only tiny winding resistance across the full supply voltage.',
+    },
+    {
+      id: 'exp-beee-2-3',
+      subjectId: 'beee',
+      unitIndex: 2,
+      unitTitle: 'Basic Electrical Machines',
+      question: 'A single-phase transformer has $N_1 = 400$ primary turns and $N_2 = 100$ secondary turns, fed by $220\\ \\text{V}$ AC. Neglecting drops, what is $V_2$?',
+      options: [
+        '$55\\ \\text{V}$ (step-down)',
+        '$880\\ \\text{V}$ (step-up)',
+        '$110\\ \\text{V}$',
+        '$220\\ \\text{V}$',
+      ],
+      answer: 0,
+      explanation: 'Since $V_2 / V_1 = N_2 / N_1 = 100/400 = 0.25$, $V_2 = 220 \\times 0.25 = 55\\ \\text{V}$.',
+    },
+    {
+      id: 'exp-beee-2-4',
+      subjectId: 'beee',
+      unitIndex: 2,
+      unitTitle: 'Basic Electrical Machines',
+      question: 'A transformer delivers $230\\ \\text{V}$ at no-load and $220\\ \\text{V}$ at full load. What is its percentage voltage regulation?',
+      options: [
+        '$4.35\\%$ (using $(V_{\\text{NL}} - V_{\\text{FL}})/V_{\\text{NL}} \\times 100$)',
+        '$10\\%$',
+        '$22.0\\%$',
+        '$0\\%$',
+      ],
+      answer: 0,
+      explanation: 'Regulation $= \\frac{230 - 220}{230} \\times 100\\% = 4.35\\%$. Ideal regulation is $0\\%$, so lower values mean steadier output voltage under load.',
+    },
+    {
+      id: 'exp-beee-2-5',
+      subjectId: 'beee',
+      unitIndex: 2,
+      unitTitle: 'Basic Electrical Machines',
+      question: 'What is the synchronous speed $N_s$ of a 4-pole, 3-phase induction motor connected to a $50\\ \\text{Hz}$ supply?',
+      options: [
+        '$1500\\ \\text{rpm}$',
+        '$3000\\ \\text{rpm}$',
+        '$750\\ \\text{rpm}$',
+        '$1000\\ \\text{rpm}$',
+      ],
+      answer: 0,
+      explanation: '$N_s = \\frac{120f}{P} = \\frac{120 \\times 50}{4} = 1500\\ \\text{rpm}$. Using $P=2$ (pole pairs instead of total poles) incorrectly gives $3000\\ \\text{rpm}$.',
+    },
+    {
+      id: 'exp-beee-2-6',
+      subjectId: 'beee',
+      unitIndex: 2,
+      unitTitle: 'Basic Electrical Machines',
+      question: 'Why can an induction motor rotor NEVER continuously run at exact synchronous speed ($N = N_s$)?',
+      options: [
+        'At $N = N_s$, relative speed is zero, so no flux is cut, induced rotor current drops to zero, and electromagnetic torque vanishes',
+        'Rotor bearings mechanically lock at $N_s$',
+        'The stator frequency drops to zero when $N = N_s$',
+        'Back EMF becomes infinite at synchronous speed',
+      ],
+      answer: 0,
+      explanation: 'Slip $s > 0$ is mandatory to cut rotating stator flux and induce rotor torque.',
+    },
+    {
+      id: 'exp-beee-2-7',
+      subjectId: 'beee',
+      unitIndex: 2,
+      unitTitle: 'Basic Electrical Machines',
+      question: 'Why is a DC series motor preferred over a DC shunt motor for electric traction cranes and locomotives?',
+      options: [
+        'Its field carries full armature current, producing high starting torque ($T \\propto I_a^2$ before saturation)',
+        'It keeps strictly constant speed regardless of heavy load',
+        'It does not require a commutator',
+        'It runs at zero armature current',
+      ],
+      answer: 0,
+      explanation: 'Shunt motors maintain near-constant speed (lathes/fans), whereas series motors deliver massive starting torque when accelerating heavy traction loads.',
+    },
+    {
+      id: 'exp-beee-2-8',
+      subjectId: 'beee',
+      unitIndex: 2,
+      unitTitle: 'Basic Electrical Machines',
+      question: 'In a DC motor under load, how does back-EMF ($E_b = V - I_a R_a$) automatically regulate armature current $I_a$?',
+      options: [
+        'If load drops speed, $E_b$ falls, letting $I_a = (V - E_b)/R_a$ increase to supply extra torque',
+        'Back-EMF permanently disconnects the DC supply after start-up',
+        'Higher $E_b$ increases armature current indefinitely',
+        'Back-EMF depends only on ambient temperature',
+      ],
+      answer: 0,
+      explanation: '$E_b$ acts like an automatic internal governor balancing mechanical shaft load with electrical current draw.',
+    },
+  ],
+
+  // =========================================================================
+  // 01 BEEE — Unit 4: Semiconductor Devices (10 MCQs total)
+  // =========================================================================
+  'beee:3': [
+    {
+      id: 'exp-beee-3-1',
+      subjectId: 'beee',
+      unitIndex: 3,
+      unitTitle: 'Semiconductor Devices',
+      question: 'What is the approximate forward barrier (cut-in) voltage for Silicon vs Germanium $p\\text{-}n$ diodes at room temperature?',
+      options: [
+        'Silicon $\\approx 0.7\\ \\text{V}$; Germanium $\\approx 0.3\\ \\text{V}$',
+        'Silicon $\\approx 0.3\\ \\text{V}$; Germanium $\\approx 0.7\\ \\text{V}$',
+        'Both are exactly $5.0\\ \\text{V}$',
+        'Silicon $\\approx 1.8\\ \\text{V}$; Germanium $\\approx 0.1\\ \\text{V}$',
+      ],
+      answer: 0,
+      explanation: 'Silicon’s wider $1.1\\ \\text{eV}$ band gap yields a $\\sim 0.7\\ \\text{V}$ knee, vs Germanium’s $0.67\\ \\text{eV}$ giving $\\sim 0.3\\ \\text{V}$.',
+    },
+    {
+      id: 'exp-beee-3-2',
+      subjectId: 'beee',
+      unitIndex: 3,
+      unitTitle: 'Semiconductor Devices',
+      question: 'Comparing Half-Wave vs Full-Wave Bridge rectifiers on the same AC peak voltage $V_m$, what are their DC output averages and efficiencies?',
+      options: [
+        'Half-Wave: $V_m/\\pi$, $40.6\\%$; Full-Wave: $2V_m/\\pi$, $81.2\\%$',
+        'Half-Wave: $2V_m/\\pi$, $81.2\\%$; Full-Wave: $V_m/\\pi$, $40.6\\%$',
+        'Half-Wave: $V_m/2$, $50\\%$; Full-Wave: $V_m$, $100\\%$',
+        'Both give identical $V_{\\text{dc}}$ and ripple factor',
+      ],
+      answer: 0,
+      explanation: 'Full-wave rectification conducts both half-cycles, doubling average DC voltage ($2V_m/\\pi$), halving ripple factor ($0.48$ vs $1.21$), and doubling efficiency to $81.2\\%$.',
+    },
+    {
+      id: 'exp-beee-3-3',
+      subjectId: 'beee',
+      unitIndex: 3,
+      unitTitle: 'Semiconductor Devices',
+      question: 'For an AC input frequency of $50\\ \\text{Hz}$, what is the fundamental ripple frequency at the output of a Full-Wave Bridge rectifier?',
+      options: [
+        '$100\\ \\text{Hz}$ ($2f$)',
+        '$50\\ \\text{Hz}$ ($f$)',
+        '$25\\ \\text{Hz}$ ($f/2$)',
+        '$200\\ \\text{Hz}$ ($4f$)',
+      ],
+      answer: 0,
+      explanation: 'Because negative half-cycles are inverted into positive pulses, two peaks occur every input period, doubling ripple frequency to $2f = 100\\ \\text{Hz}$ and easing filtering.',
+    },
+    {
+      id: 'exp-beee-3-4',
+      subjectId: 'beee',
+      unitIndex: 3,
+      unitTitle: 'Semiconductor Devices',
+      question: 'How does a shunt capacitor filter placed across a rectifier output reduce output ripple voltage?',
+      options: [
+        'It charges rapidly near each AC peak and discharges slowly through the load resistance $R_L$ between peaks',
+        'It blocks all DC and passes only high-frequency AC to the load',
+        'It reverses diode polarity during negative half-cycles',
+        'It turns AC frequency into zero impedance',
+      ],
+      answer: 0,
+      explanation: 'A larger $R_L C$ time constant keeps the capacitor voltage drooping only slightly between rectifier peaks, smoothing pulsating DC.',
+    },
+    {
+      id: 'exp-beee-3-5',
+      subjectId: 'beee',
+      unitIndex: 3,
+      unitTitle: 'Semiconductor Devices',
+      question: 'Which pair of breakdown mechanisms occur in reverse-biased $p\\text{-}n$ diodes?',
+      options: [
+        'Zener breakdown (intense electric field at thin heavily doped junctions, $<6\\ \\text{V}$) and Avalanche breakdown (carrier impact ionization, $>6\\ \\text{V}$)',
+        'Ohm breakdown and Faraday breakdown',
+        'Only forward thermal runaway',
+        'Resonant tunneling exclusively in copper wires',
+      ],
+      answer: 0,
+      explanation: 'Heavily doped thin junctions break down via Zener field emission; lightly doped wide junctions undergo cumulative carrier collision multiplication (avalanche).',
+    },
+    {
+      id: 'exp-beee-3-6',
+      subjectId: 'beee',
+      unitIndex: 3,
+      unitTitle: 'Semiconductor Devices',
+      question: 'In a BJT operating in the active region, which junction bias state is required?',
+      options: [
+        'Emitter-Base (EB) forward biased and Collector-Base (CB) reverse biased',
+        'Both EB and CB junctions forward biased',
+        'Both EB and CB junctions reverse biased',
+        'EB reverse biased and CB forward biased',
+      ],
+      answer: 0,
+      explanation: 'Both forward = Saturation (ON switch); Both reverse = Cut-off (OFF switch); EB forward + CB reverse = Active (linear amplification).',
+    },
+    {
+      id: 'exp-beee-3-7',
+      subjectId: 'beee',
+      unitIndex: 3,
+      unitTitle: 'Semiconductor Devices',
+      question: 'A BJT has common-base current gain $\\alpha = 0.98$. What is its common-emitter current gain $\\beta$?',
+      options: [
+        '$49$',
+        '$98$',
+        '$1.02$',
+        '$0.49$',
+      ],
+      answer: 0,
+      explanation: '$\\beta = \\frac{\\alpha}{1 - \\alpha} = \\frac{0.98}{1 - 0.98} = \\frac{0.98}{0.02} = 49$. Dividing $\\alpha/(1+\\alpha)$ yields the wrong fractional gain.',
+    },
+    {
+      id: 'exp-beee-3-8',
+      subjectId: 'beee',
+      unitIndex: 3,
+      unitTitle: 'Semiconductor Devices',
+      question: 'What is the phase shift between input base voltage and output collector voltage in a single-stage Common-Emitter (CE) BJT amplifier?',
+      options: [
+        '$180^\\circ$ phase inversion ($A_v < 0$)',
+        '$0^\\circ$ (in phase)',
+        '$90^\\circ$ leading',
+        '$270^\\circ$ lagging',
+      ],
+      answer: 0,
+      explanation: 'As base voltage rises, $I_C$ rises, increasing drop $I_C R_C$ across the collector resistor and pulling $V_{\\text{CE}} = V_{\\text{CC}} - I_C R_C$ downward ($180^\\circ$ phase shift).',
+    },
+  ],
+
+  // =========================================================================
+  // 01 BEEE — Unit 5: Digital, Analog Electronics, Measurement & Safety (10 MCQs total)
+  // =========================================================================
+  'beee:4': [
+    {
+      id: 'exp-beee-4-1',
+      subjectId: 'beee',
+      unitIndex: 4,
+      unitTitle: 'Digital, Analog Electronics, Measurement and Electrical Safety',
+      question: 'Which pair of logic gates are known as Universal Gates because every Boolean function can be implemented using only one of them?',
+      options: [
+        'NAND and NOR',
+        'AND and OR',
+        'XOR and XNOR',
+        'NOT and Buffer',
+      ],
+      answer: 0,
+      explanation: 'Using De Morgan’s theorems, NAND alone (or NOR alone) builds NOT, AND, OR, and arbitrary combinational logic.',
+    },
+    {
+      id: 'exp-beee-4-2',
+      subjectId: 'beee',
+      unitIndex: 4,
+      unitTitle: 'Digital, Analog Electronics, Measurement and Electrical Safety',
+      question: 'How do you convert the binary number $(110101)_2$ directly to Hexadecimal?',
+      options: [
+        'Group 4 bits from the right ($0011\\ 0101$) $\\to 35_{16}$',
+        'Group 3 bits from the right $\\to 65_{16}$',
+        'Read decimal digits directly $\\to 110101_{16}$',
+        'Add bits directly $\\to 4_{16}$',
+      ],
+      answer: 0,
+      explanation: 'Grouping in 4s converts Binary $\\to$ Hex ($0011=3$, $0101=5 \\implies 35_{16}$); grouping in 3s converts to Octal ($65_8$).',
+    },
+    {
+      id: 'exp-beee-4-3',
+      subjectId: 'beee',
+      unitIndex: 4,
+      unitTitle: 'Digital, Analog Electronics, Measurement and Electrical Safety',
+      question: 'According to De Morgan’s laws, $(A \\cdot B)\'$ and $(A + B)\'$ simplify respectively to:',
+      options: [
+        '$A\' + B\'$ and $A\' \\cdot B\'$',
+        '$A\' \\cdot B\'$ and $A\' + B\'$',
+        '$A + B$ and $A \\cdot B$',
+        '$A \\oplus B$ and $A\'$',
+      ],
+      answer: 0,
+      explanation: 'Break the bar and flip the operator: $(A\\cdot B)\' = A\' + B\'$, and $(A+B)\' = A\'\\cdot B\'$.',
+    },
+    {
+      id: 'exp-beee-4-4',
+      subjectId: 'beee',
+      unitIndex: 4,
+      unitTitle: 'Digital, Analog Electronics, Measurement and Electrical Safety',
+      question: 'What steady regulated output voltages are provided by fixed 3-terminal regulator ICs $7805$ and $7912$?',
+      options: [
+        'IC $7805$: $+5\\ \\text{V}$; IC $7912$: $-12\\ \\text{V}$',
+        'IC $7805$: $-5\\ \\text{V}$; IC $7912$: $+12\\ \\text{V}$',
+        'IC $7805$: $+78\\ \\text{V}$; IC $7912$: $+79\\ \\text{V}$',
+        'Both deliver adjustable $0\\text{–}30\\ \\text{V}$ AC',
+      ],
+      answer: 0,
+      explanation: '$78xx$ regulates positive $+xx\\ \\text{V}$ ($+5\\ \\text{V}$), while $79xx$ regulates negative $-xx\\ \\text{V}$ ($-12\\ \\text{V}$). Notice pins (IN/GND/OUT) also differ in pinout between $78xx$ and $79xx$.',
+    },
+    {
+      id: 'exp-beee-4-5',
+      subjectId: 'beee',
+      unitIndex: 4,
+      unitTitle: 'Digital, Analog Electronics, Measurement and Electrical Safety',
+      question: 'When comparing a Digital Multimeter (DMM) and a Cathode Ray Oscilloscope (CRO), which unique advantage does the CRO provide?',
+      options: [
+        'Real-time visual waveform $v(t)$ showing shape, ripple, overshoot, period $T$, and phase shift',
+        'Higher current rating up to $1000\\ \\text{A}$ directly in series',
+        'Built-in ohms measurement on energized mains sockets',
+        'Automatic conversion of AC motors into DC generators',
+      ],
+      answer: 0,
+      explanation: 'DMMs display numerical magnitudes (RMS/DC), whereas a CRO plots amplitude vs time continuously.',
+    },
+    {
+      id: 'exp-beee-4-6',
+      subjectId: 'beee',
+      unitIndex: 4,
+      unitTitle: 'Digital, Analog Electronics, Measurement and Electrical Safety',
+      question: 'Why does the national power grid step voltage up to $220\\text{–}400\\ \\text{kV}$ before long-distance overhead transmission?',
+      options: [
+        'To transmit the same power $P = VI$ at much lower current $I$, slashing $I^2 R$ line heating losses',
+        'Because step-up transformers add free energy to the grid',
+        'High voltage travels faster than light',
+        'So home appliances can connect directly without step-down transformers',
+      ],
+      answer: 0,
+      explanation: 'Raising voltage $10\\times$ reduces current $10\\times$, cutting transmission line loss ($I^2R$) by $100\\times$.',
+    },
+    {
+      id: 'exp-beee-4-7',
+      subjectId: 'beee',
+      unitIndex: 4,
+      unitTitle: 'Digital, Analog Electronics, Measurement and Electrical Safety',
+      question: 'Which protective device detects tiny earth leakage currents (e.g., $30\\ \\text{mA}$ through a human body) and disconnects within milliseconds?',
+      options: [
+        'ELCB / RCCB (Residual Current Circuit Breaker)',
+        'Standard rewirable kit-kat fuse alone',
+        'Step-down power transformer',
+        'Seven-segment display driver',
+      ],
+      answer: 0,
+      explanation: 'Fuses and MCBs protect cables against large overloads/short circuits, whereas an RCCB compares Live vs Neutral current and trips on $\\sim 30\\ \\text{mA}$ earth leakage to save lives.',
+    },
+    {
+      id: 'exp-beee-4-8',
+      subjectId: 'beee',
+      unitIndex: 4,
+      unitTitle: 'Digital, Analog Electronics, Measurement and Electrical Safety',
+      question: 'What is the primary engineering purpose of connecting an appliance’s metallic chassis to a low-resistance Earth pit?',
+      options: [
+        'To keep exposed metal near $0\\ \\text{V}$ and provide a low-impedance fault path that trips the MCB/fuse immediately during insulation failure',
+        'To complete the normal neutral return path so electricity bills drop',
+        'To store energy in the ground like a battery',
+        'To boost AC mains frequency',
+      ],
+      answer: 0,
+      explanation: 'If a live wire touches the metal body, earthing diverts fault current harmlessly into ground and forces rapid breaker tripping instead of electrocuting the user.',
+    },
+  ],
+
+  // =========================================================================
+  // 01 BEEE — Practical Lab (LE 1–16) (10 MCQs total)
+  // =========================================================================
+  'beee:5': [
+    {
+      id: 'exp-beee-5-1',
+      subjectId: 'beee',
+      unitIndex: 5,
+      unitTitle: 'BEEE Practical Lab (LE 1–16)',
+      question: 'How must an Ammeter and a Voltmeter ALWAYS be connected when verifying Ohm’s law on a breadboard?',
+      options: [
+        'Ammeter in series (very low internal $R$); Voltmeter in parallel (very high internal $R$)',
+        'Ammeter in parallel; Voltmeter in series',
+        'Both in parallel across the DC supply',
+        'Both in series with the load resistor',
+      ],
+      answer: 0,
+      explanation: 'Connecting a low-resistance ammeter in parallel across a source creates a near-dead short circuit that blows the meter fuse.',
+    },
+    {
+      id: 'exp-beee-5-2',
+      subjectId: 'beee',
+      unitIndex: 5,
+      unitTitle: 'BEEE Practical Lab (LE 1–16)',
+      question: 'In LE-3 (Power Factor Improvement), why does connecting a shunt capacitor across a fluorescent tube or inductive coil reduce total mains current?',
+      options: [
+        'Leading capacitor current $I_C$ cancels part of the lagging inductive reactive component $I_L \\sin\\phi$, raising $\\cos\\phi$ toward $1$',
+        'The capacitor consumes active watts to run the motor faster',
+        'The capacitor raises mains frequency from $50\\ \\text{Hz}$ to $100\\ \\text{Hz}$',
+        'The capacitor disconnects the neutral wire automatically',
+      ],
+      answer: 0,
+      explanation: 'Because $I_C$ leads $V$ by $90^\\circ$ while inductive reactive current lags by $90^\\circ$, they cancel out at the load terminals, shrinking net line current $I$.',
+    },
+    {
+      id: 'exp-beee-5-3',
+      subjectId: 'beee',
+      unitIndex: 5,
+      unitTitle: 'BEEE Practical Lab (LE 1–16)',
+      question: 'A CRO screen shows one full sine cycle spanning $4\\ \\text{horizontal divisions}$ with Time/Div set at $5\\ \\text{ms/div}$. What is the signal frequency?',
+      options: [
+        '$50\\ \\text{Hz}$ ($T = 20\\ \\text{ms} \\implies f = 1/0.02$)',
+        '$20\\ \\text{Hz}$',
+        '$250\\ \\text{Hz}$',
+        '$5\\ \\text{Hz}$',
+      ],
+      answer: 0,
+      explanation: 'Period $T = 4 \\times 5\\ \\text{ms} = 20\\ \\text{ms} = 0.02\\ \\text{s}$, so $f = 1/T = 50\\ \\text{Hz}$. Dividing divisions without multiplying by Time/Div is a classic CRO viva slip.',
+    },
+    {
+      id: 'exp-beee-5-4',
+      subjectId: 'beee',
+      unitIndex: 5,
+      unitTitle: 'BEEE Practical Lab (LE 1–16)',
+      question: 'In a Zener voltage regulator experiment (LE-8), why is a current-limiting resistor $R_s$ mandatory in series with the Zener diode?',
+      options: [
+        'It absorbs excess voltage $(V_{\\text{in}} - V_Z)$ and prevents destructive over-current once reverse breakdown begins',
+        'It converts AC into pulsating DC before rectification',
+        'It raises Zener breakdown voltage to $230\\ \\text{V}$',
+        'It reverses current polarity',
+      ],
+      answer: 0,
+      explanation: 'In breakdown, $V_Z$ stays flat while small excess voltage causes huge current surge; without $R_s$, the Zener junction melts instantly.',
+    },
+    {
+      id: 'exp-beee-5-5',
+      subjectId: 'beee',
+      unitIndex: 5,
+      unitTitle: 'BEEE Practical Lab (LE 1–16)',
+      question: 'How is a NOT gate constructed from a two-input NAND gate on a digital IC trainer kit?',
+      options: [
+        'Tie both inputs $A$ and $B$ together as one single input $(A \\cdot A)\' = A\'$',
+        'Connect one input to $0\\ \\text{V}$ Ground permanently',
+        'Leave one input completely floating/disconnected',
+        'Swap $V_{\\text{CC}}$ and Ground pins',
+      ],
+      answer: 0,
+      explanation: 'Setting $B = A$ gives $(A \\cdot A)\' = A\'$. Tying one input to $0$ forces output high ($1$) permanently regardless of the other input.',
+    },
+    {
+      id: 'exp-beee-5-6',
+      subjectId: 'beee',
+      unitIndex: 5,
+      unitTitle: 'BEEE Practical Lab (LE 1–16)',
+      question: 'Which wire must a single-pole switch and fuse ALWAYS be connected in series with during domestic wiring (LE-15)?',
+      options: [
+        'The Phase (Live) conductor',
+        'The Neutral conductor',
+        'The protective Earth conductor',
+        'Across Phase and Neutral in parallel',
+      ],
+      answer: 0,
+      explanation: 'Putting the switch on Neutral leaves the lamp holder permanently energized at $230\\ \\text{V}$ relative to ground even when switched OFF — a severe shock hazard.',
+    },
+    {
+      id: 'exp-beee-5-7',
+      subjectId: 'beee',
+      unitIndex: 5,
+      unitTitle: 'BEEE Practical Lab (LE 1–16)',
+      question: 'How does an MCB trip faster on a dead short circuit compared to a gentle $20\\%$ overload?',
+      options: [
+        'An electromagnetic solenoid trips instantaneously on high fault current, while a bimetallic strip bends slowly on sustained mild overload',
+        'A glass tube melts faster during overload',
+        'MCBs ignore short circuits completely',
+        'The user manually resets it before faults occur',
+      ],
+      answer: 0,
+      explanation: 'Dual thermal + magnetic protection handles slow thermal cable heating AND instantaneous short-circuit faults.',
+    },
+    {
+      id: 'exp-beee-5-8',
+      subjectId: 'beee',
+      unitIndex: 5,
+      unitTitle: 'BEEE Practical Lab (LE 1–16)',
+      question: 'What is a Megger used to measure in electrical maintenance (LE-16), and what are its three test terminals?',
+      options: [
+        'High insulation resistance / earth pit resistance using high DC test voltage; terminals Line ($L$), Earth ($E$), and Guard ($G$)',
+        'Breadboard capacitance at $5\\ \\text{V}$ DC; terminals $A, B, C$',
+        'Battery internal EMF; terminals $V_{\\text{CC}}, \\text{GND}, \\text{OUT}$',
+        'Three-phase power factor; terminals $R, Y, B$',
+      ],
+      answer: 0,
+      explanation: 'A Megger applies $500\\text{–}1000\\ \\text{V}$ DC to detect tiny insulation leakage in megaohms ($\\text{M}\\Omega$) with a Guard ($G$) terminal bypassing surface leakage.',
+    },
+  ],
+};
+
 export function getExpandedQuestionsForUnit(
   subjectId: string,
   unitIndex: number,
@@ -17,106 +778,13 @@ export function getExpandedQuestionsForUnit(
 ): QuizQuestion[] {
   if (subjectId === 'ai' && options?.isClassicalAiArchive) {
     const archCore = CLASSICAL_AI_QUIZ.filter((q) => q.unitIndex === unitIndex);
-    if (archCore.length >= 2) return archCore;
-    return CLASSICAL_AI_QUIZ;
+    return archCore.length > 0 ? archCore : CLASSICAL_AI_QUIZ;
   }
 
   const core = QUIZ_BANK.filter((q) => q.subjectId === subjectId && q.unitIndex === unitIndex);
-  const subject = SUBJECTS.find((s) => s.id === subjectId);
-  const unit = subject?.units[unitIndex];
-  if (!subject || !unit) return core;
-
-  const extra: QuizQuestion[] = [];
-  const seenQuestions = new Set(core.map((q) => q.question.toLowerCase()));
-
-  // Build candidate true/distractor definitions from unit topics & TopicDepth
-  const topicEntries = unit.topics
-    .map((rawTitle, tIdx) => {
-      const cleanTitle = rawTitle.replace(/^★\s*/, '').trim();
-      const tc = getTopicContent(subject.id, unitIndex, tIdx);
-      const td = getTopicDepth(subject.id, unitIndex, tIdx);
-      return { tIdx, cleanTitle, tc, td };
-    })
-    .filter((e) => Boolean(e.tc?.definition));
-
-  // 1. Derive crisp definition-matching MCQs from unit topics
-  for (let i = 0; i < topicEntries.length && core.length + extra.length < 12; i++) {
-    const item = topicEntries[i];
-    if (!item.tc) continue;
-    const defText = item.tc.definition.trim();
-    const shortDef = defText.length > 155 ? `${defText.slice(0, 152)}...` : defText;
-
-    // Pick 3 distinct distractor definitions from sibling topics in same unit or fallback subject facts
-    const siblingDefs = topicEntries
-      .filter((other) => other.tIdx !== item.tIdx && other.tc)
-      .map((other) => {
-        const d = other.tc!.definition.trim();
-        return d.length > 155 ? `${d.slice(0, 152)}...` : d;
-      });
-
-    const fallbackDistractors = [
-      'A non-standard empirical rule that ignores unit conservation and boundary limits.',
-      'An unconditional constant invariant across all temperature, frequency, and scale regimes.',
-      'A deprecated manual procedure disallowed across all first-semester engineering labs.',
-    ];
-
-    const distPool = [...new Set([...siblingDefs, ...fallbackDistractors])].filter(
-      (d) => d !== shortDef
-    );
-    if (distPool.length < 3) continue;
-
-    const qText = `Which statement accurately describes "${item.cleanTitle}"?`;
-    if (seenQuestions.has(qText.toLowerCase())) continue;
-    seenQuestions.add(qText.toLowerCase());
-
-    extra.push({
-      id: `exp-${subject.id}-${unitIndex}-def-${item.tIdx}`,
-      subjectId: subject.id as SubjectId,
-      unitIndex,
-      unitTitle: unit.t,
-      question: qText,
-      options: [shortDef, distPool[0], distPool[1], distPool[2]],
-      answer: 0,
-      explanation: `${item.tc.definition} ${item.tc.slip ? `Watch out: ${item.tc.slip}` : ''}`.trim(),
-    });
-  }
-
-  // 2. Add Check-Yourself Q&A conversions where target count < 10
-  for (let i = 0; i < topicEntries.length && core.length + extra.length < 10; i++) {
-    const item = topicEntries[i];
-    const checks = item.td?.checkYourself;
-    if (!checks || checks.length === 0) continue;
-    const c = checks[0];
-    if (!c.q || !c.a || seenQuestions.has(c.q.toLowerCase())) continue;
-
-    const siblingAns = topicEntries
-      .flatMap((other) =>
-        other.tIdx !== item.tIdx && other.td?.checkYourself?.[0]?.a
-          ? [other.td.checkYourself[0].a]
-          : []
-      )
-      .filter((a) => a !== c.a);
-
-    const genericAlts = [
-      'It depends purely on arbitrary sign convention and ignores physical boundary values.',
-      'No conservation or governing check applies outside ideal laboratory assumptions.',
-      'It doubles linearly regardless of limiting conditions or saturation.',
-    ];
-    const dPool = [...new Set([...siblingAns, ...genericAlts])].filter((d) => d !== c.a);
-    if (dPool.length < 3) continue;
-
-    seenQuestions.add(c.q.toLowerCase());
-    extra.push({
-      id: `exp-${subject.id}-${unitIndex}-cy-${item.tIdx}`,
-      subjectId: subject.id as SubjectId,
-      unitIndex,
-      unitTitle: unit.t,
-      question: c.q,
-      options: [c.a, dPool[0], dPool[1], dPool[2]],
-      answer: 0,
-      explanation: c.a,
-    });
-  }
-
-  return [...core, ...extra].slice(0, 12);
+  const extra = CURATED_EXPANDED_QUIZ[`${subjectId}:${unitIndex}`] || [];
+  const extra2 = [...EXPANDED_QUIZ_STEM_PART2, ...EXPANDED_QUIZ_CORE_PART2].filter(
+    (q) => q.subjectId === subjectId && q.unitIndex === unitIndex
+  );
+  return [...core, ...extra, ...extra2];
 }

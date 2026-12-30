@@ -41,11 +41,17 @@ const RAW_ANIMS = {
 /* 1.1 Circuit elements and classification */
 u1_elements(ctx,t,W,H){
   text(ctx,'CIRCUIT ELEMENTS and their CLASSIFICATION',W/2,24,13,C.head,'center','bold');
-  battSym(ctx,120,90,'V (source)'); resSym(ctx,260,90,'R'); indSym(ctx,390,90,'L'); capSym(ctx,510,90,'C');
+  battSym(ctx,160,90,'V (source)'); resSym(ctx,320,90,'R'); indSym(ctx,470,90,'L'); capSym(ctx,610,90,'C');
   ctx.strokeStyle=C.dark;ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(96,90);ctx.lineTo(236,90);ctx.moveTo(284,90);ctx.lineTo(366,90);ctx.moveTo(414,90);ctx.lineTo(486,90);ctx.moveTo(534,90);ctx.lineTo(620,90);ctx.stroke();
-  text(ctx,'active: delivers energy (V, I sources)',370,130,10.5,C.red,'center','bold');
-  text(ctx,'passive: absorbs/stores energy (R, L, C)',370,148,10.5,C.green,'center','bold');
+  ctx.beginPath();
+  ctx.moveTo(136,90);ctx.lineTo(136,122);ctx.lineTo(660,122);ctx.lineTo(660,90);ctx.lineTo(614,90);
+  ctx.moveTo(180,90);ctx.lineTo(296,90);ctx.moveTo(344,90);ctx.lineTo(446,90);ctx.moveTo(494,90);ctx.lineTo(606,90);
+  ctx.stroke();
+  movingDot(ctx,180,90,606,90,t,C.orange,4.5,3);
+  rrect(ctx,695,52,250,82,8,C.ofill,C.orange,1.4);
+  text(ctx,'ENERGY FLOW RULE',820,72,11,C.red,'center','bold');
+  text(ctx,'active: delivers net power (V, I)',820,92,10,C.red,'center','bold');
+  text(ctx,'passive: consumes / stores (R, L, C)',820,112,10,C.green,'center','bold');
   const rows=[['R \u2014 Resistor','v = iR \u2022 dissipates energy as heat','ohmic, linear, bilateral',C.stroke,C.panel],
               ['L \u2014 Inductor','v = L di/dt \u2022 stores energy in magnetic field','opposes CHANGE of current',C.purple,C.pfill],
               ['C \u2014 Capacitor','i = C dv/dt \u2022 stores energy in electric field','opposes CHANGE of voltage',C.green,C.gfill]];
@@ -68,8 +74,13 @@ u1_elements(ctx,t,W,H){
 },
 
 /* 1.2 Ohm's law and Kirchhoff's laws */
-u1_kcl(ctx,t,W,H){
-  text(ctx,'OHM\u2019S LAW, KCL AND KVL \u2014 the three laws everything else stands on',W/2,24,13,C.head,'center','bold');
+u1_kcl(ctx,t,W,H,p={}){
+  const vs = Number(p.vs ?? 12);
+  const current = (vs / 12).toFixed(2);
+  const v1 = (2 * vs / 12).toFixed(1);
+  const v2 = (4 * vs / 12).toFixed(1);
+  const v3 = (6 * vs / 12).toFixed(1);
+  text(ctx,'OHM\u2019S LAW, KCL AND KVL \u2014 live circuit check',W/2,24,13,C.head,'center','bold');
   rrect(ctx,50,48,280,120,8,C.ofill,C.orange,1.5);
   text(ctx,'OHM\u2019S LAW',190,66,12,C.red,'center','bold');
   text(ctx,'V = I R',190,90,14,C.dark,'center','bold');
@@ -81,7 +92,7 @@ u1_kcl(ctx,t,W,H){
   text(ctx,'\u03a3 I entering a node = \u03a3 I leaving',490,90,11,C.dark,'center','bold');
   text(ctx,'charge cannot pile up at a node',490,110,9.5,C.dark,'center');
   ctx.strokeStyle=C.stroke;ctx.lineWidth=2;
-  [[420,160],[490,150],[560,160]].forEach(p=>{ctx.beginPath();ctx.moveTo(p[0],p[1]);ctx.lineTo(490,120);ctx.stroke();});
+  [[420,160],[490,150],[560,160]].forEach(p2=>{ctx.beginPath();ctx.moveTo(p2[0],p2[1]);ctx.lineTo(490,120);ctx.stroke();});
   circ(ctx,490,120,5,C.red,null);
   text(ctx,'i1 + i2 = i3 + i4',490,138,10,C.green,'center','bold');
   rrect(ctx,650,48,300,120,8,C.pfill,C.purple,1.5);
@@ -92,16 +103,16 @@ u1_kcl(ctx,t,W,H){
   text(ctx,'= +, rise = \u2212 (or vice versa \u2014 be consistent)',800,146,9,C.gray,'center');
   ctx.strokeStyle=C.dark;ctx.lineWidth=2;
   ctx.strokeRect(70,190,300,120);
-  battSym(ctx,220,190,'12 V'); resSym(ctx,110,250,'R1=2'); resSym(ctx,220,250,'R2=4'); resSym(ctx,330,250,'R3=6');
+  battSym(ctx,220,190,`${vs} V`); resSym(ctx,110,250,'R1=2\u03a9'); resSym(ctx,220,250,'R2=4\u03a9'); resSym(ctx,330,250,'R3=6\u03a9');
   ctx.beginPath();ctx.moveTo(96,190);ctx.lineTo(96,250);ctx.lineTo(86,250);ctx.moveTo(134,250);ctx.lineTo(196,250);ctx.moveTo(244,250);ctx.lineTo(306,250);ctx.moveTo(354,250);ctx.lineTo(370,250);ctx.lineTo(370,190);ctx.lineTo(230,190);ctx.stroke();
-  text(ctx,'series loop: 12 = 2I + 4I + 6I  \u2192  I = 1 A',220,340,11.5,C.dark,'center','bold');
+  text(ctx,`series loop: ${vs} = (2+4+6)I \u2192 I = ${current} A`,220,340,11,C.dark,'center','bold');
   rrect(ctx,420,190,530,120,8,C.panel,C.stroke,1.5);
-  text(ctx,'KVL IN ACTION (the loop above)',685,208,11.5,C.head,'center','bold');
-  text(ctx,'walk the loop, sum the drops: \u221212 + 2I + 4I + 6I = 0',685,230,10.5,C.dark,'center');
-  text(ctx,'one unknown \u2192 one equation; two loops \u2192 two KVL equations (mesh)',685,250,10,C.dark,'center');
-  text(ctx,'KCL at the top node would give the same series current',685,270,10,C.gray,'center');
-  text(ctx,'write CURRENTS first, then polarities, then laws \u2014 that order earns marks',685,290,10,C.red,'center');
-  const k=(t/3)%1; movingDot(ctx,96,190,370,190,t,C.orange,5,3);
+  text(ctx,'LIVE KVL CHECK (loop drops adjust with Vs)',685,208,11.5,C.head,'center','bold');
+  text(ctx,`-${vs} + ${v1} V + ${v2} V + ${v3} V = 0 V`,685,232,11,C.red,'center','bold');
+  text(ctx,'one unknown \u2192 one equation; two loops \u2192 two KVL equations (mesh)',685,254,10,C.dark,'center');
+  text(ctx,'KCL at the top node gives the same series current',685,272,10,C.gray,'center');
+  text(ctx,'write CURRENTS first, then polarities, then laws',685,292,10,C.green,'center');
+  movingDot(ctx,96,190,370,190,t*(vs/12),C.orange,5,3);
   band(ctx,W,322,'Verification habit: after solving, re-add the loop voltages \u2014 if the sum is not zero, a sign slipped',C.green);
   band(ctx,W,352,'Series: same I, V divides \u221d R. Parallel: same V, I divides \u221d 1/R (current divider).',C.stroke);
 },
@@ -154,25 +165,25 @@ u1_divider(ctx,t,W,H){
   text(ctx,'series: R = R1+R2+...',820,90,10.5,C.dark,'center');
   text(ctx,'parallel: 1/R = 1/R1+1/R2+...',820,108,10.5,C.dark,'center');
   text(ctx,'two resistors: R1R2/(R1+R2)',820,126,10.5,C.dark,'center');
-  rrect(ctx,50,172,440,130,8,C.ofill,C.orange,1.5);
-  text(ctx,'SOURCE TRANSFORMATION',270,190,11.5,C.red,'center','bold');
-  battSym(ctx,130,240,'Vs, Rs'); drawArrow(ctx,180,240,240,240,C.orange,2,7);
-  resSym(ctx,310,240,'Rp=Rs'); battSym(ctx,360,240,'Is=Vs/Rs');
-  text(ctx,'V-source with series R \u2194 I-source with parallel R',270,215,10.5,C.dark,'center');
-  text(ctx,'Rp = Rs  and  Is = Vs/Rs  (or Vs = Is\u00b7Rp)',270,262,11,C.dark,'center','bold');
-  text(ctx,'use it to make resistors fall into plain series/parallel',270,282,9.5,C.gray,'center');
-  rrect(ctx,510,172,440,130,8,C.pfill,C.purple,1.5);
-  text(ctx,'STAR (Y) \u2194 DELTA (\u0394)',730,190,11.5,C.purple,'center','bold');
+  rrect(ctx,50,170,440,144,8,C.ofill,C.orange,1.5);
+  text(ctx,'SOURCE TRANSFORMATION',270,188,11.5,C.red,'center','bold');
+  text(ctx,'V-source with series R \u2194 I-source with parallel R',270,206,10,C.dark,'center');
+  battSym(ctx,135,236,'Vs, Rs'); drawArrow(ctx,188,236,245,236,C.orange,2,7);
+  resSym(ctx,305,236,'Rp=Rs'); battSym(ctx,385,236,'Is=Vs/Rs');
+  text(ctx,'Rp = Rs  and  Is = Vs/Rs  (or Vs = Is\u00b7Rp)',270,282,11,C.dark,'center','bold');
+  text(ctx,'use it to make resistors fall into plain series/parallel',270,300,9.5,C.gray,'center');
+  rrect(ctx,510,170,440,144,8,C.pfill,C.purple,1.5);
+  text(ctx,'STAR (Y) \u2194 DELTA (\u0394)',730,188,11.5,C.purple,'center','bold');
   ctx.strokeStyle=C.dark;ctx.lineWidth=1.8;
-  ctx.beginPath();ctx.moveTo(600,270);ctx.lineTo(640,215);ctx.lineTo(680,270);ctx.closePath();ctx.moveTo(640,215);ctx.lineTo(640,270);ctx.stroke();
-  circ(ctx,600,270,4,C.paper,C.dark,1.5); circ(ctx,640,270,4,C.paper,C.dark,1.5); circ(ctx,680,270,4,C.paper,C.dark,1.5); circ(ctx,640,215,4,C.paper,C.dark,1.5);
-  text(ctx,'\u2194',730,245,16,C.purple,'center','bold');
-  ctx.beginPath();ctx.moveTo(780,215);ctx.lineTo(820,270);ctx.lineTo(880,270);ctx.closePath();ctx.stroke();
-  circ(ctx,780,215,4,C.paper,C.dark,1.5); circ(ctx,820,270,4,C.paper,C.dark,1.5); circ(ctx,880,270,4,C.paper,C.dark,1.5);
-  text(ctx,'\u0394\u2192Y: R1 = Rbc\u00b7Rca/\u03a3R\u0394      Y\u2192\u0394: multiply pairs / Ry_opposite',730,300,10.5,C.dark,'center');
-  text(ctx,'balanced case: R\u0394 = 3\u00b7Ry',730,318,10.5,C.red,'center','bold');
-  band(ctx,W,330,'Bridge circuits that refuse series/parallel simplification are THE star-delta use case \u2014 convert, then reduce',C.green);
-  band(ctx,W,360,'Divider memory hook: V takes the partner\u2019s R on top; I takes the partner\u2019s R on top too \u2014 both use the OTHER resistor',C.stroke);
+  ctx.beginPath();ctx.moveTo(600,262);ctx.lineTo(640,210);ctx.lineTo(680,262);ctx.closePath();ctx.moveTo(640,210);ctx.lineTo(640,262);ctx.stroke();
+  circ(ctx,600,262,4,C.paper,C.dark,1.5); circ(ctx,640,262,4,C.paper,C.dark,1.5); circ(ctx,680,262,4,C.paper,C.dark,1.5); circ(ctx,640,210,4,C.paper,C.dark,1.5);
+  text(ctx,'\u2194',730,238,16,C.purple,'center','bold');
+  ctx.beginPath();ctx.moveTo(780,210);ctx.lineTo(820,262);ctx.lineTo(880,262);ctx.closePath();ctx.stroke();
+  circ(ctx,780,210,4,C.paper,C.dark,1.5); circ(ctx,820,262,4,C.paper,C.dark,1.5); circ(ctx,880,262,4,C.paper,C.dark,1.5);
+  text(ctx,'\u0394\u2192Y: R1 = Rbc\u00b7Rca/\u03a3R\u0394      Y\u2192\u0394: multiply pairs / Ry_opp',730,284,10.5,C.dark,'center');
+  text(ctx,'balanced case: R\u0394 = 3\u00b7Ry',730,302,10.5,C.red,'center','bold');
+  band(ctx,W,328,'Bridge circuits that refuse series/parallel simplification are THE star-delta use case \u2014 convert, then reduce',C.green);
+  band(ctx,W,364,'Divider memory hook: V takes the resistor you drop across; I takes the OPPOSITE branch resistor on top',C.stroke);
 },
 
 /* 2.1 AC quantities: waveform values */
@@ -217,8 +228,11 @@ u2_acquant(ctx,t,W,H){
 },
 
 /* 2.2 Phase and phasors */
-u2_phasors(ctx,t,W,H){
-  text(ctx,'PHASE AND PHASORS \u2014 lag, lead, and the two coordinate systems',W/2,24,13,C.head,'center','bold');
+u2_phasors(ctx,t,W,H,p={}){
+  const phiDeg = Number(p.phiDeg ?? 45);
+  const phiRad = (phiDeg * Math.PI) / 180;
+  const regime = phiDeg > 2 ? 'i LAGS v (Inductive)' : phiDeg < -2 ? 'i LEADS v (Capacitive)' : 'In Phase (Resistive)';
+  text(ctx,'PHASE AND PHASORS \u2014 lag, lead, and polar/rectangular forms',W/2,24,13,C.head,'center','bold');
   ctx.strokeStyle=C.gray;ctx.lineWidth=1.5;
   ctx.beginPath();ctx.moveTo(40,180);ctx.lineTo(420,180);ctx.stroke();
   ctx.strokeStyle=C.stroke;ctx.lineWidth=2.5;
@@ -227,24 +241,21 @@ u2_phasors(ctx,t,W,H){
   ctx.stroke();
   ctx.strokeStyle=C.orange;ctx.lineWidth=2.5;
   ctx.beginPath();
-  for(let i=0;i<=360;i++){ const y=180-90*Math.sin(i/60*2*Math.PI-1.0); if(i===0)ctx.moveTo(50+i,y); else ctx.lineTo(50+i,y); }
+  for(let i=0;i<=360;i++){ const y=180-90*Math.sin(i/60*2*Math.PI-phiRad); if(i===0)ctx.moveTo(50+i,y); else ctx.lineTo(50+i,y); }
   ctx.stroke();
-  text(ctx,'i lags v by \u03c6 (L behaviour)',230,60,11.5,C.orange,'center','bold');
+  text(ctx,`${regime} · \u03c6 = ${phiDeg}\u00b0 · cos\u03c6 = ${Math.cos(phiRad).toFixed(2)}`,230,60,11,C.orange,'center','bold');
   text(ctx,'v',70,60,11.5,C.stroke,'center','bold');
-  text(ctx,'\u03c6',352,196,12,C.purple,'center','bold');
-  ctx.strokeStyle=C.purple;ctx.lineWidth=2;
-  ctx.beginPath();ctx.arc(50,180,60,0,1.0);ctx.stroke();
   rrect(ctx,460,50,480,120,8,C.pfill,C.purple,1.5);
-  text(ctx,'PHASOR VIEW (same information, simpler algebra)',700,68,11.5,C.purple,'center','bold');
-  ctx.strokeStyle=C.stroke;ctx.lineWidth=3;
-  drawArrow(ctx,700,150,780,150,C.stroke,3,8);
-  drawArrow(ctx,700,150,760,108,C.orange,3,8);
-  text(ctx,'V',788,150,11,C.stroke,'center','bold');
-  text(ctx,'I',770,104,11,C.red,'center','bold');
-  ctx.strokeStyle=C.gray;ctx.setLineDash([4,3]);
-  ctx.beginPath();ctx.arc(700,150,55,-0.53,0);ctx.stroke();ctx.setLineDash([]);
-  text(ctx,'\u03c6',760,128,11,C.purple,'center','bold');
-  text(ctx,'rotate at \u03c9 together; only the angles matter',700,178,10,C.dark,'center');
+  text(ctx,'LIVE PHASOR VIEW',700,68,11.5,C.purple,'center','bold');
+  const px=700, py=145, lenI=72;
+  drawArrow(ctx,px,py,px+85,py,C.stroke,3,8);
+  const ix = px + lenI*Math.cos(-phiRad);
+  const iy = py - lenI*Math.sin(-phiRad);
+  drawArrow(ctx,px,py,ix,iy,C.orange,3,8);
+  text(ctx,'V',px+94,py,11,C.stroke,'center','bold');
+  text(ctx,'I',ix+(ix>=px?10:-10),iy+(iy<=py?-8:10),11,C.red,'center','bold');
+  text(ctx,`\u03c6 = ${-phiDeg}\u00b0`,px+45,py+(phiDeg>=0?16:-18),10,C.purple,'center','bold');
+  text(ctx,'cos\u03c6 = power factor = R / Z',700,178,10,C.dark,'center');
   rrect(ctx,460,180,480,100,8,C.gfill,C.green,1.5);
   text(ctx,'TWO NOTATIONS \u2014 convert fluently',700,198,11.5,C.green,'center','bold');
   text(ctx,'rectangular:  V = a + jb',700,220,11,C.dark,'center');
@@ -421,7 +432,11 @@ u3_dcmachine(ctx,t,W,H){
 },
 
 /* 3.3 Transformer EMF equation and regulation */
-u3_transformer(ctx,t,W,H){
+u3_transformer(ctx,t,W,H,p={}){
+  const ratio = Number(p.ratio ?? 0.5);
+  const n1 = 200;
+  const n2 = Math.round(n1 * ratio);
+  const v2 = (220 * ratio).toFixed(0);
   text(ctx,'SINGLE-PHASE TRANSFORMER \u2014 EMF equation, ratios, regulation',W/2,24,13,C.head,'center','bold');
   ctx.strokeStyle=C.dark;ctx.lineWidth=2.5;
   ctx.beginPath();ctx.arc(200,160,85,0,2*Math.PI);ctx.stroke();
@@ -432,10 +447,10 @@ u3_transformer(ctx,t,W,H){
   ctx.beginPath();ctx.arc(155,160,55,0,2*Math.PI);ctx.stroke();
   ctx.strokeStyle=C.orange;
   ctx.beginPath();ctx.arc(245,160,55,0,2*Math.PI);ctx.stroke();
-  text(ctx,'PRIMARY',155,160,10,C.purple,'center','bold');
-  text(ctx,'N1 turns, V1',155,174,9,C.dark,'center');
-  text(ctx,'SECONDARY',245,160,10,C.red,'center','bold');
-  text(ctx,'N2 turns, V2',245,174,9,C.dark,'center');
+  text(ctx,'PRIMARY',155,155,10,C.purple,'center','bold');
+  text(ctx,`N1=${n1}, V1=220V`,155,172,9,C.dark,'center');
+  text(ctx,'SECONDARY',245,155,10,C.red,'center','bold');
+  text(ctx,`N2=${n2}, V2=${v2}V`,245,172,9,C.dark,'center');
   const s=(t/3)%1;
   circ(ctx,155+55*Math.cos(s*6.28),160+55*Math.sin(s*6.28),5,C.purple,null);
   circ(ctx,245+55*Math.cos(s*6.28+0.5),160+55*Math.sin(s*6.28+0.5),5,C.orange,null);
@@ -448,8 +463,8 @@ u3_transformer(ctx,t,W,H){
   text(ctx,'why 4.44 = 4 \u00d7 1.11 (form factor)',480,168,9.5,C.gray,'center');
   rrect(ctx,650,50,300,140,8,C.pfill,C.purple,1.5);
   text(ctx,'RATIOS AND REGULATION',800,68,11.5,C.purple,'center','bold');
-  text(ctx,'K = N2/N1 = E2/E1 = I1/I2',800,90,11.5,C.dark,'center','bold');
-  text(ctx,'step-up K>1 \u2022 step-down K<1',800,110,10,C.dark,'center');
+  text(ctx,`K = N2/N1 = ${ratio.toFixed(2)} (${ratio > 1 ? 'Step-Up' : ratio < 1 ? 'Step-Down' : '1:1'})`,800,90,11,C.dark,'center','bold');
+  text(ctx,`With V1 = 220 V \u2192 V2 = ${v2} V`,800,110,10,C.red,'center','bold');
   text(ctx,'regulation = (V2nl \u2212 V2fl)/V2fl',800,130,11,C.dark,'center');
   text(ctx,'\u00d7100%  \u2014 smaller is better',800,148,10,C.dark,'center');
   text(ctx,'no moving parts \u2192 efficiency \u2248 97-99%',800,168,9.5,C.gray,'center');
@@ -536,7 +551,8 @@ u4_diode(ctx,t,W,H){
 },
 
 /* 4.2 Rectifiers, filters, Zener regulator */
-u4_rectifier(ctx,t,W,H){
+u4_rectifier(ctx,t,W,H,p={}){
+  const filterOn = Number(p.filterOn ?? 1) >= 0.5;
   text(ctx,'DIODE APPLICATIONS \u2014 half-wave, full-wave rectifier, filters, Zener regulator',W/2,24,13,C.head,'center','bold');
   ctx.strokeStyle=C.gray;ctx.lineWidth=1.5;
   ctx.beginPath();ctx.moveTo(40,90);ctx.lineTo(480,90);ctx.stroke();
@@ -554,7 +570,22 @@ u4_rectifier(ctx,t,W,H){
   ctx.beginPath();
   for(let j=0;j<=430;j++){ const y=290-55*Math.abs(Math.sin(j/70*2*Math.PI)); if(j===0)ctx.moveTo(50+j,y); else ctx.lineTo(50+j,y); }
   ctx.stroke();
-  text(ctx,'FULL-WAVE (bridge) output: both halves used, 0.636 Vm average',250,330,10.5,C.purple,'center','bold');
+  if (filterOn) {
+    ctx.strokeStyle=C.orange;ctx.lineWidth=3;
+    ctx.beginPath();
+    for(let j=0;j<=430;j++){
+      const halfP = 35;
+      const ph = (j % halfP) / halfP;
+      const env = Math.abs(Math.sin(j/70*2*Math.PI));
+      const smoothed = Math.max(env, 0.96 - 0.16 * ph);
+      const y = 290 - 55 * smoothed;
+      if(j===0)ctx.moveTo(50+j,y); else ctx.lineTo(50+j,y);
+    }
+    ctx.stroke();
+    text(ctx,'FULL-WAVE + C-FILTER: smooth DC envelope (orange)',250,330,10.5,C.red,'center','bold');
+  } else {
+    text(ctx,'FULL-WAVE (unfiltered): pulsating DC, 0.636 Vm average, ripple = 0.48',250,330,10.5,C.purple,'center','bold');
+  }
   rrect(ctx,520,50,430,120,8,C.gfill,C.green,1.5);
   text(ctx,'THE COMPARISON TABLE',735,68,11.5,C.green,'center','bold');
   text(ctx,'half-wave: 1 diode, efficiency \u224840%, ripple 1.21, f_ripple = f',735,90,10,C.dark,'center');
@@ -564,15 +595,15 @@ u4_rectifier(ctx,t,W,H){
   rrect(ctx,520,180,200,110,8,C.panel,C.stroke,1.5);
   text(ctx,'FILTER C',620,198,11.5,C.head,'center','bold');
   capSym(ctx,590,235,'C');
-  text(ctx,'shunts ripple; bigger C =',620,262,9.5,C.dark,'center');
-  text(ctx,'flatter output',620,276,9.5,C.dark,'center');
+  text(ctx,filterOn ? 'C active: ripple flattened' : 'C bypassed: full ripple',620,262,9.5,filterOn?C.green:C.red,'center','bold');
+  text(ctx,'bigger C = flatter output',620,276,9.5,C.dark,'center');
   rrect(ctx,750,180,200,110,8,C.ofill,C.orange,1.5);
   text(ctx,'ZENER REGULATOR',850,198,11.5,C.red,'center','bold');
   resSym(ctx,800,230,'Rs'); resSym(ctx,880,230,'Vz');
   text(ctx,'series R + Zener in reverse',850,260,9.5,C.dark,'center');
   text(ctx,'holds Vz across the load',850,274,9.5,C.dark,'center');
   const k=(t/3)%1;
-  circ(ctx,50+430*k,290-55*Math.abs(Math.sin(k*70*2*Math.PI/70*3.14)),0,C.purple,null,0);
+  circ(ctx,50+430*k,290-55*(filterOn ? 0.9 : Math.abs(Math.sin(k*430/70*2*Math.PI))),5,C.orange,C.red,1.5);
   band(ctx,W,350,'Rectifier chain to quote: AC in \u2192 diode switch \u2192 pulsating DC \u2192 C filter \u2192 Zener clamp \u2192 usable DC',C.green);
   band(ctx,W,380,'Ripple frequency doubles in full-wave (2f): the transformer and filter both feel it \u2014 write it in the comparison',C.stroke);
 },
@@ -628,20 +659,24 @@ u4_bjt(ctx,t,W,H){
 },
 
 /* 5.1 Number systems, logic gates, Boolean algebra */
-u5_gates(ctx,t,W,H){
-  text(ctx,'DIGITAL LOGIC \u2014 number systems, the seven gates, Boolean algebra',W/2,24,13,C.head,'center','bold');
-  rrect(ctx,40,46,240,60,8,C.panel,C.stroke,1.5);
-  text(ctx,'BASES: 1011\u2082 = B\u2081\u2086 = 13\u2081\u2080',160,62,10.5,C.head,'center','bold');
-  text(ctx,'binary addition: 1+1 = 10 (carry)',160,80,10,C.dark,'center');
-  text(ctx,'(1011\u2082 + 0110\u2082 = 10001\u2082)',160,96,10,C.dark,'center');
-  const gates=[['AND','1 if all 1','Y=A\u00b7B',C.stroke],['OR','1 if any 1','Y=A+B',C.green],['NOT','inverts','Y=A\u2032',C.purple],
-               ['NAND','AND then NOT','universal',C.orange],['NOR','OR then NOT','universal',C.orange],
-               ['XOR','1 if odd 1s','A\u2295B',C.stroke]];
+u5_gates(ctx,t,W,H,p={}){
+  const a = Number(p.inA ?? 1) >= 0.5 ? 1 : 0;
+  const b = Number(p.inB ?? 0) >= 0.5 ? 1 : 0;
+  text(ctx,'DIGITAL LOGIC \u2014 number systems, logic gates & live truth simulator',W/2,24,13,C.head,'center','bold');
+  rrect(ctx,40,46,240,134,8,C.panel,C.stroke,1.5);
+  text(ctx,`LIVE TEST: A = ${a}, B = ${b}`,160,64,11,C.red,'center','bold');
+  text(ctx,`AND=${a&b}   OR=${a|b}   XOR=${a^b}`,160,90,11,C.dark,'center','bold');
+  text(ctx,`NAND=${1-(a&b)}  NOR=${1-(a|b)}  NOT(A)=${1-a}`,160,114,10.5,C.green,'center','bold');
+  text(ctx,'1011\u2082 = B\u2081\u2086 = 11\u2081\u2080',160,144,10,C.head,'center');
+  text(ctx,'1011\u2082 + 0110\u2082 = 10001\u2082',160,164,9.5,C.gray,'center');
+  const gates=[['AND','1 if all 1',`Y=${a&b}`,C.stroke],['OR','1 if any 1',`Y=${a|b}`,C.green],['NOT','inverts',`A\u2032=${1-a}`,C.purple],
+               ['NAND','universal',`Y=${1-(a&b)}`,C.orange],['NOR','universal',`Y=${1-(a|b)}`,C.orange],
+               ['XOR','diff inputs',`Y=${a^b}`,C.stroke]];
   gates.forEach((g,i)=>{ const x=300+(i%3)*233, y=46+Math.floor(i/3)*72;
     rrect(ctx,x,y,215,62,8,i<3?C.gfill:C.ofill,g[3],1.4);
     text(ctx,g[0],x+60,y+20,11.5,g[3],'center','bold');
     text(ctx,g[1],x+145,y+20,9.5,C.dark,'center');
-    text(ctx,g[2],x+60,y+42,10,C.dark,'center');
+    text(ctx,g[2],x+60,y+42,11,C.red,'center','bold');
     text(ctx,i===3||i===4?'builds ANY gate':i===5?'sum bit of adder':'basic gate',x+145,y+42,9,C.gray,'center');
   });
   rrect(ctx,40,200,460,120,8,C.pfill,C.purple,1.5);
@@ -712,43 +747,48 @@ u5_sensors(ctx,t,W,H){
                ['TRANSMISSION','high-voltage lines and substations over long distances','high V \u2192 low I \u2192 small losses'],
                ['DISTRIBUTION','stepped DOWN (33 kV \u2192 11 kV \u2192 415/230 V) to homes','transformers everywhere'],
                ['UTILISATION','motors, heaters, lights, electronics','the meter and the MCB guard the door']];
-  chain.forEach((c2,i)=>{ const y=238+i*38;
-    rrect(ctx,60,y,880,32,6,i%2?C.panel:C.gfill,i%2?C.stroke:C.green,1.3);
-    text(ctx,c2[0],160,y+16,10.5,i%2?C.head:C.green,'center','bold');
-    text(ctx,c2[1],520,y+16,9.5,C.dark,'center');
-    text(ctx,c2[2],840,y+16,8.5,C.gray,'center');
-    if(i<3) drawArrow(ctx,140,y+34,140,y+38,C.gray,1.5,4);
+  chain.forEach((c2,i)=>{ const y=228+i*31;
+    rrect(ctx,60,y,880,27,6,i%2?C.panel:C.gfill,i%2?C.stroke:C.green,1.3);
+    text(ctx,c2[0],160,y+14,10,i%2?C.head:C.green,'center','bold');
+    text(ctx,c2[1],520,y+14,9.5,C.dark,'center');
+    text(ctx,c2[2],840,y+14,8.5,C.gray,'center');
+    if(i<3) drawArrow(ctx,140,y+28,140,y+31,C.gray,1.5,4);
   });
-  const k=(t/4)%1; movingDot(ctx,80,385,920,385,t,C.orange,5,4);
+  movingDot(ctx,80,352,920,352,t,C.orange,5,4);
   band(ctx,W,358,'Power sentence: generate at moderate V, step UP to travel, step DOWN to use \u2014 transformers make the whole grid possible',C.green);
-  band(ctx,W,388,'Sensor example bank: thermistor (T), LDR (light), LVDT (position), strain gauge (force) \u2014 one line each is enough',C.stroke);
+  band(ctx,W,390,'Sensor example bank: thermistor (T), LDR (light), LVDT (position), strain gauge (force) \u2014 one line each is enough',C.stroke);
 },
 
 /* 5.4 Safety devices and earthing */
-u5_safety(ctx,t,W,H){
+u5_safety(ctx,t,W,H,p={}){
+  const fault = Number(p.fault ?? 1) >= 0.5;
   text(ctx,'ELECTRICAL SAFETY \u2014 fuse, MCB, MCCB and EARTHING',W/2,24,13,C.head,'center','bold');
-  const dev=[['FUSE','thin wire melts on overcurrent','cheapest, single use, slow','one-time protection',C.gray,'#f1f5f9'],
+  const dev=[['FUSE','thin wire melts on overcurrent','cheapest, single use, slow','one-time protection',C.gray,C.panel],
              ['MCB','miniature circuit breaker, trips magnetically/thermally','reusable, 0.5-125 A, homes','resettable switch',C.green,C.gfill],
              ['MCCB','moulded case breaker, adjustable trip','up to 2500 A, industry','high breaking capacity',C.orange,C.ofill],
              ['ELCB/RCCB','senses leakage to earth (mA)','protects PEOPLE not wiring','shock protection',C.purple,C.pfill]];
   dev.forEach((d,i)=>{ const x=40+i*232;
-    rrect(ctx,x,48,215,110,8,d[4],d[5],1.5);
-    text(ctx,d[0],x+107,66,11.5,d[5],'center','bold');
+    rrect(ctx,x,48,215,110,8,d[5],d[4],1.5);
+    text(ctx,d[0],x+107,66,11.5,d[4],'center','bold');
     text(ctx,d[1].split(' ').slice(0,4).join(' '),x+107,88,9,C.dark,'center');
     text(ctx,d[1].split(' ').slice(4).join(' '),x+107,100,9,C.dark,'center');
     text(ctx,d[2],x+107,118,9,C.dark,'center');
-    text(ctx,d[3],x+107,140,9.5,d[5],'center','bold');
+    text(ctx,d[3],x+107,140,9.5,d[4],'center','bold');
   });
   ctx.strokeStyle=C.dark;ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(60,180);ctx.lineTo(500,180);ctx.stroke();
   resSym(ctx,280,180,'LOAD');
-  ctx.strokeStyle=C.green;ctx.lineWidth=2.5;
+  ctx.strokeStyle=fault?C.green:C.red;ctx.lineWidth=2.5;
   ctx.beginPath();ctx.moveTo(280,180);ctx.lineTo(280,220);ctx.lineTo(200,240);ctx.stroke();
-  ctx.strokeStyle=C.green;
   ctx.beginPath();ctx.moveTo(200,240);ctx.lineTo(180,260);ctx.stroke();
-  for(let i=0;i<4;i++){ ctx.strokeStyle=C.green;ctx.lineWidth=2;
+  for(let i=0;i<4;i++){ ctx.strokeStyle=fault?C.green:C.red;ctx.lineWidth=2;
     ctx.beginPath();ctx.moveTo(180-6+ i*4,260);ctx.lineTo(172+ i*4,276);ctx.stroke(); }
-  text(ctx,'EARTH: metal body of the equipment wired to ground \u2014 fault current takes the safe path',280,300,10.5,C.green,'center','bold');
+  if (fault) {
+    movingDot(ctx,280,180,200,240,t*1.5,C.green,5,2);
+    text(ctx,'EARTH CONNECTED: fault current drains safely into earth (MCB/RCCB trips!)',280,300,10,C.green,'center','bold');
+  } else {
+    text(ctx,'EARTH BROKEN (UNSAFE): chassis sits at dangerous live voltage!',280,300,10,C.red,'center','bold');
+  }
   rrect(ctx,540,170,420,140,8,C.ofill,C.orange,1.5);
   text(ctx,'SAFETY PRACTICES (the checklist)',750,188,11.5,C.red,'center','bold');
   text(ctx,'\u2022 ELCB/RCCB for people, MCB for cables, fuse as last resort',750,210,10,C.dark,'center');
@@ -756,7 +796,6 @@ u5_safety(ctx,t,W,H){
   text(ctx,'\u2022 one hand rule, dry insulating mats, discharge capacitors',750,246,10,C.dark,'center');
   text(ctx,'\u2022 never bypass the earth pin; ratings: choose MCB \u2265 load current',750,264,10,C.dark,'center');
   text(ctx,'\u2022 purpose of earthing: safety of PERSONS and stable reference voltage',750,284,10,C.red,'center');
-  const k=(t/3)%1; movingDot(ctx,60,320,940,320,t,C.red,5,3);
   band(ctx,W,330,'Protection logic: overcurrent trips the breaker; earth LEAKAGE trips the RCCB \u2014 two different faults, two different devices',C.green);
   band(ctx,W,360,'Earthing methods: plate, pipe, strip \u2014 connected to the earth pit; resistance kept low for effective fault clearing',C.stroke);
 },
@@ -765,9 +804,9 @@ u5_safety(ctx,t,W,H){
 /* ================= topic metadata ================= */
   const wrapped = {};
   for (const [key, fn] of Object.entries(RAW_ANIMS)) {
-    wrapped[key] = (ctx, t, W, H) => {
+    wrapped[key] = (ctx, t, W, H, p) => {
       C = getPalette();
-      fn(ctx, t, W, H);
+      fn(ctx, t, W, H, p);
     };
   }
   return wrapped;

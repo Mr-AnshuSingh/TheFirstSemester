@@ -17,11 +17,27 @@ export interface CanvasPalette {
   amber: string;
 }
 
+export interface DiagramControlSpec {
+  id: string;
+  label: string;
+  type: 'range' | 'toggle';
+  min?: number;
+  max?: number;
+  step?: number;
+  defaultValue: number;
+  unit?: string;
+  onLabel?: string;
+  offLabel?: string;
+}
+
+export type DiagramParams = Record<string, number>;
+
 export type CanvasAnimFn = (
   ctx: CanvasRenderingContext2D,
   t: number,
   W: number,
-  H: number
+  H: number,
+  params?: DiagramParams
 ) => void;
 
 function readRgbVar(style: CSSStyleDeclaration | null, name: string, fallback: string): string {

@@ -1,6 +1,10 @@
 import { TopicDepth } from '@/types/syllabus';
+import { AI_DEPTH_UNITS_1_2 } from './aiDepthUnits12';
+import { AI_DEPTH_UNITS_3_4_5 } from './aiDepthUnits345';
 
 export const AI_DEPTH: Record<string, TopicDepth> = {
+  ...AI_DEPTH_UNITS_1_2,
+  ...AI_DEPTH_UNITS_3_4_5,
   'ai:0:1': {
     intuition:
       'Think of a fixed payroll script as classical coding: you hand-type every tax bracket (`Data + Rules → Output`). Empirical machine learning works the opposite way—show thousands of handwritten pin-codes paired with labels (`Data + Output`) so the optimizer discovers the separation rules itself.',

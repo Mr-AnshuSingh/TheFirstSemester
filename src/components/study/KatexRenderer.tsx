@@ -33,6 +33,12 @@ const MATH_REPLACEMENTS: [RegExp, string][] = [
   [/Δx · Δp ≥ ħ\/2/g, '$\\Delta x \\cdot \\Delta p \\ge \\frac{\\hbar}{2}$'],
   [/Eₙ = n²h²\/\(8mL²\), ψₙ = √\(2\/L\) sin\(nπx\/L\)/g, '$E_n = \\frac{n^2 h^2}{8mL^2},\\; \\psi_n(x) = \\sqrt{\\frac{2}{L}}\\sin\\left(\\frac{n\\pi x}{L}\\right)$'],
   [/E = 4\.44 f N Φm/g, '$E_{\\text{rms}} = 4.44\\,f\\,N\\,\\Phi_m$'],
+  [/v_L = L \(di\/dt\)/g, '$v_L = L\\,\\frac{di}{dt}$'],
+  [/i_C = C \(dv\/dt\)/g, '$i_C = C\\,\\frac{dv}{dt}$'],
+  [/N_s = 120f\/P/g, '$N_s = \\frac{120f}{P}$'],
+  [/s = \(N_s [−-] N\)\/N_s/g, '$s = \\frac{N_s - N}{N_s}$'],
+  [/E_b = V [−-] I_aR_a/g, '$E_b = V - I_a R_a$'],
+  [/\(V_no-load [−-] V_full-load\)\/V_no-load/g, '$\\frac{V_{\\text{no-load}} - V_{\\text{full-load}}}{V_{\\text{no-load}}}$'],
   [/f\(n\) = g\(n\) \+ h\(n\)/g, '$f(n) = g(n) + h(n)$'],
   [/P\(A\|B\) = P\(B\|A\)·P\(A\)\/P\(B\)/g, '$P(A\\mid B) = \\frac{P(B\\mid A)P(A)}{P(B)}$'],
 ];

@@ -976,11 +976,32 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
 
         {/* Unit Context Chip Bar with Keyboard-Accessible Change Unit Menu */}
         <div className="relative text-sm text-dim bg-paper2/80 p-2.5 rounded-lg border border-ink/20 font-sans flex items-center justify-between flex-wrap gap-2">
-          <div className="flex items-start gap-1.5 min-w-0 flex-1">
-            <BookOpen className="w-4 h-4 text-accentTeal shrink-0 mt-0.5" />
-            <span className="text-sm text-ink whitespace-normal break-words leading-snug">
-              Context: <strong>{subject.name || subject.co}</strong> ({subject.code}) · Unit {unitIndex + 1}:{' '}
-              <strong>{unit.t}</strong>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <div className="flex items-start gap-1.5 min-w-0 flex-1">
+              <BookOpen className="w-4 h-4 text-accentTeal shrink-0 mt-0.5" />
+              <span className="text-sm text-ink whitespace-normal break-words leading-snug">
+                Context: <strong>{subject.name || subject.co}</strong> ({subject.code}) ·{' '}
+                {(subject.id === 'beee' || subject.id === 'phy') && unitIndex === 5
+                  ? 'Practical Lab'
+                  : subject.id === 'pps'
+                  ? `Lab Set ${unitIndex + 1}`
+                  : `Unit ${unitIndex + 1}`}
+                : <strong>{unit.t}</strong>
+              </span>
+            </div>
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold border border-accentTeal/40 bg-accentTeal/10 text-accentTeal shrink-0">
+              {
+                ({
+                  beee: 'Circuit & Bench Format',
+                  phy: 'Wave & Apparatus Format',
+                  math: 'Theorem, Trace & Sanity Format',
+                  ai: 'BEU [100105] Case & Guardrail Format',
+                  cfet: 'Stack, Bit-Trace & Protocol Format',
+                  pps: 'Code, Memory & Compiler Format',
+                  uhv: 'Self-Exploration & Value Format',
+                  eic: 'Article, Precedent & Duty Format',
+                } as Record<string, string>)[subject.id] || 'Subject-Native Format'
+              }
             </span>
           </div>
 
@@ -1023,7 +1044,11 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                         }`}
                       >
                         <span className="truncate">
-                          Unit {idx + 1}: {u.t}
+                          {(subject.id === 'beee' || subject.id === 'phy') && idx === 5
+                            ? `Practical Lab: ${u.t}`
+                            : subject.id === 'pps'
+                            ? `Lab Set ${idx + 1}: ${u.t}`
+                            : `Unit ${idx + 1}: ${u.t}`}
                         </span>
                         {isSelected && <Check className="w-3.5 h-3.5 shrink-0" />}
                       </button>

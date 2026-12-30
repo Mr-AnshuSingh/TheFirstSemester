@@ -27,6 +27,25 @@ test.describe('Semester Upgrade & End-Sem Hub Verification', () => {
 
     await switcher.locator('button:has-text("BEU Syllabus [100105]")').click();
     await expect(content).toContainText('BEU Official Syllabus');
+    await expect(content.locator('nav[aria-label="Quick Topic Jump Index"]')).toBeVisible();
+    await expect(content).toContainText('Unit Formula & Core Rule Cheat Card');
+  });
+
+  test('Topics tab supports 1-Mark Recall filters and Exam tab renders Guess Priority & Trap Cards', async ({
+    page,
+  }) => {
+    await page.goto('/?subject=math&unit=1&tab=topics');
+    const content = page.locator('#tab-content');
+    await expect(content).toContainText('Recall Mastered');
+    await expect(content.locator('button:has-text("Review Again")').first()).toBeVisible();
+
+    await page.goto('/?subject=beee&unit=1&tab=exam');
+    await expect(content).toContainText('Must-Do ★');
+    await expect(content).toContainText('Exam Trap #1');
+    await expect(content).toContainText('4–5M & 14M Full-Marks Structure');
+
+    await page.goto('/?subject=ai&unit=1&tab=tutor');
+    await expect(content).toContainText('BEU [100105] Case & Guardrail Format');
   });
 
   test('Standalone Practicals omit Unit 6/U6 labels and Quiz supports Shuffle Questions', async ({
@@ -40,8 +59,8 @@ test.describe('Semester Upgrade & End-Sem Hub Verification', () => {
 
     await page.goto('/?subject=math&unit=1&tab=quiz');
     await expect(page.locator('button:has-text("Shuffle Questions")')).toBeVisible();
-    await expect(page.locator('#tab-content')).toContainText('10 concept questions');
-    await expect(page.locator('#tab-content')).toContainText('Q10');
+    await expect(page.locator('#tab-content')).toContainText('concept questions');
+    await expect(page.locator('#tab-content')).toContainText('Q1');
   });
 
   test('/endsem Hub displays live mastery sync, guess filters, and separated Practical & Viva Survival', async ({

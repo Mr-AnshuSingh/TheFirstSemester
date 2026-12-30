@@ -67,17 +67,15 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     const ovtBox = await page.locator('#ovt').boundingBox();
     expect(ovtBox === null || (ovtBox.width <= 2 && ovtBox.height <= 2)).toBe(true);
 
-    // 3D #stage docks inside the first matched topic (Math U1 Topic 4: Consistency), NOT forced onto unmatched Topic 1
+    // 3D #stage docks inside the first topic with a matched 3D step (all topics now have 3D steps via SC+SCX)
     const firstTopicCard = page.getByTestId('explain-topic-0');
     await expect(firstTopicCard).toBeVisible();
-    await expect(firstTopicCard).toContainText('Concept Breakdown');
-    await expect(page.getByTestId('topic-sync-3d-0')).toHaveCount(0);
+    await expect(page.getByTestId('topic-sync-3d-0')).toContainText('Active');
 
-    const matchedDefaultCard = page.getByTestId('explain-topic-3');
-    await expect(matchedDefaultCard.locator('[data-testid="topic-3d-slot"] [data-testid="explain-stage-pane"] #cv')).toBeVisible();
+    await expect(firstTopicCard.locator('[data-testid="topic-3d-slot"] [data-testid="explain-stage-pane"] #cv')).toBeVisible();
     await expect(page.locator('#stage #cap')).toHaveCount(0);
     // Inside a topic card, only that topic's single matching 3D caption renders (no 1..N all-steps dots bar)
-    const explainStepBar = matchedDefaultCard.locator('#cap');
+    const explainStepBar = firstTopicCard.locator('#cap');
     await expect(explainStepBar).toBeVisible();
     await expect(explainStepBar.locator('.dots')).toHaveCount(0);
 

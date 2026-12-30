@@ -227,35 +227,45 @@ u2_lasers(ctx,t,W,H){
 },
 
 /* 2.3 Optical fiber: TIR, NA, types, attenuation */
-u2_fiber(ctx,t,W,H){
-  text(ctx,'OPTICAL FIBER \u2014 total internal reflection, acceptance angle, types, loss',W/2,24,13,C.head,'center','bold');
+u2_fiber(ctx,t,W,H,params){
+  const n1 = Number(params?.n1 ?? 1.5);
+  const n2 = Math.min(n1 - 0.02, Number(params?.n2 ?? 1.45));
+  const na = Math.sqrt(Math.max(0.001, n1 * n1 - n2 * n2));
+  const thetaA = (Math.asin(Math.min(1, na)) * 180) / Math.PI;
+  const thetaC = (Math.asin(Math.min(1, n2 / n1)) * 180) / Math.PI;
+  text(ctx,`OPTICAL FIBER — n₁=${n1.toFixed(2)}, n₂=${n2.toFixed(2)} | NA=${na.toFixed(3)}, θₐ=${thetaA.toFixed(1)}°, θc=${thetaC.toFixed(1)}°`,W/2,24,12.5,C.head,'center','bold');
   ctx.fillStyle='#bbdefb';ctx.fillRect(60,80,420,60);
   ctx.fillStyle='#0d47a1';ctx.fillRect(60,140,420,50);
   ctx.fillStyle='#bbdefb';ctx.fillRect(60,190,420,60);
-  text(ctx,'cladding n\u2082',270,105,10.5,C.dark,'center','bold');
-  text(ctx,'CORE n\u2081 > n\u2082',270,165,11,C.paper,'center','bold');
-  text(ctx,'cladding n\u2082',270,220,10.5,C.dark,'center','bold');
+  text(ctx,`cladding n₂ = ${n2.toFixed(2)}`,270,105,10.5,C.dark,'center','bold');
+  text(ctx,`CORE n₁ = ${n1.toFixed(2)} > n₂`,270,165,11,C.paper,'center','bold');
+  text(ctx,`cladding n₂ = ${n2.toFixed(2)}`,270,220,10.5,C.dark,'center','bold');
   ctx.strokeStyle=C.orange;ctx.lineWidth=2.5;
   const k=(t/2.5)%1;
-  ctx.beginPath();ctx.moveTo(60,120);
-  ctx.lineTo(60+420*k,120);ctx.stroke();
-  for(let s=0;s<=Math.floor(k*6);s++){ const x=60+s*70+ (420*k-((Math.floor(k*6))*70));
-    ctx.beginPath();ctx.moveTo(Math.min(x,480),135);ctx.lineTo(Math.min(x+35,480),165);ctx.lineTo(Math.min(x+70,480),135);ctx.stroke(); }
-  text(ctx,'rays bounce by TOTAL INTERNAL reflection: \u03b8 > critical angle \u03b8c, sin\u03b8c = n\u2082/n\u2081',470,250,10,C.dark,'center');
+  ctx.beginPath();ctx.moveTo(60,165);
+  const bounceHalf=Math.max(28, 75 - Math.round((n1 - n2) * 260));
+  for(let px=60,dir=1; px<480; px+=bounceHalf, dir*=-1){
+    const nx=Math.min(480, px+bounceHalf);
+    const ny=dir>0 ? 142 : 188;
+    ctx.lineTo(nx, ny);
+  }
+  ctx.stroke();
+  movingDot(ctx, 60, 165, 480, 165 + Math.sin(k * 12) * 18, t, C.gold, 4.5, 2.5);
+  text(ctx,`rays bounce by TOTAL INTERNAL reflection: θ > θc = ${thetaC.toFixed(1)}°, sin θc = n₂/n₁`,270,266,9.8,C.dark,'center');
   rrect(ctx,520,50,440,110,8,C.gfill,C.green,1.5);
   text(ctx,'ACCEPTANCE ANGLE AND NA',740,68,11.5,C.green,'center','bold');
-  text(ctx,'sin \u03b8a = \u221a(n\u2081\u00b2 \u2212 n\u2082\u00b2)  =  NA',740,92,13,C.dark,'center','bold');
-  text(ctx,'light entering within the acceptance cone \u03b8a',740,114,10,C.dark,'center');
-  text(ctx,'stays guided by TIR; larger NA = more light gathered',740,132,10,C.red,'center');
-  text(ctx,'lab LE-5 (virtual): measure NA of a given fiber',740,150,9.5,C.gray,'center');
+  text(ctx,`NA = √(${n1.toFixed(2)}² − ${n2.toFixed(2)}²) = ${na.toFixed(3)}`,740,92,12.5,C.dark,'center','bold');
+  text(ctx,`θₐ = sin⁻¹(NA) = ${thetaA.toFixed(1)}° half-cone`,740,114,10.5,C.dark,'center','bold');
+  text(ctx,'larger Δn = n₁ − n₂ raises NA & light gathering capacity',740,132,10,C.red,'center');
+  text(ctx,'Physics Lab: measure NA by beam spot diameter',740,150,9.5,C.gray,'center');
   rrect(ctx,520,170,440,110,8,C.pfill,C.purple,1.5);
   text(ctx,'TYPES OF FIBER',740,188,11.5,C.purple,'center','bold');
-  text(ctx,'single-mode: tiny core (\u22489 \u00b5m), one path, longest links',740,210,10,C.dark,'center');
+  text(ctx,'single-mode: tiny core (≈9 µm), one path, longest links',740,210,10,C.dark,'center');
   text(ctx,'step-index multimode: sharp core step, modal dispersion',740,228,10,C.dark,'center');
-  text(ctx,'graded-index multimode: n falls outward \u2192 paths nearly equal',740,246,10,C.dark,'center');
+  text(ctx,'graded-index multimode: n falls outward → paths nearly equal',740,246,10,C.dark,'center');
   text(ctx,'attenuation: absorption + scattering (Rayleigh) + bending',740,266,10,C.red,'center');
-  band(ctx,W,300,'NA formula chain: sin\u03b8a = \u221a(n\u2081\u00b2\u2212n\u2082\u00b2); quote n\u2081, n\u2082 values then compute \u2014 the standard numerical',C.green);
-  band(ctx,W,330,'Dispersion vs mode count: single-mode kills modal dispersion but needs laser sources and precise joints',C.stroke);
+  band(ctx,W,300,'NA formula chain: sin θa = √(n₁² − n₂²); quote n₁, n₂ values then compute — the standard numerical',C.green);
+  band(ctx,W,330,'Dispersion vs mode count: single-mode eliminates modal dispersion but needs laser sources and precise joints',C.stroke);
 },
 
 /* 2.4 Fiber applications and sensors */
@@ -432,36 +442,42 @@ u4_schrodinger(ctx,t,W,H){
 },
 
 /* 4.3 Particle in a box */
-u4_particlebox(ctx,t,W,H){
-  text(ctx,'PARTICLE IN A 1-D INFINITE WELL \u2014 quantised energies and standing waves',W/2,24,13,C.head,'center','bold');
+u4_particlebox(ctx,t,W,H,params){
+  const activeN = Math.min(4, Math.max(1, Math.round(Number(params?.n ?? 2))));
+  const eRatio = activeN * activeN;
+  text(ctx,`PARTICLE IN A 1-D INFINITE WELL — Active state n=${activeN}, E${activeN}=${eRatio}E₁, ${activeN-1} interior nodes`,W/2,24,12.5,C.head,'center','bold');
   ctx.strokeStyle=C.dark;ctx.lineWidth=2.5;
-  ctx.beginPath();ctx.moveTo(80,300);ctx.lineTo(80,90);ctx.stroke();
-  ctx.beginPath();ctx.moveTo(440,300);ctx.lineTo(440,90);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(80,300);ctx.lineTo(80,78);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(440,300);ctx.lineTo(440,78);ctx.stroke();
   ctx.beginPath();ctx.moveTo(80,300);ctx.lineTo(440,300);ctx.stroke();
-  text(ctx,'V = \u221e walls',80,80,10,C.red,'center','bold');
-  text(ctx,'V = 0 inside (0 < x < L)',260,80,10,C.dark,'center');
-  for(let n=1;n<=3;n++){
-    ctx.strokeStyle=[C.stroke,C.green,C.purple][n-1];ctx.lineWidth=2.2;
+  text(ctx,'V = ∞ walls',80,68,10,C.red,'center','bold');
+  text(ctx,'V = 0 inside (0 < x < L)',260,68,10,C.dark,'center');
+  const cols=[C.stroke,C.green,C.purple,C.orange];
+  for(let n=1;n<=4;n++){
+    const isAct=n===activeN;
+    ctx.strokeStyle=cols[n-1];ctx.lineWidth=isAct?3:1.4;
     ctx.beginPath();
-    for(let i=0;i<=360;i++){ const x=80+360*i/360; const y=300-50*n-42*n*Math.sin(n*Math.PI*i/360); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+    const baseLine=300-n*44;
+    for(let i=0;i<=360;i++){ const x=80+360*i/360; const y=baseLine-(isAct?26:16)*Math.sin(n*Math.PI*i/360); if(i===0)ctx.moveTo(x,y); else ctx.lineTo(x,y); }
     ctx.stroke();
-    text(ctx,'n='+n,462,300-50*n,10,[C.stroke,C.green,C.purple][n-1],'center','bold');
+    text(ctx,`n=${n}`,466,baseLine,10,cols[n-1],'center',isAct?'bold':'normal');
   }
-  const k=(t/3)%1; const nk=1+Math.floor(k*3);
-  circ(ctx,80+360*((t/2)%1),300-50*nk-42*nk*Math.sin(nk*Math.PI*((t/2)%1)),5,C.orange,C.red,2);
-  rrect(ctx,520,60,440,120,8,C.gfill,C.green,1.5);
-  text(ctx,'RESULTS',740,78,11.5,C.green,'center','bold');
-  text(ctx,'\u03c8\u2099(x) = \u221a(2/L) sin(n\u03c0x/L)',740,100,12.5,C.dark,'center','bold');
-  text(ctx,'E\u2099 = n\u00b2h\u00b2/8mL\u00b2   n = 1, 2, 3, ...',740,122,13,C.purple,'center','bold');
-  text(ctx,'energies scale as 1, 4, 9, 16 \u2014 NOT equally spaced',740,142,10,C.dark,'center');
-  text(ctx,'node count = n\u22121; particle never AT the walls (\u03c8 = 0 there)',740,160,10,C.red,'center');
+  const phase=(t/2)%1;
+  const activeBase=300-activeN*44;
+  circ(ctx,80+360*phase,activeBase-26*Math.sin(activeN*Math.PI*phase),5.5,C.orange,C.red,2);
+  rrect(ctx,520,56,440,124,8,C.gfill,C.green,1.5);
+  text(ctx,`SELECTED STATE n=${activeN} (${(0.376*eRatio).toFixed(2)} eV in 1 nm well)`,740,74,11,C.green,'center','bold');
+  text(ctx,'ψₙ(x) = √(2/L) sin(nπx/L)',740,98,12.5,C.dark,'center','bold');
+  text(ctx,`Eₙ = n²h²/8mL²  ⇒  E${activeN} = ${eRatio}·E₁`,740,120,12.5,C.purple,'center','bold');
+  text(ctx,'energies scale as 1, 4, 9, 16 — NOT equally spaced',740,142,10,C.dark,'center');
+  text(ctx,`interior nodes = n − 1 = ${activeN-1}; ψ(0) = ψ(L) = 0`,740,162,10,C.red,'center');
   rrect(ctx,520,190,440,100,8,C.ofill,C.orange,1.5);
   text(ctx,'WHY QUANTISATION APPEARS',740,208,11.5,C.red,'center','bold');
-  text(ctx,'the wave must have ZERO amplitude at both walls \u2192 only standing',740,230,10,C.dark,'center');
+  text(ctx,'the wave must have ZERO amplitude at both walls → only standing',740,230,10,C.dark,'center');
   text(ctx,'waves with a whole number of half-wavelengths survive',740,248,10,C.dark,'center');
-  text(ctx,'L\u2191 or m\u2191 \u2192 spacing \u2193 \u2192 classical continuum recovered',740,268,10,C.gray,'center');
-  band(ctx,W,305,'Ground-state energy exists (n=1, E\u2081 = h\u00b2/8mL\u00b2) \u2014 a confined particle can never sit still: the uncertainty principle at work',C.green);
-  band(ctx,W,335,'Numerical pattern: doubled L quarters E; electron in 1 nm box \u2192 E\u2081 \u2248 0.376 eV \u2014 compute once, remember the method',C.stroke);
+  text(ctx,'L↑ or m↑ → spacing ↓ → classical continuum recovered',740,268,10,C.gray,'center');
+  band(ctx,W,312,'Ground-state energy exists (n=1, E₁ = h²/8mL²) — confined particle can never be at rest (uncertainty principle)',C.green);
+  band(ctx,W,342,'Doubling box width L quarters Eₙ; 1 nm electron E₁ ≈ 0.376 eV',C.stroke);
 },
 
 /* 4.4 Tunneling */

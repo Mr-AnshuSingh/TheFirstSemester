@@ -7,13 +7,48 @@ import { buildAnims as buildPpsAnims } from './packs/ppsPack.js';
 import { buildAiAnims } from './aiAnims';
 import { buildUhvAnims } from './uhvAnims';
 import { buildLabAnims } from './labAnims';
-import { CanvasAnimFn, getThemeCanvasPalette } from './palette';
+import { CanvasAnimFn, DiagramControlSpec, getThemeCanvasPalette } from './palette';
 
 export interface AnimatedDiagramItem {
   id: string;
   label: string;
   draw: CanvasAnimFn;
+  controls?: DiagramControlSpec[];
 }
+
+const DIAGRAM_CONTROLS: Record<string, DiagramControlSpec[]> = {
+  u1_kcl: [
+    { id: 'vs', label: 'Source Vs', type: 'range', min: 6, max: 24, step: 6, defaultValue: 12, unit: 'V' },
+  ],
+  u2_phasors: [
+    { id: 'phiDeg', label: 'Phase \u03c6', type: 'range', min: -60, max: 60, step: 15, defaultValue: 45, unit: '\u00b0' },
+  ],
+  u3_transformer: [
+    { id: 'ratio', label: 'Turns N2/N1', type: 'range', min: 0.25, max: 2.0, step: 0.25, defaultValue: 0.5, unit: 'x' },
+  ],
+  u4_rectifier: [
+    { id: 'filterOn', label: 'Filter Capacitor', type: 'toggle', defaultValue: 1, onLabel: 'ON', offLabel: 'OFF' },
+  ],
+  u5_gates: [
+    { id: 'inA', label: 'Input A', type: 'toggle', defaultValue: 1, onLabel: '1', offLabel: '0' },
+    { id: 'inB', label: 'Input B', type: 'toggle', defaultValue: 0, onLabel: '1', offLabel: '0' },
+  ],
+  u5_safety: [
+    { id: 'fault', label: 'Earth Pit', type: 'toggle', defaultValue: 1, onLabel: 'Connected', offLabel: 'Open Fault' },
+  ],
+  u2_fiber: [
+    { id: 'n1', label: 'Core Index n₁', type: 'range', min: 1.46, max: 1.62, step: 0.01, defaultValue: 1.50 },
+    { id: 'n2', label: 'Cladding n₂', type: 'range', min: 1.40, max: 1.45, step: 0.01, defaultValue: 1.45 },
+  ],
+  u4_particlebox: [
+    { id: 'n', label: 'Quantum Level n', type: 'range', min: 1, max: 4, step: 1, defaultValue: 2 },
+  ],
+  u3_maxlag: [
+    { id: 'r', label: 'r = f_xx', type: 'range', min: -5, max: 5, step: 1, defaultValue: 4 },
+    { id: 's', label: 's = f_xy', type: 'range', min: -4, max: 4, step: 1, defaultValue: 2 },
+    { id: 't_yy', label: 't = f_yy', type: 'range', min: -5, max: 5, step: 1, defaultValue: 3 },
+  ],
+};
 
 let cachedRegistry: Record<string, CanvasAnimFn> | null = null;
 
@@ -37,7 +72,12 @@ function makeItems(entries: Array<[string, string]>): AnimatedDiagramItem[] {
   const reg = getAnimatedDiagramRegistry();
   return entries
     .filter(([id]) => Boolean(reg[id]))
-    .map(([id, label]) => ({ id, label, draw: reg[id] }));
+    .map(([id, label]) => ({
+      id,
+      label,
+      draw: reg[id],
+      controls: DIAGRAM_CONTROLS[id],
+    }));
 }
 
 /**
@@ -54,20 +94,83 @@ export function resolveTopicAnimations(
 
   if (subjectId === 'beee') {
     if (unitIndex === 5) {
-      if (lower.includes('ac') || lower.includes('phase') || lower.includes('power') || lower.includes('rlc') || lower.includes('transformer') || lower.includes('induction') || lower.includes('cro') || lower.includes('rectifier') || lower.includes('diode') || lower.includes('bjt') || lower.includes('gate') || lower.includes('7805')) {
+      if (lower.includes('power factor')) {
         return makeItems([
-          ['lab_beee_rlc_cro', 'Lab Bench & CRO'],
-          ['u2_phasors', 'Phasors & Wave'],
+          ['lab_beee_rlc_cro', 'PF Bench & CRO'],
+          ['u2_power', 'Power Triangle'],
+        ]);
+      }
+      if (lower.includes('transformer')) {
+        return makeItems([
+          ['u3_transformer', 'Turns Ratio V1/V2'],
+          ['lab_beee_rlc_cro', 'AC Bench'],
+        ]);
+      }
+      if (lower.includes('machine') || lower.includes('induction') || lower.includes('dc')) {
+        return makeItems([
+          ['u3_dcmachine', 'DC Machine Cut-Section'],
+          ['u3_induction', 'Induction Motor'],
+        ]);
+      }
+      if (lower.includes('diode')) {
+        return makeItems([
+          ['u4_diode', 'P-N Diode V-I Bench'],
+          ['lab_beee_ohms_bench', 'Circuit Bench'],
+        ]);
+      }
+      if (lower.includes('rectifier')) {
+        return makeItems([
+          ['u4_rectifier', 'Half / Full-Wave & Filter'],
+          ['lab_beee_rlc_cro', 'CRO Ripple Trace'],
+        ]);
+      }
+      if (lower.includes('zener')) {
+        return makeItems([
+          ['u4_rectifier', 'Zener Regulation'],
+          ['u4_diode', 'Reverse Breakdown'],
+        ]);
+      }
+      if (lower.includes('bjt') || lower.includes('ce')) {
+        return makeItems([
+          ['u4_bjt', 'CE BJT Input/Output'],
+          ['lab_beee_ohms_bench', 'Biasing Bench'],
+        ]);
+      }
+      if (lower.includes('gate') || lower.includes('universal')) {
+        return makeItems([
+          ['u5_gates', 'Universal Gates Trainer'],
+          ['u5_ics', '+5V Supply Rail'],
+        ]);
+      }
+      if (lower.includes('cro')) {
+        return makeItems([
+          ['u5_ics', 'CRO Amplitude & Period'],
+          ['lab_beee_rlc_cro', 'CRO Bench Trace'],
+        ]);
+      }
+      if (lower.includes('cable') || lower.includes('fuse') || lower.includes('mcb') || lower.includes('earthing') || lower.includes('wiring') || lower.includes('megger')) {
+        return makeItems([
+          ['u5_safety', 'Fuse / MCB / Earthing Safety'],
+          ['u5_ics', 'DMM Continuity & Earth Test'],
         ]);
       }
       return makeItems([
-        ['lab_beee_ohms_bench', 'Circuit Bench & Plot'],
-        ['u1_kcl', 'Ohm / KCL / KVL'],
+        ['lab_beee_ohms_bench', 'Ohm / KCL / KVL Bench'],
+        ['u1_kcl', 'Live Circuit Loop'],
       ]);
     }
     if (unitIndex === 0) {
-      if (lower.includes('active') || lower.includes('passive') || lower.includes('unilateral') || lower.includes('bilateral')) {
-        return makeItems([['u1_elements', 'R, L, C Elements']]);
+      if (lower.includes('active') || lower.includes('passive')) {
+        return makeItems([
+          ['u1_elements', 'Active vs Passive R, L, C'],
+          ['u1_kcl', 'Series Loop Laws'],
+        ]);
+      }
+      if (lower.includes('unilateral') || lower.includes('bilateral')) {
+        return makeItems([
+          ['u1_elements', 'Linear & Bilateral Rules'],
+          ['u4_diode', 'Unilateral Diode Contrast'],
+        ]);
       }
       if (lower.includes('ohm') || lower.includes('kirchhoff')) {
         return makeItems([
@@ -75,8 +178,17 @@ export function resolveTopicAnimations(
           ['u1_elements', 'Elements Ref'],
         ]);
       }
+      if (lower.includes('series') || lower.includes('source')) {
+        return makeItems([
+          ['u1_divider', 'Source Transformation & Series/Parallel'],
+          ['u1_kcl', 'Live Loop Check'],
+        ]);
+      }
       if (lower.includes('mesh') || lower.includes('nodal')) {
-        return makeItems([['u1_meshnodal', 'Mesh & Nodal']]);
+        return makeItems([
+          ['u1_meshnodal', 'Mesh & Nodal'],
+          ['u1_kcl', 'KVL/KCL Setup'],
+        ]);
       }
       return makeItems([
         ['u1_divider', 'Dividers, Source & Star-Delta'],
@@ -84,43 +196,59 @@ export function resolveTopicAnimations(
       ]);
     }
     if (unitIndex === 1) {
-      if (lower.includes('phasor') || lower.includes('phase')) return makeItems([['u2_phasors', 'Phasor Representation']]);
-      if (lower.includes('three') || lower.includes('star') || lower.includes('delta')) return makeItems([['u2_threephase', 'Three-Phase Systems']]);
-      if (lower.includes('power') || lower.includes('rlc') || lower.includes('resonance') || lower.includes('impedance')) {
+      if (lower.includes('phasor') || lower.includes('phase')) {
+        return makeItems([
+          ['u2_phasors', 'Phasor Lag/Lead Control'],
+          ['u2_power', 'Impedance & Power'],
+        ]);
+      }
+      if (lower.includes('three') || lower.includes('sequence')) {
+        return makeItems([
+          ['u2_threephase', 'Three-Phase Star & Delta'],
+          ['u2_phasors', '120° Phasor Shift'],
+        ]);
+      }
+      if (lower.includes('power') || lower.includes('admittance') || lower.includes('impedance')) {
         return makeItems([
           ['u2_power', 'Impedance & Power Triangle'],
-          ['u2_phasors', 'AC Phasor'],
+          ['u2_phasors', 'AC Phasor Angle'],
         ]);
       }
-      return makeItems([['u2_acquant', 'RMS, Average & Peak Factor']]);
+      return makeItems([
+        ['u2_acquant', 'RMS, Average & Form Factor'],
+        ['u2_phasors', 'Sine Wave Projection'],
+      ]);
     }
     if (unitIndex === 2) {
-      if (lower.includes('dc')) return makeItems([['u3_dcmachine', 'DC Machine']]);
-      if (lower.includes('transformer')) return makeItems([['u3_transformer', 'Transformer & EMF']]);
-      if (lower.includes('induction') || lower.includes('single-phase motor') || lower.includes('fhp')) return makeItems([['u3_induction', 'Induction Motor']]);
-      return makeItems([['u3_emlaws', 'Faraday & Inductance']]);
+      if (lower.includes('dc')) return makeItems([['u3_dcmachine', 'DC Generator & Motor'], ['u3_emlaws', 'Faraday EMF']]);
+      if (lower.includes('transformer') || lower.includes('e.m.f') || lower.includes('ratio') || lower.includes('regulation')) {
+        return makeItems([['u3_transformer', 'Transformer Turns & Regulation'], ['u3_emlaws', 'Mutual Flux']]);
+      }
+      if (lower.includes('induction') || lower.includes('fractional')) {
+        return makeItems([['u3_induction', '3-Phase Rotating Field & Slip'], ['u3_transformer', 'Transformer Core Link']]);
+      }
+      return makeItems([['u3_emlaws', 'Faraday, Lenz & Self/Mutual L'], ['u3_transformer', 'Core Flux Link']]);
     }
     if (unitIndex === 3) {
-      if (lower.includes('bjt') || lower.includes('transistor') || lower.includes('amplifier')) return makeItems([['u4_bjt', 'BJT & CE Amplifier']]);
-      if (lower.includes('rectifier') || lower.includes('filter') || lower.includes('zener')) {
-        return makeItems([
-          ['u4_rectifier', 'Rectifier, Filter & Zener'],
-          ['u4_diode', 'P-N Diode V-I'],
-        ]);
+      if (lower.includes('bjt') || lower.includes('amplifier') || lower.includes('switch')) {
+        return makeItems([['u4_bjt', 'BJT Modes, CE Amp & Switch'], ['u4_diode', 'Junction Carrier Check']]);
       }
-      return makeItems([['u4_diode', 'P-N Junction & V-I Curve']]);
+      if (lower.includes('rectifier') || lower.includes('filter') || lower.includes('zener')) {
+        return makeItems([['u4_rectifier', 'Rectifier, Filter & Zener'], ['u4_diode', 'P-N Diode V-I']]);
+      }
+      return makeItems([['u4_diode', 'P-N Junction & V-I Curve'], ['u4_rectifier', 'Rectifier Stage']]);
     }
     if (unitIndex === 4) {
-      if (lower.includes('gate') || lower.includes('boolean') || lower.includes('number') || lower.includes('binary')) {
-        return makeItems([['u5_gates', 'Logic Gates & De Morgan']]);
+      if (lower.includes('gate') || lower.includes('boolean') || lower.includes('number') || lower.includes('led')) {
+        return makeItems([['u5_gates', 'Interactive Logic Gates & 7-Seg'], ['u5_ics', '7805 +5V Logic Rail']]);
       }
-      if (lower.includes('7805') || lower.includes('7912') || lower.includes('multimeter') || lower.includes('cro')) {
-        return makeItems([['u5_ics', '7805/7912, DMM & CRO']]);
+      if (lower.includes('7805') || lower.includes('7912') || lower.includes('multimeter') || lower.includes('cro') || lower.includes('integrated')) {
+        return makeItems([['u5_ics', '7805/7912, DMM & CRO'], ['u4_rectifier', 'Regulator Supply Stage']]);
       }
-      if (lower.includes('sensor') || lower.includes('transducer') || lower.includes('power system')) {
-        return makeItems([['u5_sensors', 'Sensors & Grid Layout']]);
+      if (lower.includes('sensor') || lower.includes('transducer') || lower.includes('power')) {
+        return makeItems([['u5_sensors', 'Sensors & Grid Layout'], ['u3_transformer', 'Step-Up/Down Transformers']]);
       }
-      return makeItems([['u5_safety', 'Fuse, MCB, RCCB & Earthing']]);
+      return makeItems([['u5_safety', 'Fuse, MCB, RCCB & Earthing'], ['u5_sensors', 'Power Safety Path']]);
     }
   }
 

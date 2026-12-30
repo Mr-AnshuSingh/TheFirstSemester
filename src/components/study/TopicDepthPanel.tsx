@@ -37,6 +37,64 @@ export const TopicDepthExplain: React.FC<{ depth?: TopicDepth }> = ({ depth }) =
         />
       </div>
 
+      {/* Key Relations & Boundary Conditions */}
+      {depth.keyResults && depth.keyResults.length > 0 && (
+        <div className="p-3 rounded-lg bg-paper2/50 border border-ink/20 space-y-1.5 overflow-x-auto max-w-full">
+          <span className="font-mono font-bold uppercase tracking-wider text-xs text-dim block">
+            CORE RELATIONS, CONDITIONS &amp; UNITS
+          </span>
+          <div className="space-y-1.5">
+            {depth.keyResults.map((kr, idx) => (
+              <div key={idx} className="text-sm sm:text-base text-ink/90 leading-relaxed break-words">
+                <span className="font-medium text-ink">
+                  <KatexText htmlOrText={kr.formula} />
+                </span>
+                {(kr.condition || kr.units) && (
+                  <span className="text-xs sm:text-sm text-dim ml-2">
+                    {kr.condition ? `(${kr.condition}` : '('}
+                    {kr.condition && kr.units ? ' · ' : ''}
+                    {kr.units ? <KatexText htmlOrText={kr.units} /> : null}
+                    {')'}
+                  </span>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Worked Example Inside Explain */}
+      {depth.workedExample && (
+        <details className="group rounded-lg border border-ink/30 bg-gold/10 p-3 text-base">
+          <summary className="cursor-pointer font-hand text-lg font-bold text-ink flex items-center gap-1.5 select-none list-none">
+            <ChevronRight className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90" />
+            <span>Worked walkthrough: <KatexText htmlOrText={depth.workedExample.title} /></span>
+          </summary>
+          <div className="mt-2.5 space-y-2 text-sm sm:text-base text-ink/90">
+            <div>
+              <strong className="text-ink">Given:</strong>{' '}
+              {depth.workedExample.given.map((g, idx) => (
+                <span key={idx}>
+                  {idx > 0 ? '; ' : ''}
+                  <KatexText htmlOrText={g} />
+                </span>
+              ))}
+            </div>
+            <ol className="list-decimal list-inside space-y-1 leading-relaxed">
+              {depth.workedExample.steps.map((step, idx) => (
+                <li key={idx}>
+                  <KatexText htmlOrText={step} />
+                </li>
+              ))}
+            </ol>
+            <div className="p-2 rounded border border-ink/30 bg-paper font-medium">
+              <strong className="text-accentTeal mr-1.5">Result:</strong>
+              <KatexText htmlOrText={depth.workedExample.answer} />
+            </div>
+          </div>
+        </details>
+      )}
+
       {/* Collapsible Check Yourself in Explain */}
       {depth.checkYourself && depth.checkYourself.length > 0 && (
         <details className="group rounded-lg border border-ink/30 bg-paper p-3 text-base">
@@ -103,6 +161,18 @@ export const TopicDepthNotes: React.FC<TopicDepthNotesProps> = ({
     <div className="space-y-3.5 pt-3 border-t border-dashed border-ink/30 text-base">
       {depth && (
         <>
+          {/* Intuitive Mental Model (Why It Works) */}
+          {depth.intuition && (
+            <div className="p-3 rounded-lg bg-gold/10 border border-gold/40 space-y-1">
+              <span className="font-mono font-bold uppercase tracking-wider text-xs text-accentRed block">
+                CORE IDEA &amp; INTUITION
+              </span>
+              <p className="text-base leading-relaxed text-ink/90">
+                <KatexText htmlOrText={depth.intuition} />
+              </p>
+            </div>
+          )}
+
           {/* Precise Depth Definition */}
           <div className="p-3 rounded-lg bg-paper2/60 border border-ink/25 space-y-1">
             <span className="font-mono font-bold uppercase tracking-wider text-xs text-accentTeal block">

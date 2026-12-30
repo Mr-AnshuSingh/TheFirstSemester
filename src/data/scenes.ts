@@ -1,8 +1,12 @@
 // @ts-nocheck
-import { SceneDefinition } from '@/types/syllabus';
+import { SceneBuilderAPI, SceneDefinition } from '@/types/syllabus';
 import { Builder, COL, PI, sin, cos, sqrt, abs, exp, pow, lerp, v3, plane, axes } from '@/components/canvas/Builder';
+import { SCX_MATH_PHY_BEEE } from './scx/scxMathPhyBeee';
+import { SCX_CFET_EIC_UHV } from './scx/scxCfetEicUhv';
+import { SCX_PPS_AI } from './scx/scxPpsAiIai';
 
 export const SC: Record<string, SceneDefinition> = {};
+export const SC_CLASSICAL_AI: Record<string, SceneDefinition> = {};
 const nd=(B,p,l,c=COL.teal,r=.3,o={})=>{B.D(p,r,{f:c});if(l)B.T(p,l,Object.assign({sz:19,b:1,dy:-24},o))};
 const ringPts=(n,r,c=[0,0,0],pl='z')=>Array.from({length:n},(_,i)=>{const a=i/n*2*PI+PI/2;return pl==='z'?[c[0]+cos(a)*r,c[1]+sin(a)*r,c[2]]:[c[0]+cos(a)*r,c[1],c[2]+sin(a)*r]});
 const bx=(B,p,sz,l,c=COL.gold,o={})=>{B.X(p,sz,{f:c,a:.28});if(l)B.T([p[0],p[1],p[2]+sz[2]/2+.05],l,Object.assign({sz:19,b:1},o))};
@@ -693,3 +697,76 @@ SC['pps:5']={cam:{yaw:-.4,pitch:.3},steps:[
   B.s(1);bx(B,[-4.4,2,0],[2.4,.8,.6],'Shape* p',COL.gold,{sz:22});lab(B,[-4.4,1.2,0],'p->area()',{sz:19,c:COL.red});[['circle',COL.teal,-.6],['square',COL.red,2.2],['triangle',COL.blue,5]].forEach(([l,c,x])=>{B.L([[-3.2,2,0],[x,.9,0]],{c:COL.gray,w:1.6,d:[4,3]});if(l==='circle')B.C([x,0,0],.8,{n:'z',c,f:c,a:.3,w:2.4});else if(l==='square')B.X([x,0,0],[1.5,1.5,.5],{f:c,a:.3});else B.P([[x-.9,-.7,0],[x+.9,-.7,0],[x,.9,0]],{f:c,a:.3,c,w:2.4});lab(B,[x,-1.3,0],l+'::area()',{sz:19,c})});lab(B,[0,-2.7,0],'virtual double area() = 0;  → abstract',{sz:22});lab(B,[0,3.5,0],'operator+ : c1 + c2 for Complex',{sz:21,c:COL.gray});
   B.s(2);bx(B,[-4.4,1.5,0],[1.8,.8,.6],'try',COL.teal,{sz:22});bx(B,[-4.4,-.3,0],[1.8,.8,.6],'throw',COL.red,{sz:22});bx(B,[-1.4,-.3,0],[1.8,.8,.6],'catch',COL.gold,{sz:22});B.A([-4.4,1,0],[-4.4,.2,0],{c:COL.ink,w:2.4});B.A([-3.4,-.3,0],[-2.4,-.3,0],{c:COL.red,w:3});lab(B,[-2.9,.2,0],'jump',{sz:17,c:COL.red});lab(B,[-3,2.5,0],'divide by zero → handled, not crashed',{sz:19});
   ['int','float','char'].forEach((t,i)=>{B.X([2.2+i*1.8,1.4,0],[1.5,1.3,.8],{f:[COL.teal,COL.gold,COL.red][i],a:.3});lab(B,[2.2+i*1.8,1.4,.5],t,{sz:21})});B.X([4,-.9,0],[5.2,.9,.8],{f:COL.gray,a:.15});lab(B,[4,-.9,.5],'T maxOf(T a, T b)',{sz:21});B.L([[2.2,.7,0],[3,-.5,0]],{c:COL.ink,w:1.4,d:[3,3]});B.L([[4,.7,0],[4,-.5,0]],{c:COL.ink,w:1.4,d:[3,3]});B.L([[5.8,.7,0],[5,-.5,0]],{c:COL.ink,w:1.4,d:[3,3]});lab(B,[4,2.6,0],'one template, any type',{sz:21,c:COL.red})}};
+
+function createOffsetBuilder(B: SceneBuilderAPI, offset: number): SceneBuilderAPI {
+  const O: SceneBuilderAPI = {
+    s(n: number) {
+      B.s(n + offset);
+      return O;
+    },
+    L(pts, o) { B.L(pts, o); return O; },
+    A(p, q, o) { B.A(p, q, o); return O; },
+    T(p, str, o) { B.T(p, str, o); return O; },
+    P(pts, o) { B.P(pts, o); return O; },
+    D(p, r, o) { B.D(p, r, o); return O; },
+    C(c, r, o) { B.C(c, r, o); return O; },
+    F(fn, u0, u1, o) { B.F(fn, u0, u1, o); return O; },
+    X(c, sz, o) { B.X(c, sz, o); return O; },
+    Y(c, r, h, o) { B.Y(c, r, h, o); return O; },
+    W(fn, xr, zr, n, o) { B.W(fn, xr, zr, n, o); return O; },
+    dyn(fn) { B.dyn(fn); return O; },
+  };
+  return O;
+}
+
+function mergeScenePacks(base?: SceneDefinition, ext?: SceneDefinition): SceneDefinition {
+  const packs = [base, ext].filter(Boolean) as SceneDefinition[];
+  const steps = [];
+  const offsets: number[] = [];
+  let offset = 0;
+  for (const pack of packs) {
+    offsets.push(offset);
+    offset += pack.steps.length;
+    for (const st of pack.steps) steps.push(st);
+  }
+  const firstCam = packs.find((p) => p.cam)?.cam;
+  const firstParams = packs.find((p) => p.params)?.params;
+  return {
+    cam: firstCam || {},
+    ...(firstParams ? { params: firstParams } : {}),
+    steps,
+    build(B: SceneBuilderAPI) {
+      packs.forEach((pack, idx) => {
+        if (idx === 0) {
+          pack.build(B);
+          return;
+        }
+        pack.build(createOffsetBuilder(B, offsets[idx]));
+      });
+    },
+  };
+}
+
+const ALL_SCX: Record<string, SceneDefinition> = {
+  ...SCX_MATH_PHY_BEEE,
+  ...SCX_CFET_EIC_UHV,
+  ...SCX_PPS_AI,
+};
+
+// Move Classical AI base + SCX scenes into SC_CLASSICAL_AI archive
+for (let u = 0; u < 5; u++) {
+  const key = `ai:${u}`;
+  SC_CLASSICAL_AI[key] = mergeScenePacks(SC[key], ALL_SCX[key]);
+  // Replace primary 04 AI (BEU 100105) scenes with dedicated BEU AI scenes (iai:0..4)
+  if (ALL_SCX[`iai:${u}`]) {
+    SC[key] = mergeScenePacks(undefined, ALL_SCX[`iai:${u}`]);
+  }
+}
+
+// Merge SCX extension packs onto all remaining primary subject units (preserve exact 43 SC keys)
+for (const key of Object.keys(SC)) {
+  if (key.startsWith('ai:')) continue;
+  if (ALL_SCX[key]) {
+    SC[key] = mergeScenePacks(SC[key], ALL_SCX[key]);
+  }
+}

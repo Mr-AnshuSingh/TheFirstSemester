@@ -377,19 +377,26 @@ u3_taylor(ctx,t,W,H){
 },
 
 /* 3.4 Maxima/minima and Lagrange multipliers */
-u3_maxlag(ctx,t,W,H){
-  text(ctx,'FREE EXTREMUM (r,s,t test) and CONSTRAINED EXTREMUM (Lagrange)',W/2,24,13,C.head,'center','bold');
+u3_maxlag(ctx,t,W,H,params){
+  const rVal = Number(params?.r ?? 4);
+  const sVal = Number(params?.s ?? 2);
+  const tVal = Number(params?.t_yy ?? 3);
+  const disc = rVal * tVal - sVal * sVal;
+  const regimeIdx = disc > 0 ? (rVal < 0 ? 0 : 1) : disc < 0 ? 2 : 3;
+  const regimeName = ['LOCAL MAXIMUM', 'LOCAL MINIMUM', 'SADDLE POINT', 'TEST FAILS'][regimeIdx];
+  text(ctx,`FREE EXTREMUM (r=${rVal}, s=${sVal}, t=${tVal} => D=${disc.toFixed(1)} : ${regimeName}) & LAGRANGE`,W/2,24,12.5,C.head,'center','bold');
   axes(ctx,60,140,340,200);
   ctx.strokeStyle=C.stroke;ctx.lineWidth=2.5;
   ctx.beginPath();ctx.moveTo(80,300);ctx.bezierCurveTo(140,180,220,150,300,180);ctx.bezierCurveTo(340,195,370,250,390,300);ctx.stroke();
   const px=220,py=152;
   circ(ctx,px,py,6,C.orange,C.red,2); text(ctx,'stationary P',px,py-14,10.5,C.red,'center','bold');
-  text(ctx,'r = f_xx,  s = f_xy,  t = f_yy',230,60,12,C.head,'center','bold');
-  text(ctx,'D = rt \u2212 s\u00b2',230,82,13,C.dark,'center','bold');
+  text(ctx,`r = f_xx = ${rVal},  s = f_xy = ${sVal},  t = f_yy = ${tVal}`,230,60,11,C.head,'center','bold');
+  text(ctx,`D = r·t − s² = (${rVal})(${tVal}) − (${sVal})² = ${disc}`,230,82,12,C.dark,'center','bold');
   const rows=[['D>0, r<0','MAXIMUM'],['D>0, r>0','MINIMUM'],['D<0','SADDLE'],['D=0','test fails']];
-  rows.forEach((r,i)=>{ const y=104+i*30;
-    text(ctx,r[0],150,y,11.5,i===2?C.red:C.dark,'center','bold');
-    text(ctx,r[1],300,y,11.5,i===2?C.red:C.green,'center','bold');
+  rows.forEach((r,i)=>{ const y=106+i*28; const isOn = i===regimeIdx;
+    if(isOn) rrect(ctx,74,y-14,312,24,5,C.ofill,C.orange,1.3);
+    text(ctx,r[0],150,y,11.5,isOn?C.red:C.dark,'center','bold');
+    text(ctx,r[1],300,y,11.5,isOn?C.red:(i===2?C.red:C.green),'center','bold');
   });
   text(ctx,'at P: f_x = 0 AND f_y = 0 first!',230,330,11,C.gray,'center');
   rrect(ctx,470,50,470,180,8,C.pfill,C.purple,1.5);

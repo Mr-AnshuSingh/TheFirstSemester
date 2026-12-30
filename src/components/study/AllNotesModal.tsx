@@ -4,6 +4,7 @@ import React from 'react';
 import { Subject } from '@/types/syllabus';
 import { SC } from '@/data/scenes';
 import { WORKED } from '@/data/worked';
+import { WORKED_EXTRA } from '@/data/workedExtra';
 import { getTopicContent } from '@/data/topicContent';
 import { KatexText } from './KatexRenderer';
 import { useModalA11y } from './useModalA11y';
@@ -30,6 +31,7 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
       s.units.forEach((u, i) => {
         const sc = SC[`${s.id}:${i}`];
         const W = WORKED[`${s.id}:${i}`];
+        const W2 = WORKED_EXTRA[`${s.id}:${i}`];
         const unitLabel =
           (s.id === 'beee' || s.id === 'phy') && i === 5
             ? 'Practical Lab'
@@ -58,7 +60,8 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
             '\nStep by step:\n' +
             sc.steps.map((p, k) => `  ${k + 1}. ${p.t}: ${p.d}`).join('\n') +
             '\n';
-        if (W) t += '\nWorked example: ' + strip(W) + '\n';
+        if (W) t += '\nWorked example 1: ' + strip(W) + '\n';
+        if (W2) t += '\nWorked example 2: ' + strip(W2) + '\n';
         t += '\nKey moves:\n' + u.k.map((k) => '  * ' + k).join('\n') + '\n';
       });
       t +=
@@ -120,6 +123,7 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
             {s.units.map((un, u) => {
               const sc = SC[`${s.id}:${u}`];
               const W = WORKED[`${s.id}:${u}`];
+              const W2 = WORKED_EXTRA[`${s.id}:${u}`];
               return (
                 <article key={u} className="nun">
                   <h5>
@@ -156,12 +160,19 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
                       </ol>
                     </>
                   )}
-                  {W && (
+                  {(W || W2) && (
                     <>
-                      <p className="nl">Worked example</p>
-                      <div className="we">
-                        <KatexText htmlOrText={W} />
-                      </div>
+                      <p className="nl">Worked examples</p>
+                      {W && (
+                        <div className="we">
+                          <KatexText htmlOrText={W} />
+                        </div>
+                      )}
+                      {W2 && (
+                        <div className="we mt-2">
+                          <KatexText htmlOrText={W2} />
+                        </div>
+                      )}
                     </>
                   )}
                   <p className="nl">Key moves to learn cold</p>

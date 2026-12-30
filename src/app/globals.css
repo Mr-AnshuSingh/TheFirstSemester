@@ -2728,21 +2728,17 @@ html {
 
 .rb-scroll-word {
   display: inline-block;
-  opacity: 0.16;
-  filter: blur(2.5px);
-  transform: translate3d(0, 9px, 0) rotate(1.4deg);
-  transform-origin: 0% 70%;
+  opacity: 0.35;
+  transform: translate3d(0, 6px, 0);
   transition:
-    opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.52s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.46s ease-out;
-  will-change: opacity, transform, filter;
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
 .rb-scroll-reveal.is-revealed .rb-scroll-word {
   opacity: 1;
-  filter: blur(0px);
-  transform: translate3d(0, 0, 0) rotate(0deg);
+  transform: translate3d(0, 0, 0);
 }
 
 .rb-scroll-card {

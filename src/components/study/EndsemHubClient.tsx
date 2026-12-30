@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { SUBJECTS } from '@/data/subjects';
 import { WORKED } from '@/data/worked';
+import { WORKED_EXTRA, CLASSICAL_AI_WORKED_EXTRA } from '@/data/workedExtra';
 import { getTopicContent } from '@/data/topicContent';
 import { getTopicDepth } from '@/data/depth';
 import { PPS_EXPERIMENTS } from '@/data/ppsExperiments';
@@ -29,7 +30,7 @@ import {
 } from '@/data/aiClassicalArchive';
 import { BrandLogo } from '@/components/theme/BrandLogo';
 import { WinterDirectButton } from '@/components/theme/WinterDirectButton';
-import { KatexText } from '@/components/study/KatexRenderer';
+import { KatexText, SafeMarkdownText } from '@/components/study/KatexRenderer';
 import { getStudyUrl } from '@/lib/routes';
 import { DEFAULT_STUDY_STATE, PersistedStudyState, loadStudyState } from '@/lib/offlineStorage';
 import { StudyAddonsState, loadStudyAddons } from '@/lib/studyAddonsStorage';
@@ -190,51 +191,51 @@ export const EndsemHubClient: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-paper text-ink pb-16">
-      <header className="no-print border-b-2 border-ink bg-paper2/90 px-4 sm:px-6 py-3">
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0">
+    <div className="min-h-screen bg-paper text-ink pb-16 overflow-x-hidden">
+      <header className="no-print border-b-2 border-ink bg-paper2/90 px-3 sm:px-6 py-2.5">
+        <div className="max-w-6xl mx-auto flex flex-wrap lg:flex-nowrap items-center justify-between gap-2.5 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0 max-w-full">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 min-h-[44px] px-3 py-1.5 rounded-lg border-2 border-ink bg-paper text-ink text-sm font-bold shadow-sketch hover:bg-paper3 transition-colors"
+              className="inline-flex items-center gap-1.5 min-h-[40px] px-2.5 py-1.5 rounded-lg border-2 border-ink bg-paper text-ink text-xs sm:text-sm font-bold shadow-sketch hover:bg-paper3 transition-colors shrink-0 whitespace-nowrap"
             >
               <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
               <span>3D Home</span>
             </Link>
-            <div className="flex items-center gap-2.5 min-w-0">
-              <BrandLogo size={36} priority className="w-9 h-9 shrink-0" />
-              <div>
-                <h1 className="font-hand text-2xl sm:text-3xl font-bold leading-none text-ink">
+            <div className="flex items-center gap-2 min-w-0">
+              <BrandLogo size={34} priority className="w-8 h-8 shrink-0" />
+              <div className="min-w-0">
+                <h1 className="font-hand text-xl sm:text-2xl font-bold leading-none text-ink truncate">
                   End-Semester Exam Hub
                 </h1>
-                <p className="text-xs sm:text-sm text-dim font-sans">
+                <p className="text-[11px] sm:text-xs text-dim font-sans truncate">
                   Units 1–5 Blueprints · Guess Tags · Confusion Pairs · Practical &amp; Viva Survival
                 </p>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 w-full lg:w-auto min-w-0">
             <Link
               href="/midsem"
-              className="min-h-[44px] px-3 py-1.5 rounded-lg border border-ink/50 bg-paper text-sm font-semibold hover:bg-paper3 inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-2.5 py-1.5 rounded-lg border border-ink/50 bg-paper text-xs sm:text-sm font-semibold hover:bg-paper3 inline-flex items-center gap-1 whitespace-nowrap"
             >
-              <Sparkles className="w-4 h-4 text-accentRed" aria-hidden="true" />
-              <span>Mid-Sem Portal</span>
+              <Sparkles className="w-3.5 h-3.5 text-accentRed shrink-0" aria-hidden="true" />
+              <span>Mid-Sem</span>
             </Link>
             <Link
               href="/practice"
-              className="min-h-[44px] px-3 py-1.5 rounded-lg border border-ink/50 bg-paper text-sm font-semibold hover:bg-paper3 inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-2.5 py-1.5 rounded-lg border border-ink/50 bg-paper text-xs sm:text-sm font-semibold hover:bg-paper3 inline-flex items-center gap-1 whitespace-nowrap"
             >
-              <BookOpen className="w-4 h-4 text-accentBlue" aria-hidden="true" />
+              <BookOpen className="w-3.5 h-3.5 text-accentBlue shrink-0" aria-hidden="true" />
               <span>Practice &amp; Mock</span>
             </Link>
             <button
               type="button"
               onClick={() => window.print()}
-              className="min-h-[44px] px-3 py-1.5 rounded-lg border-2 border-ink bg-paper text-sm font-bold hover:bg-gold/15 inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-2.5 py-1.5 rounded-lg border-2 border-ink bg-paper text-xs sm:text-sm font-bold hover:bg-gold/15 inline-flex items-center gap-1 whitespace-nowrap"
             >
-              <Printer className="w-4 h-4 text-ink" aria-hidden="true" />
+              <Printer className="w-3.5 h-3.5 text-ink shrink-0" aria-hidden="true" />
               <span>Print Exam Pack</span>
             </button>
             <WinterDirectButton compact />
@@ -302,8 +303,8 @@ export const EndsemHubClient: React.FC = () => {
           </div>
         </section>
 
-        {/* Subject Switcher */}
-        <div role="group" aria-label="Choose subject" className="no-print flex flex-wrap gap-2">
+        {/* Subject Switcher (Balanced 4x2 Desktop Grid) */}
+        <div role="group" aria-label="Choose subject" className="no-print grid grid-cols-2 lg:grid-cols-4 gap-2">
           {SUBJECTS.map((s, idx) => {
             const m = subjectMasteryMap[s.id];
             const pct = m && m.total > 0 ? Math.round((m.cleared / m.total) * 100) : 0;
@@ -316,17 +317,17 @@ export const EndsemHubClient: React.FC = () => {
                   setSelectedIdx(idx);
                   if (s.id !== 'ai') setAiArchiveMode(false);
                 }}
-                className={`min-h-[44px] px-3.5 py-2 rounded-lg border-2 text-sm font-bold whitespace-normal text-left max-w-full transition-colors flex items-center gap-2 ${
+                className={`min-h-[44px] px-3 py-2 rounded-lg border-2 text-xs sm:text-sm font-bold text-left transition-colors flex items-center justify-between gap-2 ${
                   idx === selectedIdx
                     ? 'border-ink bg-ink text-paper shadow-sketch'
                     : 'border-ink/35 bg-paper2 text-ink hover:bg-paper3'
                 }`}
               >
-                <span>
+                <span className="truncate">
                   {s.co} ({s.code})
                 </span>
                 <span
-                  className={`text-[11px] font-mono px-1.5 py-0.5 rounded ${
+                  className={`text-[11px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
                     idx === selectedIdx ? 'bg-paper/20 text-paper' : 'bg-paper text-accentTeal border border-ink/20'
                   }`}
                 >
@@ -493,8 +494,11 @@ export const EndsemHubClient: React.FC = () => {
             {theoryUnitIndices.map((uIdx) => {
               const unit = subject.units[uIdx];
               const worked = isClassicalAi
-                ? CLASSICAL_AI_WORKED[uIdx]
+                ? CLASSICAL_AI_WORKED[`ai:${uIdx}`]
                 : WORKED[`${subject.id}:${uIdx}`];
+              const workedExtra = isClassicalAi
+                ? CLASSICAL_AI_WORKED_EXTRA[`ai:${uIdx}`]
+                : WORKED_EXTRA[`${subject.id}:${uIdx}`];
               const classified = classifyUnitTopics(uIdx);
               const visibleTopics = classified.filter(matchesFilter);
               const unitBadge = getUnitBadgeLabel(subject.id, uIdx);
@@ -504,7 +508,7 @@ export const EndsemHubClient: React.FC = () => {
                 <article
                   key={`${subject.id}-endsem-u-${uIdx}`}
                   id={`endsem-unit-${uIdx}`}
-                  className="scroll-mt-16 rounded-xl border-2 border-ink bg-paper2 p-4 sm:p-5 shadow-sketchy space-y-4"
+                  className="scroll-mt-16 rounded-xl border-2 border-ink bg-paper2 p-4 sm:p-5 shadow-sketchy space-y-4 min-w-0 max-w-full overflow-hidden"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/20 pb-2.5">
                     <div>
@@ -545,11 +549,11 @@ export const EndsemHubClient: React.FC = () => {
                   <p className="text-sm sm:text-base text-ink/90 leading-relaxed">{unit.s}</p>
 
                   {unit.k.length > 0 && (
-                    <div className="p-3 rounded-lg border border-ink/25 bg-paper space-y-1">
+                    <div className="p-3 rounded-lg border border-ink/25 bg-paper space-y-1 overflow-x-auto max-w-full">
                       <div className="text-xs font-mono font-bold uppercase text-dim">
                         Key Formulas &amp; Core Results
                       </div>
-                      <ul className="space-y-1 text-sm">
+                      <ul className="space-y-1 text-sm break-words">
                         {unit.k.map((formula, fIdx) => (
                           <li key={fIdx} className="leading-relaxed">
                             • <KatexText htmlOrText={formula} />
@@ -675,14 +679,29 @@ export const EndsemHubClient: React.FC = () => {
                     )}
                   </div>
 
-                  {worked && (
+                  {(worked || workedExtra) && (
                     <details className="group rounded-lg border border-accentTeal/50 bg-paper p-3">
                       <summary className="cursor-pointer font-mono text-xs font-bold uppercase text-accentTeal flex items-center gap-1.5 list-none select-none">
                         <ChevronRight className="w-4 h-4 shrink-0 transition-transform group-open:rotate-90" />
-                        <span>Full Unit Worked Numerical Problem</span>
+                        <span>Full Unit Worked Numerical Problems</span>
                       </summary>
-                      <div className="solution-panel mt-2.5 text-sm text-ink leading-relaxed whitespace-pre-wrap">
-                        <KatexText htmlOrText={worked} />
+                      <div className="solution-panel mt-2.5 space-y-3 text-sm text-ink leading-relaxed whitespace-pre-wrap break-words overflow-x-auto max-w-full">
+                        {worked && (
+                          <div>
+                            <strong className="font-mono text-[11px] uppercase text-accentTeal block mb-1">
+                              Worked Problem 1 — Foundation
+                            </strong>
+                            <KatexText htmlOrText={worked} />
+                          </div>
+                        )}
+                        {workedExtra && (
+                          <div className="pt-2 border-t border-dashed border-ink/20">
+                            <strong className="font-mono text-[11px] uppercase text-accentRed block mb-1">
+                              Worked Problem 2 — Applied &amp; Verification
+                            </strong>
+                            <KatexText htmlOrText={workedExtra} />
+                          </div>
+                        )}
                       </div>
                     </details>
                   )}
@@ -732,14 +751,18 @@ export const EndsemHubClient: React.FC = () => {
                       </span>
                     </div>
                     {item.tc?.definition && (
-                      <p className="text-xs text-ink/85 leading-relaxed">
-                        <KatexText htmlOrText={item.tc.definition} />
-                      </p>
+                      <div className="text-xs text-ink/85 leading-relaxed">
+                        <SafeMarkdownText content={item.tc.definition} className="text-xs [&_p]:text-xs" />
+                      </div>
                     )}
                     {item.td?.checkYourself?.[0] && (
-                      <p className="text-xs text-accentTeal font-medium">
-                        <strong>Viva Q:</strong> <KatexText htmlOrText={item.td.checkYourself[0].q} />
-                      </p>
+                      <div className="text-xs text-accentTeal font-medium">
+                        <strong className="mr-1">Viva Q:</strong>
+                        <SafeMarkdownText
+                          content={item.td.checkYourself[0].q}
+                          className="inline text-xs [&_p]:inline [&_p]:text-xs"
+                        />
+                      </div>
                     )}
                   </div>
                 ))}

@@ -18,28 +18,34 @@ function usePrefersReducedMotion(): boolean {
 function useRevealOnScroll(resetKey?: string | number) {
   const ref = useRef<HTMLDivElement | null>(null);
   const reduced = usePrefersReducedMotion();
-  const [revealed, setRevealed] = useState(false);
+  const [revealed, setRevealed] = useState(true);
 
   useEffect(() => {
-    if (reduced || typeof IntersectionObserver === 'undefined') {
+    const el = ref.current;
+    if (reduced || typeof IntersectionObserver === 'undefined' || !el) {
       setRevealed(true);
       return;
     }
-    setRevealed(false);
-    const el = ref.current;
-    if (!el) return;
 
+    const rect = el.getBoundingClientRect();
+    const isNearOrAboveFold = rect.top <= window.innerHeight * 0.95;
+    if (isNearOrAboveFold) {
+      setRevealed(true);
+      return;
+    }
+
+    setRevealed(false);
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top < window.innerHeight) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
             setRevealed(true);
             io.disconnect();
             break;
           }
         }
       },
-      { rootMargin: '0px 0px -24px 0px', threshold: 0.02 }
+      { rootMargin: '0px 0px -12px 0px', threshold: 0.01 }
     );
 
     io.observe(el);
