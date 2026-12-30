@@ -1548,14 +1548,14 @@ export default function SemesterOneWorkspace({
                               setNotesFilter('all');
                               setExpandAllNotes(true);
                               setHighlightTopicIdx(jumpIdx);
-                              requestAnimationFrame(() => {
+                              window.setTimeout(() => {
                                 document
                                   .getElementById(`notes-topic-${jumpIdx}`)
                                   ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                              });
+                              }, 80);
                               window.setTimeout(() => {
                                 setHighlightTopicIdx((cur) => (cur === jumpIdx ? null : cur));
-                              }, 2200);
+                              }, 2400);
                             }}
                             className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border transition-colors ${
                               highlightTopicIdx === jumpIdx

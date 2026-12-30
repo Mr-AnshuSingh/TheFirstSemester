@@ -5,8 +5,9 @@ export function buildAnims(getPalette) {
   let C = getPalette();
 /* ---- local helpers (beyond shell helpers rrect/text/drawArrow/pulse/dashLine/sineWave/movingDot/circ) ---- */
 function band(ctx,W,y,label,color){
-  rrect(ctx,W/2-230,y,460,30,8,color==='green'?C.gfill:C.panel,color,1.5);
-  text(ctx,label,W/2,y+15,11.5,color,'center','bold');
+  const bw=Math.min(W-48,Math.max(520,label.length*7.8+64));
+  rrect(ctx,(W-bw)/2,y,bw,30,8,color==='green'?C.gfill:C.panel,color,1.5);
+  text(ctx,label,W/2,y+15,11,color,'center','bold');
 }
 function axes(ctx,x0,y0,w,h){
   ctx.strokeStyle=C.gray;ctx.lineWidth=1.5;
@@ -399,26 +400,25 @@ u3_maxlag(ctx,t,W,H,params){
     text(ctx,r[1],300,y,11.5,isOn?C.red:(i===2?C.red:C.green),'center','bold');
   });
   text(ctx,'at P: f_x = 0 AND f_y = 0 first!',230,330,11,C.gray,'center');
-  rrect(ctx,470,50,470,180,8,C.pfill,C.purple,1.5);
+  rrect(ctx,470,50,470,186,8,C.pfill,C.purple,1.5);
   text(ctx,'LAGRANGE MULTIPLIERS \u2014 f extremum with g = const',705,68,11.5,C.purple,'center','bold');
   ctx.strokeStyle=C.orange;ctx.lineWidth=2.5;
-  ctx.beginPath();ctx.ellipse(705,145,90,55,0,0,2*Math.PI);ctx.stroke();
-  text(ctx,'g(x,y) = c (constraint)',705,215,10.5,C.red,'center','bold');
+  ctx.beginPath();ctx.ellipse(705,134,84,48,0,0,2*Math.PI);ctx.stroke();
+  text(ctx,'g(x,y) = c (constraint)',705,196,10.5,C.red,'center','bold');
   ctx.strokeStyle=C.stroke;ctx.setLineDash([4,3]);
-  ctx.beginPath();ctx.ellipse(705,145,55,32,0,0,2*Math.PI);ctx.stroke();
-  ctx.beginPath();ctx.ellipse(705,145,120,72,0,0,2*Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(705,134,52,28,0,0,2*Math.PI);ctx.stroke();
+  ctx.beginPath();ctx.ellipse(705,134,112,62,0,0,2*Math.PI);ctx.stroke();
   ctx.setLineDash([]);
-  text(ctx,'level curves f = const',830,80,10.5,C.stroke,'center');
-  const pk=(t/3)%1; circ(ctx,705+90*Math.cos(2*Math.PI*pk),145+55*Math.sin(2*Math.PI*pk),6,C.paper,C.red,2);
-  circ(ctx,705+90*Math.cos(0),145+55*Math.sin(0),7,C.red,'#b71c1c',2);
-  text(ctx,'tangent point: \u2207f = \u03bb \u2207g',795,150,11,C.red,'center','bold');
-  text(ctx,'solve f_x=\u03bb g_x, f_y=\u03bb g_y, g=c',705,245,11,C.dark,'center');
-  text(ctx,'(add a 4th equation for \u03bb itself)',705,263,10,C.gray,'center');
-  rrect(ctx,470,240,470,110,8,C.gfill,C.green,1.5);
-  text(ctx,'EXAM RECIPE',705,258,11.5,C.green,'center','bold');
-  text(ctx,'1. stationary points from f_x = f_y = 0',705,280,11,C.dark,'center');
-  text(ctx,'2. classify with D = rt \u2212 s\u00b2 (sign of r decides)',705,300,11,C.dark,'center');
-  text(ctx,'3. constrained: \u2207f = \u03bb\u2207g, then compare f values at candidates',705,320,11,C.dark,'center');
+  text(ctx,'level curves f = const',845,84,10,C.stroke,'center');
+  const pk=(t/3)%1; circ(ctx,705+84*Math.cos(2*Math.PI*pk),134+48*Math.sin(2*Math.PI*pk),6,C.paper,C.red,2);
+  circ(ctx,705+84*Math.cos(0),134+48*Math.sin(0),7,C.red,'#b71c1c',2);
+  text(ctx,'tangent point: \u2207f = \u03bb \u2207g',795,138,10.5,C.red,'center','bold');
+  text(ctx,'solve f_x=\u03bb g_x, f_y=\u03bb g_y, g=c (use 3 eqs for \u03bb)',705,218,10,C.dark,'center','bold');
+  rrect(ctx,470,248,470,104,8,C.gfill,C.green,1.5);
+  text(ctx,'EXAM RECIPE',705,266,11.5,C.green,'center','bold');
+  text(ctx,'1. stationary points from f_x = f_y = 0',705,286,11,C.dark,'center');
+  text(ctx,'2. classify with D = rt \u2212 s\u00b2 (sign of r decides)',705,306,11,C.dark,'center');
+  text(ctx,'3. constrained: \u2207f = \u03bb\u2207g, then compare f values at candidates',705,326,11,C.dark,'center');
   band(ctx,W,368,'Geometric memory: at the constrained extremum the level curve of f TOUCHES the constraint — gradients line up',C.green);
 },
 /* 4.1 Differentiation under the integral sign — Leibniz rule */

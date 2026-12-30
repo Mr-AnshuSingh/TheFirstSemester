@@ -4,7 +4,8 @@ import { rrect, text, drawArrow, pulse, dashLine, sineWave, movingDot, circ } fr
 export function buildAnims(getPalette) {
   let C = getPalette();
 function band(ctx,W,y,label,color){
-  rrect(ctx,W/2-265,y,530,30,8,color==='green'?C.gfill:C.panel,color,1.5);
+  const bw=Math.min(W-48,Math.max(560,label.length*7.8+64));
+  rrect(ctx,(W-bw)/2,y,bw,30,8,color==='green'?C.gfill:C.panel,color,1.5);
   text(ctx,label,W/2,y+15,11,color,'center','bold');
 }
 function resSym(ctx,x,y,label,color){
@@ -168,10 +169,10 @@ u1_divider(ctx,t,W,H){
   rrect(ctx,50,170,440,144,8,C.ofill,C.orange,1.5);
   text(ctx,'SOURCE TRANSFORMATION',270,188,11.5,C.red,'center','bold');
   text(ctx,'V-source with series R \u2194 I-source with parallel R',270,206,10,C.dark,'center');
-  battSym(ctx,135,236,'Vs, Rs'); drawArrow(ctx,188,236,245,236,C.orange,2,7);
-  resSym(ctx,305,236,'Rp=Rs'); battSym(ctx,385,236,'Is=Vs/Rs');
-  text(ctx,'Rp = Rs  and  Is = Vs/Rs  (or Vs = Is\u00b7Rp)',270,282,11,C.dark,'center','bold');
-  text(ctx,'use it to make resistors fall into plain series/parallel',270,300,9.5,C.gray,'center');
+  battSym(ctx,135,250,'Vs, Rs'); drawArrow(ctx,188,250,245,250,C.orange,2,7);
+  resSym(ctx,305,250,'Rp=Rs'); battSym(ctx,385,250,'Is=Vs/Rs');
+  text(ctx,'Rp = Rs  and  Is = Vs/Rs  (or Vs = Is\u00b7Rp)',270,286,11,C.dark,'center','bold');
+  text(ctx,'use it to make resistors fall into plain series/parallel',270,303,9.5,C.gray,'center');
   rrect(ctx,510,170,440,144,8,C.pfill,C.purple,1.5);
   text(ctx,'STAR (Y) \u2194 DELTA (\u0394)',730,188,11.5,C.purple,'center','bold');
   ctx.strokeStyle=C.dark;ctx.lineWidth=1.8;
