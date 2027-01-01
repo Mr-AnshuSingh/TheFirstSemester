@@ -206,7 +206,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       const { error } = await signOutUser();
       if (error) throw error;
       setCurrentUser(null);
-      setStatus({ type: 'success', message: 'Signed out successfully. Study notes remain safe in local IndexedDB.' });
+      setStatus({ type: 'success', message: 'Signed out successfully. Study Notes Remain Safe in Local.' });
     } catch (err: unknown) {
       const errorMsg = err instanceof Error ? err.message : 'Sign out failed';
       setStatus({ type: 'error', message: errorMsg });
