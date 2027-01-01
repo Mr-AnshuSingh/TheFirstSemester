@@ -9,12 +9,12 @@ import {
   DynamicCallback,
 } from './Builder';
 import {
+  AutoFitState,
   buildPaperGridOffscreen,
   readThemeCanvasPalette,
   renderSceneFrame,
 } from './renderSceneStep';
-import { SceneDefinition, SvgDiagram } from '@/types/syllabus';
-import { SvgDiagramViewer, UnitDiagramItem } from '@/components/study/SvgDiagramViewer';
+import { SceneDefinition } from '@/types/syllabus';
 import { StageErrorBoundary } from './StageErrorBoundary';
 import { Zap } from 'lucide-react';
 
@@ -24,18 +24,12 @@ export interface NotebookCanvas3DProps {
   unitIndex: number;
   totalUnits: number;
   unitTitle: string;
-  mode?: '3d' | '2d';
-  onModeChange?: (nextMode: '3d' | '2d') => void;
   step: number;
   onStepChange: (nextStep: number) => void;
   camera?: { yaw: number; pitch: number; zoom: number };
   onCameraChange?: (nextCamera: { yaw: number; pitch: number; zoom: number }) => void;
   sliderValues?: Record<string, number>;
   onSliderValuesChange?: (nextValues: Record<string, number>) => void;
-  diagramIndex?: number;
-  onDiagramIndexChange?: (nextIdx: number) => void;
-  unitDiagrams?: UnitDiagramItem[];
-  diagrams?: SvgDiagram[];
   batterySaver?: boolean;
   onToggleBatterySaver?: () => void;
   initialSpin?: boolean;
@@ -49,81 +43,32 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
   unitIndex,
   totalUnits,
   unitTitle,
-  mode = '3d',
-  onModeChange,
   step,
   onStepChange,
   camera,
   onCameraChange,
   sliderValues,
   onSliderValuesChange,
-  diagramIndex = 0,
-  onDiagramIndexChange,
-  unitDiagrams = [],
-  diagrams = [],
   batterySaver = false,
-  onToggleBatterySaver,
   initialSpin = false,
   initialPlaying = true,
   initialZoom = 1,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
-
-  // Fallback for diagrams if unitDiagrams is empty
-  const activeDiagrams = useMemo<UnitDiagramItem[]>(() => {
-    if (unitDiagrams.length > 0) return unitDiagrams;
-    if (diagrams.length > 0) {
-      return diagrams.map((dg, i) => ({
-        title: `${subjectShortName} Diagram #${i + 1}`,
-        svg: dg.svg,
-        caption: dg.c,
-      }));
-    }
-    return [];
-  }, [unitDiagrams, diagrams, subjectShortName]);
+  const fitStateRef = useRef<AutoFitState>({});
 
   const [playing, setPlaying] = useState<boolean>(initialPlaying);
   const [showHint, setShowHint] = useState<boolean>(true);
   const [slidersOpen, setSlidersOpen] = useState<boolean>(true);
-  const [redrawMode, setRedrawMode] = useState<boolean>(false);
   const [canvasError, setCanvasError] = useState<string | null>(null);
 
-  // Controlled mode state
-  const stageMode = mode;
-  const handleModeChange = useCallback(
-    (nextMode: '3d' | '2d') => {
-      onModeChange?.(nextMode);
-    },
-    [onModeChange]
-  );
+  const stageMode = '3d' as const;
 
   // Keep latest callbacks in refs so RAF loop and listeners never tear down during drag/pinch
   const onCameraChangeRef = useRef(onCameraChange);
   onCameraChangeRef.current = onCameraChange;
-  const handleModeChangeRef = useRef(handleModeChange);
-  handleModeChangeRef.current = handleModeChange;
   const cameraCommitTimerRef = useRef<number | null>(null);
-
-  // Keyboard shortcut D / d to toggle 3D and 2D mode
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'd' || e.key === 'D') {
-        const target = e.target as HTMLElement | null;
-        if (
-          target instanceof HTMLInputElement ||
-          target instanceof HTMLTextAreaElement ||
-          target?.getAttribute('contenteditable') === 'true'
-        ) {
-          return;
-        }
-        e.preventDefault();
-        handleModeChange(stageMode === '3d' ? '2d' : '3d');
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [stageMode, handleModeChange]);
 
   // Mutable engine state stored in ref to avoid re-creating RAF loop on every frame
   const engineRef = useRef<{
@@ -378,26 +323,28 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
           yaw: eng.yaw,
           pitch: eng.pitch,
           zoom: eng.zoom,
-          ofsY: eng.ofsY,
+          ofsY: 0,
           time: eng.time,
           idle: eng.idle,
           fade,
           params: eng.params,
+          fitState: fitStateRef.current,
+          topClearance: 12,
+          bottomClearance: 12,
         });
 
         drawErrorCountRef.current = 0;
-      } catch (err) {
+      } catch {
         drawErrorCountRef.current += 1;
         if (drawErrorCountRef.current >= 3) {
-          setCanvasError('Repeated canvas drawing error. Switched to 2D Exam Sketchbook.');
-          handleModeChangeRef.current?.('2d');
+          setCanvasError('Repeated 3D canvas drawing error. Double-click canvas to reset camera.');
         }
       }
     };
 
     // Single rAF Loop with pausing & battery saver
     const loop = (now: number) => {
-      if (stageMode === '2d' || document.hidden || isOffscreenRef.current) {
+      if (document.hidden || isOffscreenRef.current) {
         isLoopActiveRef.current = false;
         if (typeof window !== 'undefined') {
           (window as any).__3dLoopActiveCount = 0;
@@ -431,7 +378,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
 
     const startLoop = () => {
       if (isLoopActiveRef.current) return;
-      if (stageMode === '2d' || document.hidden || isOffscreenRef.current) return;
+      if (document.hidden || isOffscreenRef.current) return;
       isLoopActiveRef.current = true;
       engineRef.current.last = performance.now();
       if (typeof window !== 'undefined') {
@@ -565,9 +512,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     // ResizeObserver & immediate redraw after canvas resize (avoids blank frames on reparent/battery-saver)
     const onResize = () => {
       rebuildPaperBackground();
-      if (stageMode === '3d') {
-        drawFrame();
-      }
+      drawFrame();
     };
     const resizeObserver = new ResizeObserver(onResize);
     resizeObserver.observe(cv);
@@ -577,7 +522,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
     const onVisibilityChange = () => {
       if (document.hidden) {
         stopLoop();
-      } else if (stageMode === '3d') {
+      } else {
         startLoop();
       }
     };
@@ -589,7 +534,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
       isOffscreenRef.current = !entry.isIntersecting;
       if (!entry.isIntersecting) {
         stopLoop();
-      } else if (stageMode === '3d' && !document.hidden) {
+      } else if (!document.hidden) {
         startLoop();
       }
     });
@@ -649,7 +594,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
   const isLabStep = labStepIndex !== -1 ? step === labStepIndex : true;
 
   return (
-    <StageErrorBoundary onFallbackTo2D={() => handleModeChange('2d')}>
+    <StageErrorBoundary>
       <section id="stage" ref={containerRef} className="h-full">
         {/* Error Notice if Repeated Canvas Errors occur */}
         {canvasError && (
@@ -665,7 +610,7 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
           </div>
         )}
 
-        {/* Viewport: Renders both 3D Canvas (NEVER unmounted) and 2D Viewer without layout shift */}
+        {/* Viewport: Persistent 3D Canvas (strictly 3D in Explain; 2D diagrams live in Notes) */}
         <div id="stage-viewport">
           {/* Persistent 3D Canvas (double-click to reset view) */}
           <canvas
@@ -673,10 +618,6 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
             id="cv"
             onDoubleClick={resetView}
             aria-label={`Interactive 3D diagram for ${unitTitle}`}
-            style={{
-              visibility: stageMode === '3d' ? 'visible' : 'hidden',
-              pointerEvents: stageMode === '3d' ? 'auto' : 'none',
-            }}
           />
 
           {/* 3D Title Overlay (screen-reader only so canvas stays clean without corner text) */}
@@ -691,199 +632,127 @@ export const NotebookCanvas3D: React.FC<NotebookCanvas3DProps> = ({
           <div
             id="hint"
             style={{
-              opacity: stageMode === '3d' && showHint ? 1 : 0,
-              visibility: stageMode === '3d' ? 'visible' : 'hidden',
+              opacity: showHint ? 1 : 0,
               pointerEvents: 'none',
             }}
           >
             drag to turn · dbl-click to reset
           </div>
 
-          {/* Persistent 2D SVG Diagram Viewer (overlaid when mode === '2d') */}
-          <div
-            style={{
-              visibility: stageMode === '2d' ? 'visible' : 'hidden',
-              pointerEvents: stageMode === '2d' ? 'auto' : 'none',
-            }}
-            className="absolute inset-0 w-full h-full"
-          >
-            <SvgDiagramViewer
-              diagrams={activeDiagrams}
-              subjectShortName={subjectShortName}
-              activeIdx={diagramIndex}
-              onSelectDiagram={(idx) => onDiagramIndexChange?.(idx)}
-              onSwitchTo3D={() => handleModeChange('3d')}
-              redrawMode={redrawMode}
-              onToggleRedrawMode={() => setRedrawMode((r) => !r)}
-            />
-          </div>
-
-          {/* Stage Tools Toolbar */}
+          {/* Stage Tools Toolbar (3D playback & zoom only) */}
           <div id="tools">
-            {/* Segmented Control 3D | 2D with aria-pressed */}
-            <div
-              className="flex items-center rounded-full border-[1.5px] border-ink bg-paper p-0.5 shadow-sm"
-              role="group"
-              aria-label="Stage view mode"
-            >
-              <button
-                type="button"
-                onClick={() => handleModeChange('3d')}
-                aria-pressed={stageMode === '3d'}
-                title="Switch to 3D Canvas (Shortcut: D)"
-                className={`px-3 py-1 text-xs font-hand font-bold rounded-full transition-colors ${
-                  stageMode === '3d' ? 'bg-ink text-paper' : 'text-dim hover:text-ink'
-                }`}
-              >
-                3D
-              </button>
-              <button
-                type="button"
-                onClick={() => handleModeChange('2d')}
-                aria-pressed={stageMode === '2d'}
-                title="Switch to 2D Exam Sketchbook (Shortcut: D)"
-                className={`px-3 py-1 text-xs font-hand font-bold rounded-full transition-colors ${
-                  stageMode === '2d' ? 'bg-ink text-paper' : 'text-dim hover:text-ink'
-                }`}
-              >
-                2D
-              </button>
-            </div>
 
-            {/* 3D-Exclusive Playback & Zoom Controls */}
-            {stageMode === '3d' && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setPlaying((p) => !p)}
-                  aria-label={playing ? 'Pause animation' : 'Play animation'}
-                  title="Pause or play motion"
-                  className={`tl ${!playing ? 'on' : ''}`}
-                >
-                  {playing ? (
-                    <svg viewBox="0 0 24 24">
-                      <path d="M8 5v14M16 5v14" />
-                    </svg>
-                  ) : (
-                    <svg viewBox="0 0 24 24">
-                      <path d="M7 4l13 8-13 8z" />
-                    </svg>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleZoom(1.2)}
-                  aria-label="Zoom in"
-                  className="tl"
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleZoom(1 / 1.2)}
-                  aria-label="Zoom out"
-                  className="tl"
-                >
-                  −
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={() => setPlaying((p) => !p)}
+              aria-label={playing ? 'Pause animation' : 'Play animation'}
+              title="Pause or play motion"
+              className={`tl ${!playing ? 'on' : ''}`}
+            >
+              {playing ? (
+                <svg viewBox="0 0 24 24">
+                  <path d="M8 5v14M16 5v14" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 24 24">
+                  <path d="M7 4l13 8-13 8z" />
+                </svg>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => handleZoom(1.2)}
+              aria-label="Zoom in"
+              className="tl"
+            >
+              +
+            </button>
+            <button
+              type="button"
+              onClick={() => handleZoom(1 / 1.2)}
+              aria-label="Zoom out"
+              className="tl"
+            >
+              −
+            </button>
           </div>
         </div>
 
-        {/* Live Parameter Dock (3D mode with scene parameters) */}
-        {stageMode === '3d' && scene.params && scene.params.length > 0 ? (
+        {/* Live Parameter Dock (shown only on the active 3D interactive lab step) */}
+        {scene.params && scene.params.length > 0 && isLabStep ? (
           <div id="live-dock">
-            {isLabStep ? (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between pb-1 border-b border-dashed border-ink/30">
-                  <div className="flex items-center gap-1.5">
-                    <Zap className="w-3.5 h-3.5 text-accentRed fill-current" />
-                    <span className="text-xs font-mono font-bold tracking-[0.14em] uppercase text-accentRed">
-                      LIVE EXPERIMENT PARAMETERS (STEP {labStepIndex + 1})
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const reset: Record<string, number> = {};
-                        scene.params?.forEach((p) => {
-                          reset[p.id] = p.defaultVal;
-                        });
-                        engineRef.current.params = reset;
-                        onSliderValuesChange?.(reset);
-                      }}
-                      className="text-xs font-mono text-dim hover:text-ink underline decoration-dashed transition-colors"
-                      title="Reset sliders to defaults"
-                    >
-                      Reset
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setSlidersOpen((o) => !o)}
-                      className="text-xs font-mono text-dim hover:text-ink px-1.5 py-0.5 rounded border border-ink/30"
-                      title={slidersOpen ? 'Collapse sliders' : 'Expand sliders'}
-                    >
-                      {slidersOpen ? '▲ Collapse' : '▼ Expand'}
-                    </button>
-                  </div>
-                </div>
-                {slidersOpen && (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                    {scene.params.map((p) => {
-                      const val = (sliderValues && sliderValues[p.id]) ?? p.defaultVal;
-                      return (
-                        <div key={p.id} className="flex flex-col gap-1">
-                          <div className="flex justify-between items-baseline text-sm">
-                            <label htmlFor={`param-${p.id}`} className="font-semibold text-ink font-sans text-sm">
-                              {p.label}
-                            </label>
-                            <span className="font-bold text-accentRed text-sm font-mono">
-                              {typeof val === 'number' && Number.isInteger(p.step) ? val : val.toFixed(2)} {p.unit}
-                            </span>
-                          </div>
-                          <input
-                            id={`param-${p.id}`}
-                            type="range"
-                            min={p.min}
-                            max={p.max}
-                            step={p.step}
-                            value={val}
-                            onChange={(e) => {
-                              const num = parseFloat(e.target.value);
-                              const nextParams = {
-                                ...(engineRef.current.params || {}),
-                                [p.id]: num,
-                              };
-                              engineRef.current.params = nextParams;
-                              onSliderValuesChange?.(nextParams);
-                            }}
-                            className="w-full accent-ink cursor-pointer h-2 bg-ink/15 rounded-full"
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            ) : labStepIndex !== -1 ? (
-              <div className="flex items-center justify-between text-sm py-0.5">
-                <div className="flex items-center gap-2">
-                  <Zap className="w-3.5 h-3.5 text-accentRed animate-pulse fill-current" />
-                  <span className="font-sans text-sm font-semibold text-ink">
-                    Interactive Live Lab on <strong>Step {labStepIndex + 1}</strong>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between pb-1 border-b border-dashed border-ink/30">
+                <div className="flex items-center gap-1.5">
+                  <Zap className="w-3.5 h-3.5 text-accentRed fill-current" />
+                  <span className="text-xs font-mono font-bold tracking-[0.14em] uppercase text-accentRed">
+                    LIVE EXPERIMENT PARAMETERS (STEP {labStepIndex + 1})
                   </span>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => onStepChange(labStepIndex)}
-                  className="btn py-1 px-3 text-xs font-sans font-bold text-accentRed hover:text-white hover:bg-accentRed transition-all"
-                >
-                  Jump to Lab →
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const reset: Record<string, number> = {};
+                      scene.params?.forEach((p) => {
+                        reset[p.id] = p.defaultVal;
+                      });
+                      engineRef.current.params = reset;
+                      onSliderValuesChange?.(reset);
+                    }}
+                    className="text-xs font-mono text-dim hover:text-ink underline decoration-dashed transition-colors"
+                    title="Reset sliders to defaults"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSlidersOpen((o) => !o)}
+                    className="text-xs font-mono text-dim hover:text-ink px-1.5 py-0.5 rounded border border-ink/30"
+                    title={slidersOpen ? 'Collapse sliders' : 'Expand sliders'}
+                  >
+                    {slidersOpen ? '▲ Collapse' : '▼ Expand'}
+                  </button>
+                </div>
               </div>
-            ) : null}
+              {slidersOpen && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  {scene.params.map((p) => {
+                    const val = (sliderValues && sliderValues[p.id]) ?? p.defaultVal;
+                    return (
+                      <div key={p.id} className="flex flex-col gap-1">
+                        <div className="flex justify-between items-baseline text-sm">
+                          <label htmlFor={`param-${p.id}`} className="font-semibold text-ink font-sans text-sm">
+                            {p.label}
+                          </label>
+                          <span className="font-bold text-accentRed text-sm font-mono">
+                            {typeof val === 'number' && Number.isInteger(p.step) ? val : val.toFixed(2)} {p.unit}
+                          </span>
+                        </div>
+                        <input
+                          id={`param-${p.id}`}
+                          type="range"
+                          min={p.min}
+                          max={p.max}
+                          step={p.step}
+                          value={val}
+                          onChange={(e) => {
+                            const num = parseFloat(e.target.value);
+                            const nextParams = {
+                              ...(engineRef.current.params || {}),
+                              [p.id]: num,
+                            };
+                            engineRef.current.params = nextParams;
+                            onSliderValuesChange?.(nextParams);
+                          }}
+                          className="w-full accent-ink cursor-pointer h-2 bg-ink/15 rounded-full"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         ) : null}
       </section>

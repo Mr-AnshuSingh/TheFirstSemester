@@ -24,9 +24,10 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     await expect(page.locator('#tools button[aria-label="Toggle auto-spin"]')).toHaveCount(0);
     await expect(page.locator('#tools button[aria-label="Reset camera view"]')).toHaveCount(0);
 
-    // Essential controls remain cleanly reachable
-    await expect(page.locator('#tools button:has-text("3D")')).toBeVisible();
-    await expect(page.locator('#tools button:has-text("2D")')).toBeVisible();
+    // Essential 3D playback/zoom controls remain cleanly reachable; 3D badge & 2D toggle removed
+    await expect(page.locator('#tools span[aria-label="Interactive 3D view"]')).toHaveCount(0);
+    await expect(page.locator('#tools button:has-text("2D")')).toHaveCount(0);
+    await expect(page.locator('#tools button[aria-label="Zoom in"]')).toBeVisible();
 
     // Smooth mouse drag + double-click reset on #cv without tearing down loop
     const box = await cv.boundingBox();
@@ -94,10 +95,12 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(customScrollbar).toContain('rgb');
     await expect(page.getByTestId('study-scroll-progress')).toBeAttached();
 
-    // Switching to Notes shows dedicated 2D diagrams and expands reading content full width without remounting canvas
+    // Switching to Notes shows new live 2D Atlas canvas diagrams and expands reading content full width without remounting 3D canvas
     await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
     await expect(tabContent).not.toContainText('Personal Student Notes');
     await expect(page.getByTestId('notes-2d-diagram-0')).toBeVisible();
+    await expect(page.locator('[data-testid="notes-2d-diagram-0"] canvas')).toBeVisible();
+    await expect(page.locator('[data-testid="animated-2d-diagram"]')).toHaveCount(0);
     const notesContentBox = await tabContent.boundingBox();
     expect(notesContentBox).not.toBeNull();
     expect(notesContentBox!.width).toBeGreaterThan(vw * 0.9);
@@ -165,43 +168,20 @@ test.describe('Smooth 3D Stage, Explain Topic Sync & Separated Lab Views', () =>
     expect(facBox!.x).toBeLessThanOrEqual(subjectLineBox!.x + 12);
     await expect(page.locator('#units')).toContainText('Topics (8)');
 
-    // Live 2D canvas diagram is hidden in Explain and rendered in Notes; Static Vector Sketch dialog keeps non-overlapping Inductor vs Capacitor labels
+    // Explain stays strictly 3D-only; Notes renders live animated 2D Atlas canvas (no old Static Vector Sketch SVGs)
     await expect(page.locator('#tab-content [data-testid="topic-2d-diagram"]')).toHaveCount(0);
     await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
     await expect(page.getByTestId('notes-2d-diagram-0')).toBeVisible();
     await expect(page.locator('[data-testid="notes-2d-diagram-0"] canvas')).toBeVisible();
-    await page.locator('[data-testid="notes-2d-diagram-0"] button:has-text("Static Vector Sketch")').click();
-    await expect(page.locator('[role="dialog"] .dg-themed svg')).toBeVisible();
-    const svgMetrics = await page.evaluate(() => {
-      const svg = document.querySelector('[role="dialog"] .dg-themed svg');
-      if (!svg) return null;
-      const texts = Array.from(svg.querySelectorAll('text')).map((el) => {
-        const b = (el as SVGTextElement).getBBox();
-        return {
-          text: el.textContent || '',
-          x: b.x,
-          right: b.x + b.width,
-        };
-      });
-      const ind = texts.find((t) => t.text.includes('Inductor'));
-      const cap = texts.find((t) => t.text.includes('Capacitor'));
-      const footer = texts.find((t) => t.text.includes('dissipates'));
-      return {
-        ind,
-        cap,
-        footer,
-        svgViewBoxWidth: (svg as SVGSVGElement).viewBox.baseVal.width || 360,
-      };
-    });
-    expect(svgMetrics).not.toBeNull();
-    expect(svgMetrics!.ind!.right).toBeLessThanOrEqual(svgMetrics!.cap!.x);
-    expect(svgMetrics!.footer!.right).toBeLessThanOrEqual(svgMetrics!.svgViewBoxWidth);
-    await page.locator('[role="dialog"] button[aria-label="Close diagram preview"]').click();
+    await expect(page.locator('[data-testid="animated-2d-diagram"]')).toHaveCount(0);
+    await expect(page.locator('#tab-content button:has-text("Static Vector Sketch")')).toHaveCount(0);
 
-    // Separate BEEE Practical tab switches units exclusively to BEEE Lab (LE 1-16)
+    // Separate BEEE Practical tab switches units exclusively to BEEE Lab (LE 1-16) and keeps Interactive Experiment Plate
     await page.getByTestId('header-tab-beee-practical').click();
     await expect(unitButtons).toHaveCount(1);
     await expect(page.locator('#units')).toContainText('BEEE Lab (LE 1–16)');
+    await page.locator('#tabs button[role="tab"]:has-text("Notes")').click();
+    await expect(page.getByTestId('notes-2d-diagram-0')).toBeVisible();
     await expect(page.locator('#units')).toContainText('LE-16');
 
     // Separate Physics Practical tab switches cleanly to Physics Lab (LE 1-12)

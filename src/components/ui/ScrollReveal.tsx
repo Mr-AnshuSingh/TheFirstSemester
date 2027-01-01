@@ -28,13 +28,22 @@ function useRevealOnScroll(resetKey?: string | number) {
     }
 
     const rect = el.getBoundingClientRect();
-    const isNearOrAboveFold = rect.top <= window.innerHeight * 0.95;
+    const isNearOrAboveFold = rect.top <= window.innerHeight * 0.96;
+    setRevealed(false);
+
     if (isNearOrAboveFold) {
-      setRevealed(true);
-      return;
+      let raf2 = 0;
+      const raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          setRevealed(true);
+        });
+      });
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+      };
     }
 
-    setRevealed(false);
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -45,7 +54,7 @@ function useRevealOnScroll(resetKey?: string | number) {
           }
         }
       },
-      { rootMargin: '0px 0px -12px 0px', threshold: 0.01 }
+      { rootMargin: '0px 0px -16px 0px', threshold: 0.01 }
     );
 
     io.observe(el);

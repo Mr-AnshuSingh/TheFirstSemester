@@ -634,7 +634,7 @@ export const TOPIC_CONTENT: Record<string, TopicContent> = {
       'The radius of curvature ρ is the radius of the circle (osculating circle) that best hugs the curve at that point.',
       'Radius of curvature is the reciprocal of curvature: ρ = 1/κ.',
     ],
-    definition: 'Curvature κ = |dψ/ds| = |y\'\'| / [1 + (y\')²]^(3/2). The radius of curvature is ρ = 1/κ.',
+    definition: 'Curvature κ = |dψ/ds| = |y\'\'| / [1 + (y\')²]^(3/2) measures rate of turning per unit arc length; the radius of curvature is ρ = 1/κ.',
     formula: '\\kappa = \\frac{|y\'\'|}{[1 + (y\')^2]^{3/2}}, \\quad \\rho = \\frac{[1 + (y\')^2]^{3/2}}{|y\'\'|}',
     steps: [
       '1. Compute the first derivative y\' = dy/dx.',
@@ -670,7 +670,7 @@ export const TOPIC_CONTENT: Record<string, TopicContent> = {
       '∂f/∂x treats y as a fixed constant number, while ∂f/∂y treats x as a fixed constant.',
       'Geometrically, partial derivatives represent the slopes of curves cut by vertical planes parallel to the coordinate axes.',
     ],
-    definition: '∂f/∂x = lim_{h->0} [f(x+h, y) − f(x, y)] / h, with y held constant.',
+    definition: 'The partial derivative ∂f/∂x = lim_{h->0} [f(x+h, y) − f(x, y)] / h gives the instantaneous rate of change of f along x with y held constant.',
     formula: '\\frac{\\partial f}{\\partial x} = \\lim_{h \\to 0} \\frac{f(x+h, y) - f(x, y)}{h}',
     steps: [
       '1. To compute ∂f/∂x, treat every instance of y, z, etc., as ordinary constants.',
@@ -961,7 +961,7 @@ export const TOPIC_CONTENT: Record<string, TopicContent> = {
       'If f(x, y) = 1, the double integral computes the area of R. If f(x, y) > 0, it computes the 3D volume under the surface z = f(x, y).',
       'The integral is evaluated as an iterated integral: integrate with respect to one variable, then the other.',
     ],
-    definition: '∬_R f(x, y) dA = ∫_a^b [∫_{y_1(x)}^{y_2(x)} f(x, y) dy] dx.',
+    definition: 'The double integral ∬_R f(x, y) dA = ∫_a^b [∫_{y_1(x)}^{y_2(x)} f(x, y) dy] dx sums scalar values across a 2D planar region R using iterated limits.',
     formula: '\\iint_R f(x, y) \\, dA = \\int_{x=a}^b \\left( \\int_{y=y_1(x)}^{y_2(x)} f(x, y) \\, dy \\right) dx',
     steps: [
       '1. Sketch the boundary curves of the region R in the xy-plane.',
@@ -1441,7 +1441,7 @@ export const TOPIC_CONTENT: Record<string, TopicContent> = {
       'Circulation around the perimeter equals the sum of microscopic rotational swirls inside the area.',
       'It is the 2D version of Stokes’ Theorem and simplifies work integrals around closed loops.',
     ],
-    definition: '∮_C (M dx + N dy) = ∬_R (∂N/∂x − ∂M/∂y) dA, where C is traversed counterclockwise.',
+    definition: 'Green’s Theorem equates counterclockwise boundary circulation ∮_C (M dx + N dy) to the area integral ∬_R (∂N/∂x − ∂M/∂y) dA inside closed curve C.',
     formula: '\\oint_C (M \\, dx + N \\, dy) = \\iint_R \\left( \\frac{\\partial N}{\\partial x} - \\frac{\\partial M}{\\partial y} \\right) dA',
     steps: [
       '1. Identify M(x, y) and N(x, y) from the line integral ∮ (M dx + N dy).',

@@ -162,10 +162,10 @@ test.describe('AI Tutor Safe KaTeX Rendering & Resilience', () => {
     expect(unit2Text).not.toContain('Delayed answer for Unit 1.');
   });
 
-  test('should display offline answer with 5 sections and up to 4 unit diagrams when offline', async ({
+  test('should adapt offline and live responses dynamically for tables, paragraphs, mindmaps, and user preferences', async ({
     page,
   }) => {
-    // Abort API route to force client offline fallback
+    // 1. Offline mode: no forced 5-section template; obeys explicit "without bullet points or headings"
     await page.route('**/api/tutor', async (route) => {
       await route.abort('failed');
     });
@@ -175,31 +175,57 @@ test.describe('AI Tutor Safe KaTeX Rendering & Resilience', () => {
     await tutorTab.click();
 
     const input = page.locator('textarea[placeholder*="Ask any question"]');
-    await input.fill('How to find eigenvalues?');
+    await input.fill('Explain eigenvalues without bullet points or headings');
 
     const submitBtn = page.locator('button:has-text("Ask Tutor")');
     await submitBtn.click();
 
-    // Verify offline badge
     const offlineBadge = page.locator('text=Offline Syllabus Grounded');
     await expect(offlineBadge.first()).toBeVisible();
 
-    // Verify all 5 structured subject-native sections are rendered (Math-I)
     const answerContainer = page.locator('#tab-content');
-    const answerText = await answerContainer.innerText();
-    expect(answerText).toContain('Theorem / Criterion Applicability Check');
-    expect(answerText).toContain('Step-by-Step Symbolic / Row-Operation Trace');
-    expect(answerText).toContain('Boxed Exact Result & Edge Cases');
-    expect(answerText).toContain('10-Second Sanity Cross-Check');
-    expect(answerText).toContain('Matching Method Link');
+    const paragraphText = await answerContainer.innerText();
+    expect(paragraphText).not.toContain('University Marking-Scheme Answer');
+    expect(paragraphText).not.toContain('Theorem / Criterion Applicability Check');
 
-    // Verify unit diagrams section is visible
-    const diagramsTitle = page.locator('text=From this unit\'s notes');
-    await expect(diagramsTitle.first()).toBeVisible();
+    // Quick links and live 2D Atlas unit diagram thumbnails remain present
+    await expect(page.locator('button:has-text("Open in Notes")').first()).toBeVisible();
+    await expect(page.locator("text=From this unit's notes").first()).toBeVisible();
+    await expect(page.locator('canvas[aria-label^="2D diagram thumbnail"]').first()).toBeVisible();
 
-    // Verify at least one diagram thumbnail SVG is displayed
-    const diagramThumbs = page.locator('.aspect-video svg');
-    await expect(diagramThumbs.first()).toBeVisible();
+    // 2. Preferences bar persists choices & renders dynamic Markdown tables + Mind Maps
+    const styleBtn = page.locator('button:has-text("Style")');
+    await styleBtn.click();
+    await page.locator('select[aria-label="Preferred language"]').selectOption('hindi');
+    await page.locator('select[aria-label="Explanation depth"]').selectOption('quick');
+
+    let capturedPrefs: Record<string, string> | undefined;
+    await page.unroute('**/api/tutor');
+    await page.route('**/api/tutor', async (route) => {
+      const body = route.request().postDataJSON();
+      capturedPrefs = body.preferences;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          answer:
+            '| Law | Formula |\n| :--- | :--- |\n| First Law | $\\sum F = 0$ |\n| Second Law | $F = ma$ |\n\n```mindmap\nMatrices\n  Eigenvalues\n    Trace = Sum\n```',
+          isLiveAi: true,
+          appliedFormat: { language: 'hindi', depth: 'quick', style: 'table' },
+        }),
+      });
+    });
+
+    await input.fill('Give me only a comparison table and a mind map');
+    await submitBtn.click();
+
+    await expect.poll(() => capturedPrefs?.language).toBe('hindi');
+    expect(capturedPrefs?.depth).toBe('quick');
+
+    // Rendered Markdown <table> and interactive Mind Map must appear cleanly
+    await expect(answerContainer.locator('table')).toBeVisible();
+    await expect(answerContainer.locator('td:has-text("First Law")')).toBeVisible();
+    await expect(answerContainer.locator('text=Concept Mind Map')).toBeVisible();
   });
 
   test('should jump to Notes tab when "Open in Notes" is clicked', async ({ page }) => {
@@ -311,7 +337,7 @@ test.describe('AI Tutor Safe KaTeX Rendering & Resilience', () => {
     await expect(page.locator('#tab-content')).toContainText('Matrix rank equals non-zero rows in echelon form.');
 
     // Follow-up sends prior turns inside history
-    await page.locator('button:has-text("Explain step 1 in more detail")').first().click();
+    await page.locator('button:has-text("Explain in simple English")').first().click();
     await expect.poll(() => capturedPayloads.length).toBe(3);
     expect(capturedPayloads[2].history?.length).toBeGreaterThanOrEqual(2);
     expect(capturedPayloads[2].history?.some((h) => h.text.includes('Explain Rank of Matrix'))).toBe(true);

@@ -105,7 +105,8 @@ export const AI_UNIT2_TOPICS: Record<string, TopicContent> = {
   },
   'ai:2:3': {
     explain: [
-      'Instead of typing vague one-liners, engineers structure prompts using RTCF—Role, Task, Context, Constraints, and Format—turning a loose chat into a deterministic specification (TSO 3d).',
+      'Instead of typing vague one-liners, engineers structure prompts using RTCF—Role, Task, Context, Constraints, and Format—turning casual conversation into a repeatable engineering specification (TSO 3d).',
+      'Defining units, boundary assumptions, and expected table layout upfront prevents filler and forces verifiable technical precision.',
     ],
     definition:
       'The RTCF prompt framework specifies Role (expertise persona), Task (exact action), Context (inputs & boundaries), Constraints (rules/units/limits), and Format (desired table or step layout).',
@@ -138,7 +139,8 @@ export const AI_UNIT2_TOPICS: Record<string, TopicContent> = {
   },
   'ai:2:4': {
     explain: [
-      'Zero-Shot prompting gives a clear instruction and constraints directly without supplying sample examples—fast for common summaries or translations (TSO 3e).',
+      'Zero-Shot prompting states an explicit task instruction and strict formatting constraints without supplying worked sample pairs, making it fast for clean summaries, schema conversion, or direct classification (TSO 3e).',
+      'When output conventions remain tight or non-standard, engineers inspect first trials and switch to Few-Shot demonstrations.',
     ],
     definition:
       'Zero-Shot prompting instructs a model using task instructions and constraints alone, without demonstration examples.',
@@ -166,7 +168,8 @@ export const AI_UNIT2_TOPICS: Record<string, TopicContent> = {
   },
   'ai:2:5': {
     explain: [
-      'One-Shot supplies a single Input → Output pair, while Few-Shot supplies 2–5 demonstration pairs inside the prompt so the model locks onto exact domain tone, units, or table style (TSO 3e).',
+      'One-Shot prompting supplies a single Input → Output pair, while Few-Shot prompting provides 2–5 clean demonstrations inside the prompt so the model locks onto exact domain tone, SI units, or custom table syntax (TSO 3e).',
+      'Demonstrations guide behavior purely inside the active context window without retraining any underlying weights.',
     ],
     definition:
       'One-Shot and Few-Shot prompting include one or several worked input–output demonstrations inside the prompt to anchor format and domain reasoning without retraining weights.',
@@ -193,7 +196,8 @@ export const AI_UNIT2_TOPICS: Record<string, TopicContent> = {
   },
   'ai:2:6': {
     explain: [
-      'Multimodal foundation models accept combinations of text, circuit diagrams, handwritten screenshots, and code—supporting rapid brainstorming of prototypes and debugging steps (TSO 3f).',
+      'Multimodal foundation models combine text, circuit photos, handwritten notebook snapshots, and code snippets to accelerate rapid prototyping, diagram critique, and starter test scaffolding (TSO 3f).',
+      'Every generated circuit value or snippet still requires direct bench meter checks or local compilation before relying on it.',
     ],
     definition:
       'Multimodal AI processes and generates across multiple input/output modes (text, images, diagrams, and code) inside unified models.',
@@ -221,7 +225,8 @@ export const AI_UNIT2_TOPICS: Record<string, TopicContent> = {
   },
   'ai:2:7': {
     explain: [
-      'Ethical study uses AI like a patient tutor to trace derivations, uncover missed edge cases, and quiz recall—never blindly copy-pasting unverified solutions into lab journals or exams (TSO 3f).',
+      'Responsible academic use treats AI as an interactive tutor to explain derivations, uncover missed edge cases, and quiz recall—never uncritically copy-pasting unverified answers into lab journals or exams (TSO 3f).',
+      'Attempting problems personally first and verifying every step on paper builds genuine engineering judgment.',
     ],
     definition:
       'Academic integrity with AI means using generative tools transparently for concept scaffolding, error diagnosis, and practice while retaining personal authorship and verification.',

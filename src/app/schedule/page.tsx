@@ -59,7 +59,7 @@ export default function SchedulePage() {
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="w-2 h-2 rounded-full bg-accentRed animate-ping shrink-0" aria-hidden="true" />
                   <h1 className="font-hand text-2xl sm:text-3xl font-bold text-ink leading-none">
-                    Classes Scheduled &amp; 2026 Calendar
+                    Classes Scheduled &amp; 2027 Calendar
                   </h1>
                 </div>
                 <p className="text-xs sm:text-sm text-dim font-sans mt-0.5">

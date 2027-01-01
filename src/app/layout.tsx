@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 import 'katex/dist/katex.min.css';
-import { Inter, Caveat } from 'next/font/google';
+import { Inter, Caveat, Fraunces, IBM_Plex_Mono } from 'next/font/google';
 import { ServiceWorkerRegistration } from '@/components/pwa/ServiceWorkerRegistration';
 import { ThemeProvider, THEME_INIT_SCRIPT } from '@/components/theme/ThemeProvider';
 
@@ -19,12 +19,31 @@ const caveat = Caveat({
   display: 'swap',
 });
 
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
+  variable: '--font-fraunces',
+  display: 'swap',
+});
+
+const ibmMono = IBM_Plex_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-ibm-mono',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   metadataBase: new URL('https://the-first-semester.vercel.app'),
-  title: 'Semester I, unit by unit, in 3D · LNJPIT Chapra',
+  title: 'The First Semester',
   description:
     'Interactive 3D notebook study platform for B.Tech Mathematics & Computing (Semester I) at LNJPIT Chapra. 100% offline-first with KaTeX derivations and AI tutor.',
   manifest: '/manifest.webmanifest',
+  verification: {
+    google: '0TQ3zHtUiV_tcnYGUeMC6MzdgQN3KThEQWeinAx-zhk',
+  },
   icons: {
     icon: [
       { url: '/logo.svg', type: 'image/svg+xml' },
@@ -36,7 +55,7 @@ export const metadata: Metadata = {
     shortcut: ['/logo.svg'],
   },
   openGraph: {
-    title: 'The First Semester — Unit by Unit, in 3D',
+    title: 'The First Semester',
     description:
       'Interactive 3D study companion for B.Tech Mathematics & Computing at LNJPIT Chapra. Syllabus notes, KaTeX formulas, and multimodal AI tutor.',
     url: 'https://the-first-semester.vercel.app',
@@ -54,7 +73,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'The First Semester — Unit by Unit, in 3D',
+    title: 'The First Semester',
     description:
       'Student study companion for B.Tech Mathematics & Computing at LNJPIT Chapra.',
     images: ['/logo.png'],
@@ -62,7 +81,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'LNJPIT Sem 1',
+    title: 'The First Semester',
   },
 };
 
@@ -75,7 +94,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${caveat.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${caveat.variable} ${fraunces.variable} ${ibmMono.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
         <link rel="icon" href="/logo.svg" type="image/svg+xml" />

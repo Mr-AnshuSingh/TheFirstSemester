@@ -67,11 +67,13 @@ export const Scene3DSnapshotCanvas: React.FC<Scene3DSnapshotCanvasProps> = ({
         yaw: scene.cam?.yaw ?? -0.55,
         pitch: scene.cam?.pitch ?? 0.3,
         zoom: scene.cam?.zoom ?? 1,
-        ofsY: -Math.round(Math.min(14, Math.max(6, H * 0.02))),
+        ofsY: 0,
         time: 0.4,
         idle: 0,
         fade: 1,
         params: mergedParams,
+        topClearance: 8,
+        bottomClearance: 8,
       });
     };
 

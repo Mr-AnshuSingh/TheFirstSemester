@@ -132,7 +132,9 @@ export class Builder implements SceneBuilderAPI {
 
   s(n: number): this {
     this.step = n;
-    this.only = !!(this.steps[n] && this.steps[n].only) || (n === 0 && !!(this.steps[1] && this.steps[1].only));
+    this.only =
+      !!(this.steps[n] && (this.steps[n].only || this.steps[n].solo)) ||
+      (n === 0 && !!(this.steps[1] && this.steps[1].only && !this.steps[1].solo));
     return this;
   }
 

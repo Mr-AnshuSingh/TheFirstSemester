@@ -25,7 +25,8 @@ import { KatexText } from '@/components/study/KatexRenderer';
 import { Header } from '@/components/study/Header';
 import { UnitSidebar } from '@/components/study/UnitSidebar';
 import { LandingPortal, ONBOARDED_STORAGE_KEY } from '@/components/study/LandingPortal';
-import { assignStepsToTopics, matchTopicToStepIndex } from '@/lib/topicStepMatch';
+import { assignStepsToTopics, assignMultiStepsToTopics } from '@/lib/topicStepMatch';
+import { getSubjectSectionProfile } from '@/lib/subjectFormats';
 
 const NotebookCanvas3D = dynamic(
   () => import('@/components/canvas/NotebookCanvas3D').then((m) => m.NotebookCanvas3D),
@@ -94,17 +95,31 @@ const AuthModal = dynamic(
   () => import('@/components/auth/AuthModal').then((m) => m.AuthModal)
 );
 import { ConfidenceLevel, FlashcardProgress } from '@/types/syllabus';
-import { getTopicContent, getUnitStory } from '@/data/topicContent';
+import { useContentOverrides } from '@/lib/useContentOverrides';
 import { getTopicDepth } from '@/data/depth';
-import { getExtraTopicDiagrams } from '@/data/topicDiagrams';
 import {
   TopicDepthExplain,
   TopicDepthNotes,
   TopicDepthExam,
-  prepareThemedSvg,
 } from '@/components/study/TopicDepthPanel';
-import { AnimatedTopicDiagram } from '@/components/study/AnimatedTopicDiagram';
-import { resolveTopicAnimations, AnimatedDiagramItem } from '@/data/animatedDiagrams';
+const ExperimentPlate = dynamic(
+  () => import('@/components/study/ExperimentPlate').then((m) => m.ExperimentPlate),
+  { loading: () => <div className="p-4 text-center font-hand text-dim">Loading Experiment Plate...</div> }
+);
+const Atlas2DCanvas = dynamic(
+  () => import('@/components/study/Atlas2DCanvas').then((m) => m.Atlas2DCanvas),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full aspect-[5/3] rounded-lg border border-ink/20 bg-paper2 flex items-center justify-center font-hand text-dim">
+        Loading 2D Diagram Atlas...
+      </div>
+    ),
+  }
+);
+import { getExperimentPlate } from '@/data/experimentPlates';
+import { ExperimentPlateSpec } from '@/data/experimentPlates/types';
+import { getAtlasDiagramsForTopic, AtlasDiagramRef } from '@/data/atlas2d';
 import {
   CLASSICAL_AI_SUBJECT,
   CLASSICAL_AI_WORKED,
@@ -125,7 +140,6 @@ import {
   loadStudyState,
   saveStudyState,
 } from '@/lib/offlineStorage';
-import { UnitDiagramItem } from '@/components/study/SvgDiagramViewer';
 import { Scene3DSnapshotCanvas } from '@/components/canvas/Scene3DSnapshotCanvas';
 import { ScrollRevealCard, ScrollRevealText } from '@/components/ui/ScrollReveal';
 import { consumeOAuthUrlFeedback } from '@/lib/authRedirect';
@@ -134,17 +148,6 @@ const TABS = ['Explain', 'Notes', 'Topics', 'Quiz', 'Exam', 'AI Tutor'] as const
 const TAB_IDX_TO_NAME = ['explain', 'notes', 'topics', 'quiz', 'exam', 'tutor'] as const;
 const SHOW_PERSONAL_NOTES: boolean = true;
 
-const SUBJECT_DG_UNIT_MAP: Record<string, number[]> = {
-  beee: [0, 1, 1, 2, 3, 3, 3, 4, 4],
-  phy: [0, 0, 1, 1, 3, 4, 4],
-  math: [0, 0, 1, 2, 3, 4],
-  ai: [0, 2, 3, 3, 4],
-  cfet: [0, 0, 1, 1, 3, 3, 4],
-  uhv: [0, 1, 3],
-  pps: [0, 2, 3, 4],
-  eic: [1, 4, 3],
-};
-
 const TAB_NAME_TO_IDX: Record<string, number> = {
   explain: 0,
   notes: 1,
@@ -152,17 +155,6 @@ const TAB_NAME_TO_IDX: Record<string, number> = {
   quiz: 3,
   exam: 4,
   tutor: 5,
-};
-
-const stripFigurePrefix = (text: string): string =>
-  text.replace(/^Figure\s+\d+(?:\.\d+)?\s*:\s*/i, '').trim();
-
-const extractDiagramTitle = (svg: string, fallback: string): string => {
-  const match = svg.match(/<text[^>]*class=["'][^"']*ta[^"']*["'][^>]*>([^<]+)<\/text>/i);
-  if (match && match[1]) return match[1].trim();
-  const firstText = svg.match(/<text[^>]*>([^<]+)<\/text>/i);
-  if (firstText && firstText[1]) return firstText[1].trim();
-  return fallback;
 };
 
 export interface SemesterOneWorkspaceProps {
@@ -208,8 +200,8 @@ export default function SemesterOneWorkspace({
   const [authModalOpen, setAuthModalOpen] = useState<boolean>(false);
   const [authInitialError, setAuthInitialError] = useState<string | null>(null);
   const [diagramModal, setDiagramModal] = useState<{
-    svg?: string;
-    anims?: AnimatedDiagramItem[];
+    plate?: ExperimentPlateSpec;
+    atlasDiagrams?: AtlasDiagramRef[];
     title: string;
     caption: string;
   } | null>(null);
@@ -333,8 +325,8 @@ export default function SemesterOneWorkspace({
             else if (num === 0) validUi = 0;
           }
         }
-        if (pView === '2d' || pView === '3d') {
-          deepMode = pView;
+        if (pView === '3d') {
+          deepMode = '3d';
         }
         if (pStep) {
           const sNum = parseInt(pStep, 10);
@@ -478,6 +470,12 @@ export default function SemesterOneWorkspace({
   const safeUi = Math.min(activeSubject.units.length - 1, Math.max(0, ui));
   const activeUnit = activeSubject.units[safeUi];
   const sceneKey = `${rawSubject.id}:${safeUi}`;
+  const {
+    resolveTopicContent,
+    resolveUnitStory,
+    resolveWorkedExample,
+    resolveQuizQuestions,
+  } = useContentOverrides();
   const topicStoragePrefix = isClassicalAi ? 'ai-archive' : activeSubject.id;
   const activeScene = useMemo(() => {
     const picked = isClassicalAi ? SC_CLASSICAL_AI[sceneKey] : SC[sceneKey];
@@ -488,23 +486,26 @@ export default function SemesterOneWorkspace({
       }
     );
   }, [isClassicalAi, sceneKey, activeUnit.t, activeUnit.s]);
-  const workedExample = isClassicalAi ? CLASSICAL_AI_WORKED[sceneKey] : WORKED[sceneKey];
+  const workedExample = isClassicalAi
+    ? CLASSICAL_AI_WORKED[sceneKey]
+    : resolveWorkedExample(activeSubject.id, safeUi);
   const workedExtra = isClassicalAi ? CLASSICAL_AI_WORKED_EXTRA[sceneKey] : WORKED_EXTRA[sceneKey];
-  const unitStory = isClassicalAi ? getClassicalAiUnitStory(safeUi) : getUnitStory(activeSubject.id, safeUi);
-  const quizQuestions = useMemo(
-    () =>
-      getExpandedQuestionsForUnit(activeSubject.id, safeUi, {
-        isClassicalAiArchive: isClassicalAi,
-      }),
-    [activeSubject.id, safeUi, isClassicalAi]
-  );
+  const unitStory = isClassicalAi
+    ? getClassicalAiUnitStory(safeUi)
+    : resolveUnitStory(activeSubject.id, safeUi);
+  const quizQuestions = useMemo(() => {
+    const baseList = getExpandedQuestionsForUnit(activeSubject.id, safeUi, {
+      isClassicalAiArchive: isClassicalAi,
+    });
+    return isClassicalAi ? baseList : resolveQuizQuestions(activeSubject.id, safeUi, baseList);
+  }, [activeSubject.id, safeUi, isClassicalAi, resolveQuizQuestions]);
 
   const resolveTopicData = useCallback(
     (uIdx: number, tIdx: number) =>
       isClassicalAi
         ? getClassicalAiTopicContent(uIdx, tIdx)
-        : getTopicContent(activeSubject.id, uIdx, tIdx),
-    [isClassicalAi, activeSubject.id]
+        : resolveTopicContent(activeSubject.id, uIdx, tIdx),
+    [isClassicalAi, activeSubject.id, resolveTopicContent]
   );
 
   const resolveTopicDepthData = useCallback(
@@ -533,6 +534,8 @@ export default function SemesterOneWorkspace({
       : activeSubject.id === 'pps'
       ? `Lab Set ${safeUi + 1}`
       : `Unit ${safeUi + 1}`;
+
+  const subjectProfile = getSubjectSectionProfile(activeSubject.id);
 
   const isTopicDone = (subId: string, uIdx: number, tIdx: number) =>
     !!st.done[`${subId}:${uIdx}:${tIdx}`];
@@ -645,53 +648,6 @@ export default function SemesterOneWorkspace({
     window.history.replaceState(null, '', url.toString());
   }, [rawSubject.id, isClassicalAi, safeUi, st.tab, currentUnitView.mode, currentUnitView.step, showLanding]);
 
-  // Current unit diagrams from activeSubject.dg and topicContent in syllabus order
-  const currentUnitDiagrams = useMemo<UnitDiagramItem[]>(() => {
-    const list: UnitDiagramItem[] = [];
-
-    // 1. Add mapped core hand-drawn exam diagrams for this specific unit first
-    if (activeSubject.dg && activeSubject.dg.length > 0) {
-      const unitMap = isClassicalAi
-        ? [0, 1, 1, 1, 2, 3, 4]
-        : SUBJECT_DG_UNIT_MAP[activeSubject.id] || [];
-      activeSubject.dg.forEach((dg, i) => {
-        const mappedUnit = unitMap[i] ?? -1;
-        if (mappedUnit === safeUi) {
-          list.push({
-            title: `★ ${extractDiagramTitle(dg.svg, `${activeSubject.co} Core Diagram #${i + 1}`)}`,
-            svg: dg.svg,
-            caption: dg.c || `Diagram for ${cleanUnitBadge}`,
-          });
-        }
-      });
-    }
-
-    // 2. Add topic-level diagrams from syllabus
-    activeUnit.topics.forEach((tStr, tIdx) => {
-      const tc = resolveTopicData(safeUi, tIdx);
-      if (tc?.diagram?.svg) {
-        list.push({
-          title: tStr.replace(/^★\s*/, ''),
-          svg: tc.diagram.svg,
-          caption: stripFigurePrefix(tc.diagram.caption || tStr),
-          redrawLabelMap: tc.diagram.redrawLabelMap,
-        });
-      }
-    });
-
-    // 3. Fallback: if no unit-specific diagrams exist, provide all subject exam diagrams
-    if (list.length === 0 && activeSubject.dg && activeSubject.dg.length > 0) {
-      activeSubject.dg.forEach((dg, i) => {
-        list.push({
-          title: extractDiagramTitle(dg.svg, `${activeSubject.co} Diagram #${i + 1}`),
-          svg: dg.svg,
-          caption: dg.c || '',
-        });
-      });
-    }
-    return list;
-  }, [activeSubject, isClassicalAi, safeUi, activeUnit, cleanUnitBadge, resolveTopicData]);
-
   const toggleTopic = (topicKey: string, checked: boolean) => {
     persist((prev) => {
       const nextDone = { ...prev.done };
@@ -751,14 +707,15 @@ export default function SemesterOneWorkspace({
     }
   };
 
-  const topicStepAssignments = useMemo(() => {
-    const primary = assignStepsToTopics(activeUnit.topics, activeScene.steps);
-    return primary.map((assigned, idx) =>
-      assigned !== null
-        ? assigned
-        : matchTopicToStepIndex(activeUnit.topics[idx], idx, activeUnit.topics.length, activeScene.steps)
-    );
-  }, [activeUnit.topics, activeScene.steps]);
+  const topicMultiAssignments = useMemo(
+    () => assignMultiStepsToTopics(activeUnit.topics, activeScene.steps, 3),
+    [activeUnit.topics, activeScene.steps]
+  );
+
+  const topicStepAssignments = useMemo(
+    () => topicMultiAssignments.map((arr) => (arr.length > 0 ? arr[0] : null)),
+    [topicMultiAssignments]
+  );
 
   const firstMatchedTopicIdx = useMemo(() => {
     const idx = topicStepAssignments.findIndex((s) => s !== null);
@@ -772,7 +729,10 @@ export default function SemesterOneWorkspace({
       ? activeExplainTopicIdx
       : firstMatchedTopicIdx;
 
-  const dockedStepIdx = topicStepAssignments[effectiveActiveTopicIdx] ?? 0;
+  const activeTopicStepList = topicMultiAssignments[effectiveActiveTopicIdx] || [];
+  const dockedStepIdx = activeTopicStepList.includes(currentUnitView.step)
+    ? currentUnitView.step
+    : (activeTopicStepList[0] ?? 0);
 
   // Track window scroll to update sticky "Top" button and 60fps reading-progress bar
   useEffect(() => {
@@ -801,7 +761,7 @@ export default function SemesterOneWorkspace({
       window.removeEventListener('resize', onScroll);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, []);
+  }, [entryChecked, showLanding, st.tab, si, ui]);
 
   // Dock single persistent <NotebookCanvas3D /> inside active matched topic card without unmounting
   useLayoutEffect(() => {
@@ -823,7 +783,7 @@ export default function SemesterOneWorkspace({
         parking.appendChild(host);
       }
     };
-  }, [entryChecked, showLanding, st.tab, explainFullText, effectiveActiveTopicIdx, si, ui]);
+  }, [entryChecked, showLanding, st.tab, explainFullText, effectiveActiveTopicIdx, dockedStepIdx, si, ui]);
 
   if (!entryChecked) {
     return <main aria-label="Loading Study Portal" className="min-h-screen bg-paper text-ink" />;
@@ -964,32 +924,9 @@ export default function SemesterOneWorkspace({
               );
             })}
           </div>
-          <div className="flex items-center gap-1.5 pr-2 shrink-0">
-            {Math.min(st.tab, TABS.length - 1) === 0 && (
-              <button
-                type="button"
-                data-testid="explain-expand-toggle"
-                onClick={() => setExplainFullText((v) => !v)}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-md border border-ink/40 bg-paper hover:bg-paper3 text-xs font-bold text-ink shrink-0 transition-colors"
-                title={explainFullText ? 'Show 3D models inside topics' : 'Hide 3D diagrams for text-only focus'}
-              >
-                {explainFullText ? (
-                  <>
-                    <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Show 3D View</span>
-                  </>
-                ) : (
-                  <>
-                    <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Expand Explain</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
         </div>
 
-        {/* Full-Width Study Body: Single persistent 3D/2D Stage docks directly inside its matching Explain topic card */}
+        {/* Full-Width Study Body: Single persistent 3D Stage docks directly inside its matching Explain topic card */}
         <div className="relative flex-1 flex flex-col">
           <div
             ref={stageParkingRef}
@@ -1003,18 +940,12 @@ export default function SemesterOneWorkspace({
                 unitIndex={safeUi}
                 totalUnits={activeSubject.units.length}
                 unitTitle={activeUnit.t}
-                mode={currentUnitView.mode}
-                onModeChange={(m) => updateUnitView({ mode: m })}
                 step={dockedStepIdx}
                 onStepChange={(s) => updateUnitView({ step: s })}
                 camera={currentUnitView.camera}
                 onCameraChange={(c) => updateUnitView({ camera: c })}
                 sliderValues={currentUnitView.sliderValues}
                 onSliderValuesChange={(vals) => updateUnitView({ sliderValues: vals })}
-                diagramIndex={currentUnitView.diagramIndex}
-                onDiagramIndexChange={(idx) => updateUnitView({ diagramIndex: idx })}
-                unitDiagrams={currentUnitDiagrams}
-                diagrams={activeSubject.dg}
                 batterySaver={st.batterySaver ?? false}
                 onToggleBatterySaver={() =>
                   persist((prev) => ({ ...prev, batterySaver: !prev.batterySaver }))
@@ -1076,78 +1007,16 @@ export default function SemesterOneWorkspace({
               </div>
             </div>
           )}
-          {/* TAB 0: EXPLAIN ("Understand it") — Each Topic Shows Only Its Own Matching 2D & 3D Diagram */}
+          {/* TAB 0: EXPLAIN ("Understand it") — Interactive 3D Models Only (All 2D diagrams live in Notes) */}
           {Math.min(st.tab, TABS.length - 1) === 0 && (
-            <div className="space-y-5">
+            <div className="space-y-5 tab-panel-enter">
               {(() => {
                 const capStepObj = activeScene.steps[dockedStepIdx] || activeScene.steps[0];
-                const capDiagramIdx = Math.min(
-                  currentUnitView.diagramIndex,
-                  Math.max(0, currentUnitDiagrams.length - 1)
-                );
-                const capDiagramObj = currentUnitDiagrams[capDiagramIdx];
 
                 const renderDockedCapBar = () => (
                   <div id="cap" data-testid="explain-step-bar" className="mt-2.5">
-                    {currentUnitView.mode === '2d' && currentUnitDiagrams.length > 1 && (
-                      <div className="sn">
-                        <button
-                          type="button"
-                          className="sb"
-                          disabled={capDiagramIdx === 0}
-                          onClick={() =>
-                            updateUnitView({ diagramIndex: Math.max(0, capDiagramIdx - 1) })
-                          }
-                          aria-label="Previous diagram"
-                          title="Previous diagram"
-                        >
-                          ←
-                        </button>
-                        <div className="dots">
-                          {currentUnitDiagrams.map((d, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() => updateUnitView({ diagramIndex: idx })}
-                              className={
-                                idx === capDiagramIdx ? 'on' : idx < capDiagramIdx ? 'done' : ''
-                              }
-                              title={d.title}
-                            >
-                              {idx + 1}
-                            </button>
-                          ))}
-                        </div>
-                        <button
-                          type="button"
-                          className="sb"
-                          disabled={capDiagramIdx >= currentUnitDiagrams.length - 1}
-                          onClick={() =>
-                            updateUnitView({
-                              diagramIndex: Math.min(
-                                currentUnitDiagrams.length - 1,
-                                capDiagramIdx + 1
-                              ),
-                            })
-                          }
-                          aria-label="Next diagram"
-                          title="Next diagram"
-                        >
-                          →
-                        </button>
-                      </div>
-                    )}
-
-                    <h2>
-                      {currentUnitView.mode === '3d'
-                        ? capStepObj?.t
-                        : capDiagramObj?.title || '2D Exam Diagram'}
-                    </h2>
-                    <p id="cap-text">
-                      {currentUnitView.mode === '3d'
-                        ? capStepObj?.d
-                        : capDiagramObj?.caption || ''}
-                    </p>
+                    <h2>{capStepObj?.t}</h2>
+                    <p id="cap-text">{capStepObj?.d}</p>
                   </div>
                 );
 
@@ -1166,7 +1035,7 @@ export default function SemesterOneWorkspace({
                           />
                         </h3>
                         <p className="text-xs font-sans text-dim">
-                          Interactive 3D models inside every matching topic (drag to rotate, scroll to zoom; live animated 2D canvases live in Notes)
+                          Interactive 3D models inside every matching topic (drag to rotate, scroll to zoom)
                         </p>
                       </div>
                       <div className="flex flex-wrap items-center gap-1.5 shrink-0">
@@ -1177,6 +1046,25 @@ export default function SemesterOneWorkspace({
                           {workedExtra ? '2 Worked' : '1 Worked'}
                         </span>
                         <span className="text-xs text-dim font-mono">{activeUnit.topics.length} topics</span>
+                        <button
+                          type="button"
+                          data-testid="explain-expand-toggle"
+                          onClick={() => setExplainFullText((v) => !v)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-ink/40 bg-paper hover:bg-paper3 text-xs font-bold text-ink shrink-0 transition-colors"
+                          title={explainFullText ? 'Show 3D models inside topics' : 'Hide 3D diagrams for text-only focus'}
+                        >
+                          {explainFullText ? (
+                            <>
+                              <Minimize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Show 3D View</span>
+                            </>
+                          ) : (
+                            <>
+                              <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+                              <span>Expand Explain</span>
+                            </>
+                          )}
+                        </button>
                       </div>
                     </div>
 
@@ -1185,16 +1073,14 @@ export default function SemesterOneWorkspace({
                       const cleanTitle = star ? top.slice(1).trim() : top;
                       const topicData = resolveTopicData(safeUi, tIdx);
                       const topicDepth = resolveTopicDepthData(safeUi, tIdx);
-                      const matchedStepIdx = topicStepAssignments[tIdx];
-                      const matchedStepObj =
-                        matchedStepIdx !== null && matchedStepIdx !== undefined
-                          ? activeScene.steps[matchedStepIdx]
-                          : null;
-                      const isDockedHere =
+                      const matchedStepList = topicMultiAssignments[tIdx] || [];
+                      const primaryStepIdx = matchedStepList[0] ?? null;
+                      const primaryStepObj =
+                        primaryStepIdx !== null ? activeScene.steps[primaryStepIdx] : null;
+                      const isTopicActive =
                         !explainFullText &&
                         effectiveActiveTopicIdx === tIdx &&
-                        matchedStepIdx !== null &&
-                        matchedStepIdx !== undefined;
+                        matchedStepList.length > 0;
                       const isLabTopic = isStandaloneLabUnit;
 
                       return (
@@ -1204,7 +1090,7 @@ export default function SemesterOneWorkspace({
                           resetKey={`${topicStoragePrefix}:${safeUi}:0`}
                           data-testid={`explain-topic-${tIdx}`}
                           className={`topic-card scroll-mt-14 p-3.5 bg-paper border-[1.5px] rounded-lg shadow-sketchy space-y-3 ${
-                            isDockedHere ? 'border-accentRed' : 'border-ink'
+                            isTopicActive ? 'border-accentRed' : 'border-ink'
                           }`}
                         >
                           <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 pb-1.5 border-b border-dashed border-ink/20">
@@ -1216,13 +1102,15 @@ export default function SemesterOneWorkspace({
                                   resetKey={`${topicStoragePrefix}:${safeUi}:0`}
                                 />
                               </h4>
-                              {matchedStepObj ? (
+                              {primaryStepObj ? (
                                 <span className="text-xs font-sans text-dim block mt-0.5">
-                                  3D Model · {matchedStepObj.t}
+                                  {matchedStepList.length > 1
+                                    ? `${matchedStepList.length} 3D Models · ${primaryStepObj.t}`
+                                    : `3D Model · ${primaryStepObj.t}`}
                                 </span>
                               ) : (
                                 <span className="text-xs font-sans text-dim block mt-0.5">
-                                  Concept Breakdown · Live 2D diagram in Notes
+                                  Concept Breakdown
                                 </span>
                               )}
                             </div>
@@ -1230,24 +1118,24 @@ export default function SemesterOneWorkspace({
                               <span className="text-xs font-mono px-2 py-0.5 rounded border border-ink/30 bg-gold/10 text-dim">
                                 {isLabTopic ? `LE-${tIdx + 1}` : `Topic ${tIdx + 1}`}
                               </span>
-                              {matchedStepIdx !== null && matchedStepIdx !== undefined && (
+                              {primaryStepIdx !== null && (
                                 <button
                                   type="button"
                                   data-testid={`topic-sync-3d-${tIdx}`}
                                   onClick={() => {
                                     setExplainFullText(false);
                                     setActiveExplainTopicIdx(tIdx);
-                                    updateUnitView({ step: matchedStepIdx, mode: '3d' });
+                                    updateUnitView({ step: primaryStepIdx, mode: '3d' });
                                   }}
                                   className={`text-xs font-bold px-2.5 py-1 rounded border inline-flex items-center gap-1 transition-colors ${
-                                    isDockedHere
+                                    isTopicActive
                                       ? 'border-accentRed bg-accentRed text-paper'
                                       : 'border-ink bg-paper2 hover:bg-paper3 text-ink'
                                   }`}
                                   title="Interact with this topic's matching 3D diagram"
                                 >
                                   <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                  <span>{isDockedHere ? '3D Diagram Active' : 'Interact 3D'}</span>
+                                  <span>{isTopicActive ? '3D Diagram Active' : 'Interact 3D'}</span>
                                 </button>
                               )}
                             </div>
@@ -1263,61 +1151,93 @@ export default function SemesterOneWorkspace({
                             <p className="text-sm text-dim not-italic">Concept overview is being refined.</p>
                           )}
 
-                          <TopicDepthExplain depth={topicDepth} />
+                          <TopicDepthExplain
+                            depth={topicDepth}
+                            subjectId={activeSubject.id}
+                            cleanTitle={cleanTitle}
+                          />
 
-                          {/* 3D Hand-Drawn Diagram Inside Every Matched Topic Card (No 2D SVG Diagrams in Explain) */}
-                          {matchedStepObj && matchedStepIdx !== null && matchedStepIdx !== undefined && !explainFullText && (
-                            <div className="mt-2 pt-2.5 border-t border-dashed border-ink/20">
-                              {isDockedHere ? (
-                                <div>
-                                  <div
-                                    ref={activeTopicSlotRef}
-                                    data-testid="topic-3d-slot"
-                                    className="w-full h-[340px] sm:h-[400px] lg:h-[420px] rounded-lg border-[1.5px] border-ink overflow-hidden bg-paper"
-                                  />
-                                  {renderDockedCapBar()}
-                                </div>
-                              ) : (
-                                <div className="space-y-2">
-                                  <div
-                                    role="button"
-                                    tabIndex={0}
-                                    data-testid={`topic-3d-preview-${tIdx}`}
-                                    onClick={() => {
-                                      setActiveExplainTopicIdx(tIdx);
-                                      updateUnitView({ step: matchedStepIdx, mode: '3d' });
-                                    }}
-                                    onKeyDown={(e) => {
-                                      if (e.key === 'Enter' || e.key === ' ') {
-                                        e.preventDefault();
-                                        setActiveExplainTopicIdx(tIdx);
-                                        updateUnitView({ step: matchedStepIdx, mode: '3d' });
+                          {/* 1–3 Hand-Drawn 3D Diagrams Inside Each Matched Topic Card (Only when genuinely available) */}
+                          {matchedStepList.length > 0 && !explainFullText && (
+                            <div className="mt-2 pt-2.5 border-t border-dashed border-ink/20 space-y-3">
+                              {matchedStepList.map((sIdx, mIdx) => {
+                                const stepObj = activeScene.steps[sIdx];
+                                if (!stepObj) return null;
+                                const isSubDocked = isTopicActive && dockedStepIdx === sIdx;
+
+                                if (isSubDocked) {
+                                  return (
+                                    <div key={sIdx}>
+                                      {matchedStepList.length > 1 && (
+                                        <div className="mb-1.5 flex items-center justify-between text-xs font-mono font-bold text-accentRed">
+                                          <span>
+                                            3D View {mIdx + 1} of {matchedStepList.length} (Interactive)
+                                          </span>
+                                        </div>
+                                      )}
+                                      <div
+                                        ref={activeTopicSlotRef}
+                                        data-testid="topic-3d-slot"
+                                        className="w-full h-[340px] sm:h-[400px] lg:h-[420px] rounded-lg border-[1.5px] border-ink overflow-hidden bg-paper"
+                                      />
+                                      {renderDockedCapBar()}
+                                    </div>
+                                  );
+                                }
+
+                                return (
+                                  <div key={sIdx} className="space-y-2">
+                                    <div
+                                      role="button"
+                                      tabIndex={0}
+                                      data-testid={
+                                        mIdx === 0
+                                          ? `topic-3d-preview-${tIdx}`
+                                          : `topic-3d-preview-${tIdx}-${mIdx}`
                                       }
-                                    }}
-                                    className="relative w-full h-[260px] sm:h-[320px] rounded-lg border-[1.5px] border-ink overflow-hidden bg-paper cursor-pointer group"
-                                    title="Click to rotate, zoom & control this 3D diagram"
-                                  >
-                                    <Scene3DSnapshotCanvas
-                                      scene={activeScene}
-                                      step={matchedStepIdx}
-                                      params={currentUnitView.sliderValues}
-                                      label={cleanTitle}
-                                    />
-                                    <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full border border-ink/60 bg-paper/95 group-hover:bg-ink group-hover:text-paper text-ink text-xs font-hand font-bold inline-flex items-center gap-1 transition-colors shadow-xs">
-                                      <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                                      <span>Click to Interact 3D</span>
-                                    </span>
+                                      onClick={() => {
+                                        setExplainFullText(false);
+                                        setActiveExplainTopicIdx(tIdx);
+                                        updateUnitView({ step: sIdx, mode: '3d' });
+                                      }}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter' || e.key === ' ') {
+                                          e.preventDefault();
+                                          setExplainFullText(false);
+                                          setActiveExplainTopicIdx(tIdx);
+                                          updateUnitView({ step: sIdx, mode: '3d' });
+                                        }
+                                      }}
+                                      className="relative w-full h-[260px] sm:h-[320px] rounded-lg border-[1.5px] border-ink overflow-hidden bg-paper cursor-pointer group"
+                                      title="Click to rotate, zoom & control this 3D diagram"
+                                    >
+                                      <Scene3DSnapshotCanvas
+                                        scene={activeScene}
+                                        step={sIdx}
+                                        params={currentUnitView.sliderValues}
+                                        label={`${cleanTitle} — ${stepObj.t}`}
+                                      />
+                                      {matchedStepList.length > 1 && (
+                                        <span className="absolute top-2.5 left-2.5 px-2 py-0.5 rounded border border-ink/40 bg-paper/95 text-ink text-[11px] font-mono font-bold shadow-xs">
+                                          3D {mIdx + 1}/{matchedStepList.length}
+                                        </span>
+                                      )}
+                                      <span className="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-full border border-ink/60 bg-paper/95 group-hover:bg-ink group-hover:text-paper text-ink text-xs font-hand font-bold inline-flex items-center gap-1 transition-colors shadow-xs">
+                                        <Box className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                        <span>Click to Interact 3D</span>
+                                      </span>
+                                    </div>
+                                    <div className="p-2.5 bg-paper2/70 rounded border border-ink/20">
+                                      <h5 className="font-hand text-lg font-bold text-ink leading-snug">
+                                        {stepObj.t}
+                                      </h5>
+                                      <p className="text-sm font-sans text-ink/85 leading-relaxed mt-0.5">
+                                        {stepObj.d}
+                                      </p>
+                                    </div>
                                   </div>
-                                  <div className="p-2.5 bg-paper2/70 rounded border border-ink/20">
-                                    <h5 className="font-hand text-lg font-bold text-ink leading-snug">
-                                      {matchedStepObj.t}
-                                    </h5>
-                                    <p className="text-sm font-sans text-ink/85 leading-relaxed mt-0.5">
-                                      {matchedStepObj.d}
-                                    </p>
-                                  </div>
-                                </div>
-                              )}
+                                );
+                              })}
                             </div>
                           )}
                         </ScrollRevealCard>
@@ -1327,11 +1247,11 @@ export default function SemesterOneWorkspace({
                 );
               })()}
 
-              {/* In simple English / Big Picture */}
+              {/* Core Intuition & Unit Big Picture */}
               {unitStory ? (
                 <div className="box space-y-3 bg-paper p-4 rounded-lg border-[1.5px] border-ink shadow-sketchy">
                   <h3 className="font-hand text-xl font-bold text-accentRed pb-1 border-b border-dashed border-ink/20">
-                    In Simple English &amp; Big Picture
+                    Core Intuition &amp; Unit Big Picture
                   </h3>
                   <div className="space-y-2 text-base text-ink/90 font-normal leading-relaxed font-sans">
                     <div>
@@ -1350,45 +1270,12 @@ export default function SemesterOneWorkspace({
                 </div>
               ) : (
                 <div className="box">
-                  <h3 className="font-hand text-xl font-bold text-accentRed">In Simple English</h3>
+                  <h3 className="font-hand text-xl font-bold text-accentRed">Unit Concept Overview</h3>
                   <p className="text-base leading-relaxed text-ink/90 font-normal font-sans">
                     <KatexText htmlOrText={activeUnit.s} />
                   </p>
                 </div>
               )}
-
-              {/* Step by step, with the 3D diagram */}
-              <div className="box space-y-3">
-                <div className="flex items-center justify-between pb-1 border-b-2 border-ink">
-                  <h3 className="font-hand text-xl font-bold text-ink">Step by Step, with the 3D Diagram</h3>
-                  <span className="text-xs font-mono text-dim">{activeScene.steps.length} steps</span>
-                </div>
-                <div className="space-y-2">
-                  {activeScene.steps.map((p, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => updateUnitView({ step: i, mode: '3d' })}
-                      className={`w-full text-left p-3 rounded-lg border-[1.5px] transition-all flex items-start gap-3 cursor-pointer whitespace-normal break-words min-w-0 ${
-                        i === currentUnitView.step && currentUnitView.mode === '3d'
-                          ? 'bg-gold/15 border-accentRed shadow-sketchy font-semibold'
-                          : 'bg-paper border-ink/30 hover:border-ink hover:bg-gold/10'
-                      }`}
-                      title={`Jump 3D model to Step ${i + 1}`}
-                    >
-                      <i className={`not-italic w-6 h-6 rounded-full border border-ink flex items-center justify-center font-mono font-bold text-xs shrink-0 ${
-                        i === currentUnitView.step && currentUnitView.mode === '3d' ? 'bg-accentRed text-paper' : 'bg-paper text-ink'
-                      }`}>
-                        {i + 1}
-                      </i>
-                      <div className="flex-1 min-w-0">
-                        <b className="font-hand text-base sm:text-lg text-ink block leading-snug whitespace-normal break-words">{p.t}</b>
-                        <span className="text-xs sm:text-sm text-dim font-sans leading-relaxed block mt-0.5 whitespace-normal break-words">{p.d}</span>
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
 
               {/* Key moves to learn cold */}
               {activeUnit.k && activeUnit.k.length > 0 && (
@@ -1453,7 +1340,7 @@ export default function SemesterOneWorkspace({
               });
 
             return (
-              <div className="space-y-5">
+              <div className="space-y-5 tab-panel-enter">
                 <div className="flex flex-wrap items-center justify-between gap-3 pb-2 border-b-2 border-ink">
                   <div>
                     <h3 className="font-hand text-2xl font-bold text-ink">
@@ -1463,7 +1350,7 @@ export default function SemesterOneWorkspace({
                       />
                     </h3>
                     <p className="text-sm text-dim">
-                      Definitions, formulas, derivations, live animated 2D diagrams, core results &amp; worked examples
+                      {subjectProfile.notesSubtitle}
                     </p>
                   </div>
                   <div className="no-print flex flex-wrap items-center gap-2">
@@ -1478,14 +1365,6 @@ export default function SemesterOneWorkspace({
                     >
                       <ChevronsUpDown className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>{expandAllNotes ? 'Collapse All' : 'Expand All'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="inline-flex items-center gap-1 text-xs px-3 py-1.5 border-[1.5px] border-ink rounded font-hand font-bold bg-paper hover:bg-gold/20"
-                    >
-                      <Printer className="w-3.5 h-3.5" aria-hidden="true" />
-                      <span>Print Unit Notes</span>
                     </button>
                   </div>
                 </div>
@@ -1621,13 +1500,13 @@ export default function SemesterOneWorkspace({
                     const cleanTitle = star ? top.slice(1).trim() : top;
                     const topicData = resolveTopicData(safeUi, tIdx);
                     const topicDepth = resolveTopicDepthData(safeUi, tIdx);
-                    const extraDiagrams = isClassicalAi
-                      ? []
-                      : getExtraTopicDiagrams(activeSubject.id, safeUi, tIdx);
-                    const topicAnims = resolveTopicAnimations(
+                    const expPlate = isClassicalAi
+                      ? undefined
+                      : getExperimentPlate(activeSubject.id, safeUi, tIdx);
+                    const atlasDiagrams = getAtlasDiagramsForTopic(
                       activeSubject.id,
                       safeUi,
-                      cleanTitle,
+                      tIdx,
                       { isClassicalAiArchive: isClassicalAi }
                     );
                     const reviewKey = `${topicStoragePrefix}:${safeUi}:${tIdx}`;
@@ -1685,10 +1564,10 @@ export default function SemesterOneWorkspace({
 
                         {topicData ? (
                           <div className="space-y-3.5 text-base">
-                            {/* 1. Definition */}
+                            {/* 1. Subject-customized Concept Definition */}
                             <div>
                               <span className="font-bold text-accentRed uppercase tracking-wider text-xs block font-mono">
-                                1. DEFINITION
+                                {subjectProfile.defHeading}
                               </span>
                               <p className="font-normal text-ink/90 leading-relaxed">
                                 <KatexText htmlOrText={topicData.definition} />
@@ -1699,7 +1578,7 @@ export default function SemesterOneWorkspace({
                             {topicData.formula && (
                               <div>
                                 <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
-                                  2. FORMULA / RULE
+                                  {subjectProfile.formulaHeading}
                                 </span>
                                 <div className="p-2.5 bg-gold/10 border-[1.5px] border-ink rounded font-mono text-base my-1.5 overflow-x-auto max-w-full">
                                   <KatexText htmlOrText={topicData.formula} />
@@ -1707,88 +1586,92 @@ export default function SemesterOneWorkspace({
                               </div>
                             )}
 
-                            {/* 3. Derivation or procedure steps */}
+                            {/* 3. Derivation or procedure steps with clean Step pills */}
                             {topicData.steps && topicData.steps.length > 0 && (
                               <div>
-                                <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
-                                  3. STEP-BY-STEP DERIVATION / METHOD
+                                <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono mb-1.5">
+                                  {subjectProfile.methodHeading}
                                 </span>
-                                <ul className="space-y-1.5 list-none pl-1 text-ink/90 text-base">
+                                <ul className="space-y-1.5 list-none pl-0 text-ink/90 text-base">
                                   {topicData.steps.map((stItem, sIdx) => (
-                                    <li key={sIdx} className="leading-relaxed">
-                                      <KatexText htmlOrText={stItem} />
+                                    <li key={sIdx} className="flex items-start gap-2 leading-relaxed">
+                                      <span className="shrink-0 mt-0.5 px-1.5 py-0.5 rounded bg-paper2 border border-ink/25 font-mono text-[11px] font-bold text-accentTeal">
+                                        Step {sIdx + 1}
+                                      </span>
+                                      <span className="min-w-0">
+                                        <KatexText htmlOrText={stItem.replace(/^\d+\.\s*/, '')} />
+                                      </span>
                                     </li>
                                   ))}
                                 </ul>
                               </div>
                             )}
 
-                            {/* 4. Live Animated 2D Concept Diagram (Notes Section) */}
-                            {(topicAnims.length > 0 || topicData.diagram) && (
-                              <div data-testid={`notes-2d-diagram-${tIdx}`} className="space-y-2">
-                                <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
-                                  4. LIVE ANIMATED CONCEPT DIAGRAM
-                                </span>
-                                {topicAnims.length > 0 ? (
-                                  <AnimatedTopicDiagram items={topicAnims} title={cleanTitle} />
-                                ) : (
-                                  topicData.diagram && (
-                                    <div
-                                      role="button"
-                                      tabIndex={0}
-                                      onClick={() =>
-                                        setDiagramModal({
-                                          svg: prepareThemedSvg(
-                                            topicData.diagram!.svg,
-                                            stripFigurePrefix(topicData.diagram!.caption) || cleanTitle
-                                          ),
-                                          title: cleanTitle,
-                                          caption: stripFigurePrefix(topicData.diagram!.caption),
-                                        })
-                                      }
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter' || e.key === ' ') {
-                                          e.preventDefault();
+                            {/* 4. Interactive Experiment Plate (Labs) or Bespoke 2D Animated Atlas Diagrams (Theory) */}
+                            {(expPlate || atlasDiagrams.length > 0) && (
+                              <div data-testid={`notes-2d-diagram-${tIdx}`} className="space-y-2.5">
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-bold text-dim uppercase tracking-wider text-xs block font-mono">
+                                    {expPlate
+                                      ? '4. INTERACTIVE EXPERIMENT PLATE (BENCH + MODEL + LIVE INSTRUMENT)'
+                                      : subjectProfile.visualHeading}
+                                  </span>
+                                  <div className="no-print flex flex-wrap items-center gap-1.5">
+                                    {expPlate && atlasDiagrams.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
                                           setDiagramModal({
-                                            svg: prepareThemedSvg(
-                                              topicData.diagram!.svg,
-                                              stripFigurePrefix(topicData.diagram!.caption) || cleanTitle
-                                            ),
+                                            atlasDiagrams,
                                             title: cleanTitle,
-                                            caption: stripFigurePrefix(topicData.diagram!.caption),
-                                          });
+                                            caption: atlasDiagrams[0]?.entry.cap || cleanTitle,
+                                          })
                                         }
-                                      }}
-                                      dangerouslySetInnerHTML={{
-                                        __html: prepareThemedSvg(
-                                          topicData.diagram.svg,
-                                          stripFigurePrefix(topicData.diagram.caption) || cleanTitle
-                                        ),
-                                      }}
-                                      className="dg-themed w-full bg-paper rounded border border-ink/20 px-3 py-2 my-1 overflow-x-auto cursor-zoom-in [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)]"
-                                    />
-                                  )
-                                )}
-                                {topicData.diagram && (
-                                  <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-dim font-hand">
-                                    <span>{stripFigurePrefix(topicData.diagram.caption)}</span>
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        setDiagramModal({
-                                          svg: prepareThemedSvg(
-                                            topicData.diagram!.svg,
-                                            stripFigurePrefix(topicData.diagram!.caption) || cleanTitle
-                                          ),
-                                          anims: topicAnims.length > 0 ? topicAnims : undefined,
-                                          title: cleanTitle,
-                                          caption: stripFigurePrefix(topicData.diagram!.caption),
-                                        })
-                                      }
-                                      className="no-print font-mono text-[11px] px-2 py-0.5 rounded border border-ink/30 bg-paper2 text-ink hover:bg-gold/15"
-                                    >
-                                      Static Vector Sketch
-                                    </button>
+                                        className="font-mono text-[11px] px-2.5 py-0.5 rounded border border-ink/35 bg-paper text-ink hover:bg-gold/20 font-semibold"
+                                      >
+                                        2D Atlas Concept
+                                      </button>
+                                    )}
+                                    {expPlate && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setDiagramModal({
+                                            plate: expPlate,
+                                            title: cleanTitle,
+                                            caption: `${cleanTitle} — Full Interactive Apparatus, Equations & Live Simulation`,
+                                          })
+                                        }
+                                        className="font-mono text-[11px] px-2.5 py-0.5 rounded border border-ink/40 bg-paper2 text-ink hover:bg-gold/20 font-semibold"
+                                      >
+                                        Open Fullscreen Plate
+                                      </button>
+                                    )}
+                                  </div>
+                                </div>
+                                {expPlate ? (
+                                  <ExperimentPlate spec={expPlate} />
+                                ) : (
+                                  <div className="space-y-3">
+                                    {atlasDiagrams.map((dg, dIdx) => (
+                                      <div key={dg.id} className="space-y-1">
+                                        {atlasDiagrams.length > 1 && (
+                                          <span className="text-[11px] font-mono font-bold text-accentTeal block">
+                                            2D Diagram {dIdx + 1} of {atlasDiagrams.length}
+                                          </span>
+                                        )}
+                                        <Atlas2DCanvas
+                                          diagram={dg}
+                                          onOpenModal={() =>
+                                            setDiagramModal({
+                                              atlasDiagrams: [dg],
+                                              title: cleanTitle,
+                                              caption: dg.entry.cap || cleanTitle,
+                                            })
+                                          }
+                                        />
+                                      </div>
+                                    ))}
                                   </div>
                                 )}
                               </div>
@@ -1796,9 +1679,8 @@ export default function SemesterOneWorkspace({
 
                             <TopicDepthNotes
                               depth={topicDepth}
-                              extraDiagrams={extraDiagrams}
                               cleanTitle={cleanTitle}
-                              onZoomDiagram={(m) => setDiagramModal(m)}
+                              subjectId={activeSubject.id}
                               isReviewed={isNoteReviewed}
                               onToggleReviewed={toggleNoteReviewed}
                               forceExpand={expandAllNotes}
@@ -1898,7 +1780,7 @@ export default function SemesterOneWorkspace({
               });
 
             return (
-              <div className="space-y-3">
+              <div className="space-y-3 tab-panel-enter">
                 <div className="ct flex flex-wrap items-center justify-between gap-2">
                   <span className="font-medium">
                     {activeUnit.t}:{' '}
@@ -1980,11 +1862,16 @@ export default function SemesterOneWorkspace({
                     const key = `${topicStoragePrefix}:${safeUi}:${idx}`;
                     const checked = isTopicDone(topicStoragePrefix, safeUi, idx);
                     const conf = getTopicConfidence(topicStoragePrefix, safeUi, idx);
-                    const topicData = resolveTopicData(safeUi, idx);
                     const topicDepth = resolveTopicDepthData(safeUi, idx);
-                    const topicAnims = resolveTopicAnimations(activeSubject.id, safeUi, label, {
-                      isClassicalAiArchive: isClassicalAi,
-                    });
+                    const topicExpPlate = isClassicalAi
+                      ? undefined
+                      : getExperimentPlate(activeSubject.id, safeUi, idx);
+                    const topicAtlas = getAtlasDiagramsForTopic(
+                      activeSubject.id,
+                      safeUi,
+                      idx,
+                      { isClassicalAiArchive: isClassicalAi }
+                    );
                     const matchedStepIdx = topicStepAssignments[idx];
                     const recallList = topicDepth?.checkYourself || [];
                     const showAllRecallsHere = Boolean(expandedTopicRecalls[key]);
@@ -2030,25 +1917,31 @@ export default function SemesterOneWorkspace({
                               </button>
                             )}
 
-                            {(topicAnims.length > 0 || topicData?.diagram) && (
+                            {(topicExpPlate || topicAtlas.length > 0) && (
                               <button
                                 type="button"
                                 onClick={() =>
                                   setDiagramModal({
-                                    anims: topicAnims.length > 0 ? topicAnims : undefined,
-                                    svg: topicData?.diagram
-                                      ? prepareThemedSvg(topicData.diagram.svg, label)
-                                      : undefined,
+                                    plate: topicExpPlate,
+                                    atlasDiagrams: !topicExpPlate ? topicAtlas : undefined,
                                     title: label,
-                                    caption: topicData?.diagram
-                                      ? stripFigurePrefix(topicData.diagram.caption)
-                                      : `${label} · Live animated visual`,
+                                    caption: topicExpPlate
+                                      ? `${label} · Interactive Experiment Plate`
+                                      : topicAtlas[0]?.entry.cap || `${label} · 2D Diagram Atlas`,
                                   })
                                 }
                                 className="px-2 py-0.5 text-xs font-mono border border-ink/30 rounded bg-paper hover:bg-gold/20 text-dim hover:text-ink"
-                                title="Open interactive 2D animated diagram"
+                                title={
+                                  topicExpPlate
+                                    ? 'Open Interactive Experiment Plate'
+                                    : 'Open animated 2D Atlas diagram'
+                                }
                               >
-                                {topicAnims.length > 0 ? `Live 2D (${topicAnims.length})` : '2D Diagram'}
+                                {topicExpPlate
+                                  ? 'Experiment Plate'
+                                  : topicAtlas.length > 1
+                                  ? `2D Atlas (${topicAtlas.length})`
+                                  : '2D Atlas'}
                               </button>
                             )}
 
@@ -2215,7 +2108,7 @@ export default function SemesterOneWorkspace({
 
           {/* TAB 4: EXAM (Marking Skeletons, Slips & Full-Marks Method) */}
           {Math.min(st.tab, TABS.length - 1) === 4 && (
-            <div className="space-y-4">
+            <div className="space-y-4 tab-panel-enter">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b-2 border-ink">
                 <div>
                   <h3 className="font-hand text-2xl font-bold text-ink">
@@ -2528,7 +2421,11 @@ export default function SemesterOneWorkspace({
           <div
             onClick={(e) => e.stopPropagation()}
             className={`w-full ${
-              diagramModal.anims && diagramModal.anims.length > 0 ? 'max-w-3xl' : 'max-w-lg'
+              diagramModal.plate
+                ? 'max-w-5xl'
+                : diagramModal.atlasDiagrams && diagramModal.atlasDiagrams.length > 0
+                ? 'max-w-4xl'
+                : 'max-w-lg'
             } bg-paper border-2 border-ink rounded-xl p-5 shadow-2xl space-y-3 font-sans text-ink max-h-[90vh] overflow-y-auto`}
           >
             <div className="flex items-center justify-between border-b border-dashed border-ink/30 pb-2">
@@ -2544,15 +2441,16 @@ export default function SemesterOneWorkspace({
                 ✕
               </button>
             </div>
-            {diagramModal.anims && diagramModal.anims.length > 0 && (
-              <AnimatedTopicDiagram items={diagramModal.anims} title={diagramModal.title} />
-            )}
-            {diagramModal.svg && (
-              <div
-                dangerouslySetInnerHTML={{ __html: diagramModal.svg }}
-                className="dg-themed w-full bg-paper rounded border border-ink/20 p-3 overflow-x-auto [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)] [&_svg_.t]:text-xs [&_svg_.ta]:text-xs"
-              />
-            )}
+            {diagramModal.plate && <ExperimentPlate spec={diagramModal.plate} />}
+            {!diagramModal.plate &&
+              diagramModal.atlasDiagrams &&
+              diagramModal.atlasDiagrams.length > 0 && (
+                <div className="space-y-4">
+                  {diagramModal.atlasDiagrams.map((dg) => (
+                    <Atlas2DCanvas key={dg.id} diagram={dg} />
+                  ))}
+                </div>
+              )}
             <p className="text-sm font-hand text-dim not-italic text-center">
               {diagramModal.caption}
             </p>

@@ -3,7 +3,7 @@ import SemesterOneWorkspace from '@/components/study/SemesterOneWorkspace';
 import { CANONICAL_DOMAIN } from '@/lib/routes';
 
 export const metadata: Metadata = {
-  title: 'The First Semester — Unit by Unit, in 3D · LNJPIT Chapra',
+  title: 'The First Semester',
   description:
     'Interactive 3D notebook study platform for B.Tech Mathematics & Computing (Semester I) at LNJPIT Chapra. 8 subjects, 43 units, 291 topics, KaTeX derivations, quizzes, and AI unit tutor.',
   alternates: {

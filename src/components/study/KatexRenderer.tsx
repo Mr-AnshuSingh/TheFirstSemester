@@ -312,37 +312,124 @@ export function renderSafeMarkdownAndMathHtml(rawText: string | null | undefined
     );
   }
 
-  // 4. Safe HTML escape on surrounding text
-  text = escapeHtml(text);
+  // 4. Stash code blocks ```lang\ncode\n``` before HTML escaping & line splitting
+  const htmlBlockPlaceholders: string[] = [];
+  const stashHtmlBlock = (html: string): string => {
+    const id = `___HTML_BLK_${htmlBlockPlaceholders.length}___`;
+    htmlBlockPlaceholders.push(html);
+    return id;
+  };
 
-  // 5. Code blocks ```lang\ncode\n```
-  text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, _lang, code) => {
-    return `<pre class="my-2.5 p-3 rounded-lg bg-paper2/90 border border-ink/30 font-mono text-xs overflow-x-auto text-ink"><code>${code.trim()}</code></pre>`;
+  text = text.replace(/```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+    const escapedCode = escapeHtml(code.trimEnd());
+    const langLabel = lang
+      ? `<div class="px-3 py-1 text-[11px] font-mono uppercase tracking-wider text-dim border-b border-ink/15 bg-ink/5">${escapeHtml(lang)}</div>`
+      : '';
+    return `\n${stashHtmlBlock(
+      `<div class="my-3 rounded-lg bg-paper2/90 border border-ink/25 overflow-hidden">${langLabel}<pre class="p-3 font-mono text-xs sm:text-[13px] overflow-x-auto text-ink leading-relaxed"><code>${escapedCode}</code></pre></div>`
+    )}\n`;
   });
 
+  // 5. Safe HTML escape on surrounding text
+  text = escapeHtml(text);
+
   // 6. Inline code `code`
-  text = text.replace(/`([^`\n]+)`/g, '<code class="px-1.5 py-0.5 rounded bg-ink/10 font-mono text-xs text-accentRed font-semibold">$1</code>');
+  text = text.replace(
+    /`([^`\n]+)`/g,
+    '<code class="px-1.5 py-0.5 rounded bg-ink/10 font-mono text-xs text-accentRed font-semibold">$1</code>'
+  );
 
   // 7. Headings
   text = text.replace(/^### (.*$)/gim, '<h4 class="text-base font-bold font-hand text-accentRed mt-3.5 mb-1">$1</h4>');
   text = text.replace(/^## (.*$)/gim, '<h3 class="text-lg font-bold font-hand text-ink mt-4 mb-1.5 border-b border-dashed border-ink/20 pb-0.5">$1</h3>');
   text = text.replace(/^# (.*$)/gim, '<h2 class="text-xl font-bold font-hand text-ink mt-4 mb-2">$1</h2>');
 
-  // 8. Blockquotes
-  text = text.replace(/^> (.*$)/gim, '<blockquote class="border-l-4 border-accentRed pl-3 py-1 my-2 bg-gold/10 text-ink/90 font-sans text-sm md:text-base">$1</blockquote>');
+  // 8. Horizontal rules
+  text = text.replace(/^(?:---|\*\*\*)$/gim, '<hr class="my-3 border-t border-dashed border-ink/25" />');
 
-  // 9. Bold & Italic
+  // 9. Blockquotes (escaped '>')
+  text = text.replace(/^&gt;\s?(.*$)/gim, '<blockquote class="border-l-4 border-accentRed pl-3 py-1 my-2 bg-gold/10 text-ink/90 font-sans text-sm sm:text-[15px]">$1</blockquote>');
+
+  // 10. Bold & Italic
   text = text.replace(/\*\*([^*]+)\*\*/g, '<strong class="font-bold text-ink">$1</strong>');
   text = text.replace(/\*([^*]+)\*/g, '<em class="italic text-ink/90">$1</em>');
 
-  // 10. Split lines to parse unordered & ordered lists vs paragraphs
+  // Helper to parse table cell alignment & row cells
+  const splitTableCells = (line: string): string[] => {
+    const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '');
+    return trimmed.split('|').map((c) => c.trim());
+  };
+  const isTableSeparator = (line: string): boolean =>
+    /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*(?::?-+:?\s*\|?)?\s*$/.test(line) && line.includes('-');
+
+  // 11. Split lines to parse tables, unordered & ordered lists, vs paragraphs
   const lines = text.split('\n');
   const outLines: string[] = [];
   let inUl = false;
   let inOl = false;
 
+  const closeLists = () => {
+    if (inUl) {
+      outLines.push('</ul>');
+      inUl = false;
+    }
+    if (inOl) {
+      outLines.push('</ol>');
+      inOl = false;
+    }
+  };
+
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
+
+    // Markdown table detection: header row + separator row
+    if (
+      line.includes('|') &&
+      i + 1 < lines.length &&
+      isTableSeparator(lines[i + 1])
+    ) {
+      closeLists();
+      const headers = splitTableCells(line);
+      const sepCells = splitTableCells(lines[i + 1]);
+      const aligns = sepCells.map((cell) => {
+        if (cell.startsWith(':') && cell.endsWith(':')) return 'text-center';
+        if (cell.endsWith(':')) return 'text-right';
+        return 'text-left';
+      });
+
+      const bodyRows: string[][] = [];
+      let j = i + 2;
+      while (j < lines.length && lines[j].trim().includes('|') && !lines[j].trim().startsWith('<')) {
+        bodyRows.push(splitTableCells(lines[j]));
+        j++;
+      }
+
+      const thHtml = headers
+        .map(
+          (h, idx) =>
+            `<th class="px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-ink bg-paper2 border-b border-ink/25 ${aligns[idx] || 'text-left'}">${h}</th>`
+        )
+        .join('');
+
+      const trHtml = bodyRows
+        .map(
+          (row, rIdx) =>
+            `<tr class="${rIdx % 2 === 1 ? 'bg-paper2/40' : 'bg-paper/60'} border-b border-ink/15 last:border-b-0">${headers
+              .map(
+                (_, idx) =>
+                  `<td class="px-3 py-2 text-sm text-ink/90 align-top break-words ${aligns[idx] || 'text-left'}">${row[idx] ?? ''}</td>`
+              )
+              .join('')}</tr>`
+        )
+        .join('');
+
+      outLines.push(
+        `<div class="my-3 w-full overflow-x-auto rounded-lg border border-ink/25 bg-paper shadow-sm"><table class="w-full border-collapse text-sm"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table></div>`
+      );
+      i = j - 1;
+      continue;
+    }
+
     const ulMatch = line.match(/^[\s]*[-*]\s+(.*)$/);
     const olMatch = line.match(/^[\s]*\d+\.\s+(.*)$/);
 
@@ -352,7 +439,7 @@ export function renderSafeMarkdownAndMathHtml(rawText: string | null | undefined
         inOl = false;
       }
       if (!inUl) {
-        outLines.push('<ul class="list-disc pl-5 my-2 space-y-1 font-sans text-sm md:text-base">');
+        outLines.push('<ul class="list-disc pl-5 my-2 space-y-1 font-sans text-sm sm:text-[15px]">');
         inUl = true;
       }
       outLines.push(`<li>${ulMatch[1]}</li>`);
@@ -362,35 +449,34 @@ export function renderSafeMarkdownAndMathHtml(rawText: string | null | undefined
         inUl = false;
       }
       if (!inOl) {
-        outLines.push('<ol class="list-decimal pl-5 my-2 space-y-1 font-sans text-sm md:text-base">');
+        outLines.push('<ol class="list-decimal pl-5 my-2 space-y-1 font-sans text-sm sm:text-[15px]">');
         inOl = true;
       }
       outLines.push(`<li>${olMatch[1]}</li>`);
     } else {
-      if (inUl) {
-        outLines.push('</ul>');
-        inUl = false;
-      }
-      if (inOl) {
-        outLines.push('</ol>');
-        inOl = false;
-      }
+      closeLists();
       if (!line.trim()) {
         outLines.push('');
-      } else if (line.startsWith('<h') || line.startsWith('<pre') || line.startsWith('<blockquote')) {
+      } else if (
+        line.startsWith('<h') ||
+        line.startsWith('<hr') ||
+        line.startsWith('<blockquote') ||
+        line.startsWith('___HTML_BLK_')
+      ) {
         outLines.push(line);
       } else {
-        outLines.push(`<p class="my-1.5 leading-relaxed font-sans text-sm md:text-base text-ink/90">${line}</p>`);
+        outLines.push(`<p class="my-1.5 leading-relaxed font-sans text-sm sm:text-[15px] text-ink/90">${line}</p>`);
       }
     }
   }
 
-  if (inUl) outLines.push('</ul>');
-  if (inOl) outLines.push('</ol>');
-
+  closeLists();
   text = outLines.join('\n');
 
-  // 11. Re-inject KaTeX math placeholders safely via callback (avoids $&/$1 interpolation bugs)
+  // 12. Re-inject stashed HTML code blocks & KaTeX math placeholders safely
+  for (let i = 0; i < htmlBlockPlaceholders.length; i++) {
+    text = text.replaceAll(`___HTML_BLK_${i}___`, () => htmlBlockPlaceholders[i]);
+  }
   for (let i = 0; i < mathPlaceholders.length; i++) {
     const placeholder = `${placeholderPrefix}${i}___`;
     text = text.replaceAll(placeholder, () => mathPlaceholders[i]);

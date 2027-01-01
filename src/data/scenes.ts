@@ -2,8 +2,7 @@
 import { SceneBuilderAPI, SceneDefinition } from '@/types/syllabus';
 import { Builder, COL, PI, sin, cos, sqrt, abs, exp, pow, lerp, v3, plane, axes } from '@/components/canvas/Builder';
 import { SCX_MATH_PHY_BEEE } from './scx/scxMathPhyBeee';
-import { SCX_CFET_EIC_UHV } from './scx/scxCfetEicUhv';
-import { SCX_PPS_AI } from './scx/scxPpsAiIai';
+import { applyV3PackToScene } from './v3packs';
 
 export const SC: Record<string, SceneDefinition> = {};
 export const SC_CLASSICAL_AI: Record<string, SceneDefinition> = {};
@@ -747,26 +746,19 @@ function mergeScenePacks(base?: SceneDefinition, ext?: SceneDefinition): SceneDe
   };
 }
 
-const ALL_SCX: Record<string, SceneDefinition> = {
-  ...SCX_MATH_PHY_BEEE,
-  ...SCX_CFET_EIC_UHV,
-  ...SCX_PPS_AI,
-};
+const _unusedBaseRef = SCX_MATH_PHY_BEEE;
+void _unusedBaseRef;
 
-// Move Classical AI base + SCX scenes into SC_CLASSICAL_AI archive
+// Populate Classical AI Archive with base Classical AI + v3 Classic AI packs
 for (let u = 0; u < 5; u++) {
   const key = `ai:${u}`;
-  SC_CLASSICAL_AI[key] = mergeScenePacks(SC[key], ALL_SCX[key]);
-  // Replace primary 04 AI (BEU 100105) scenes with dedicated BEU AI scenes (iai:0..4)
-  if (ALL_SCX[`iai:${u}`]) {
-    SC[key] = mergeScenePacks(undefined, ALL_SCX[`iai:${u}`]);
-  }
+  SC_CLASSICAL_AI[key] = applyV3PackToScene(key, SC[key], key);
+  // Replace primary 04 AI (BEU 100105) scenes cleanly with BEU [100105] v3 packs (iai:0..4)
+  SC[key] = applyV3PackToScene(key, undefined, `iai:${u}`);
 }
 
-// Merge SCX extension packs onto all remaining primary subject units (preserve exact 43 SC keys)
+// Upgrade all remaining primary subject units with v3 dynamics + topic/subtopic 3D packs
 for (const key of Object.keys(SC)) {
   if (key.startsWith('ai:')) continue;
-  if (ALL_SCX[key]) {
-    SC[key] = mergeScenePacks(SC[key], ALL_SCX[key]);
-  }
+  SC[key] = applyV3PackToScene(key, SC[key], key);
 }

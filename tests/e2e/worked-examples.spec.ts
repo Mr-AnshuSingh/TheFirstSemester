@@ -33,10 +33,10 @@ test.describe('Worked Examples 100% Coverage & Modal Export', () => {
     const modal = page.locator('#nmodal');
     await expect(modal).toBeVisible();
 
-    // Count all .we elements inside the modal (43 primary WORKED + 38 WORKED_EXTRA)
+    // Count all .we elements inside the modal (43 primary WORKED + 43 WORKED_EXTRA)
     const modalWorkedExamples = modal.locator('.we');
     const weCount = await modalWorkedExamples.count();
-    expect(weCount).toBe(81);
+    expect(weCount).toBe(86);
 
     // Verify specific subject worked examples are present in the handbook
     await expect(modal.locator('text=Rank of Matrix').first()).toBeVisible();

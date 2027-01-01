@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import {
   HUE,
-  UNIVERSITY_HOLIDAYS_2026,
+  UNIVERSITY_HOLIDAYS_2027,
   MNC_TIMETABLE,
   getCellForSlot,
 } from '@/data/schedule';
@@ -74,7 +74,7 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
     const dd = String(now.getDate()).padStart(2, '0');
     const todayYMD = `${yyyy}-${mm}-${dd}`;
 
-    const matchedHoliday = UNIVERSITY_HOLIDAYS_2026.find(
+    const matchedHoliday = UNIVERSITY_HOLIDAYS_2027.find(
       (h) => todayYMD >= h.startDate && todayYMD <= h.endDate
     );
 
@@ -205,7 +205,7 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
   }, [currentTime, simulationMode, simDay, simTimeMinutes, currentBranch]);
 
   const filteredHolidays = useMemo(() => {
-    return UNIVERSITY_HOLIDAYS_2026.filter((h) => {
+    return UNIVERSITY_HOLIDAYS_2027.filter((h) => {
       const matchesSearch =
         searchQuery.trim() === '' ||
         h.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -227,7 +227,7 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
     const todayYMD = `${yyyy}-${mm}-${dd}`;
 
     return (
-      UNIVERSITY_HOLIDAYS_2026.find((h) => h.startDate >= todayYMD) || UNIVERSITY_HOLIDAYS_2026[0]
+      UNIVERSITY_HOLIDAYS_2027.find((h) => h.startDate >= todayYMD) || UNIVERSITY_HOLIDAYS_2027[0]
     );
   }, [currentTime]);
 
@@ -264,9 +264,9 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
           >
             <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">
-              University Holidays 2026 ({UNIVERSITY_HOLIDAYS_2026.length})
+              University Holidays 2027 ({UNIVERSITY_HOLIDAYS_2027.length})
             </span>
-            <span className="sm:hidden">Holidays ({UNIVERSITY_HOLIDAYS_2026.length})</span>
+            <span className="sm:hidden">Holidays ({UNIVERSITY_HOLIDAYS_2027.length})</span>
           </button>
         </div>
 
@@ -313,7 +313,7 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
 
       {/* TAB 1: WEEKLY TIMETABLE & RUNNING CLASSES */}
       {activeTab === 'timetable' && (
-        <div className="space-y-4">
+        <div className="space-y-4 tab-panel-enter">
           {/* LIVE CLASS STATUS BANNER */}
           <div
             data-testid="live-class-banner"
@@ -712,20 +712,20 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
         </div>
       )}
 
-      {/* TAB 2: 2026 UNIVERSITY HOLIDAY CALENDAR */}
+      {/* TAB 2: 2027 UNIVERSITY HOLIDAY CALENDAR */}
       {activeTab === 'holidays' && (
-        <div className="space-y-4">
+        <div className="space-y-4 tab-panel-enter">
           <div className="p-3.5 bg-paper rounded-lg border-[1.5px] border-ink shadow-sketchy">
             <div className="flex items-start justify-between gap-3 flex-wrap">
               <div>
                 <span className="text-xs font-bold tracking-[0.14em] uppercase text-accentRed font-mono block">
-                  OFFICIAL NOTIFICATION · 2026 CALENDAR
+                  OFFICIAL NOTIFICATION · 2027 CALENDAR
                 </span>
                 <h2 className="font-hand text-2xl font-bold text-ink mt-0.5">
-                  विश्वविद्यालय · अवकाश-तालिका २०२६
+                  विश्वविद्यालय · अवकाश-तालिका २०२७ (2027)
                 </h2>
                 <p className="text-xs text-dim font-sans mt-0.5">
-                  राजकीय अभियंत्रण महाविद्यालयों के शिक्षकों एवं छात्र-छात्राओं हेतु वर्ष २०२६ के लिए अवकाश-तालिका (ज्ञापांक: 1029 / 2025)
+                  बिहार के विश्वविद्यालयों एवं महाविद्यालयों के शिक्षकों एवं शिक्षकेत्तर कर्मियों हेतु वर्ष 2027 की अवकाश-तालिका · राज्यपाल सचिवालय, बिहार (अधिसूचना दिनांक: 27-11-26)
                 </p>
               </div>
 
@@ -777,6 +777,7 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
                 ['04', 'Apr'],
                 ['05', 'May'],
                 ['06', 'Jun'],
+                ['07', 'Jul'],
                 ['08', 'Aug'],
                 ['09', 'Sep'],
                 ['10', 'Oct'],
@@ -850,7 +851,7 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
                     कुल अवकाश के कुल दिनों की संख्या (Total University Holidays):
                   </td>
                   <td className="p-2.5 text-center font-mono text-accentRed font-bold text-sm">
-                    67 + 08 रविवार
+                    59 दिन (53 excl. रविवार)
                   </td>
                 </tr>
               </tfoot>
@@ -859,13 +860,20 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
 
           <div className="p-3 bg-paper rounded border border-dashed border-ink/30 text-xs font-sans text-dim space-y-1">
             <p>
-              <strong>टिप्पणी:</strong>
+              <strong>टिप्पणी (Notes):</strong>
             </p>
             <p>
-              1. मुस्लिम त्योहारों में चाँद के दृष्टिगोचर होने के अनुसार अवकाश की तिथि में तत्संबंधी सरकारी आदेशानुसार परिवर्तन हो सकता है।
+              1. <strong>ग्रीष्मावकाश (Summer Vacation — teachers only):</strong> 30 दिन (27 May to 25 June 2027).
             </p>
-            <p>2. अतिरिक्त अवकाश सरकारी आदेशानुसार देय होगा।</p>
-            <p className="pt-1 text-xs font-mono text-ink">आदेशानुसार: कुलसचिव, विश्वविद्यालय प्रशासन</p>
+            <p>
+              2. <strong>कुल अवकाश दिन (Total holiday days):</strong> 59 (including Sundays) / 53 (excluding Sundays).
+            </p>
+            <p>
+              3. चाँद दिखाई देने के अनुसार <code>*</code> चिह्नित मुस्लिम त्योहारों के अवकाश की तिथि में परिवर्तन हो सकता है।
+            </p>
+            <p className="pt-1 text-xs font-mono text-ink">
+              हस्ताक्षरित: रचना पाटिल, राज्यपाल के सचिव · राज्यपाल सचिवालय, बिहार (दिनांक: 27-11-26)
+            </p>
           </div>
         </div>
       )}

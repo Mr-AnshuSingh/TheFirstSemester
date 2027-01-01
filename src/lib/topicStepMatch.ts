@@ -70,22 +70,37 @@ function scoreTopicStepPair(topicTitle: string, step: SceneStep): number {
 }
 
 /**
- * Strictly maps distinct 3D scene steps (SC[unit].steps) 1-to-1 to their
- * single best-matching unit topic. Topics without a genuine matching 3D diagram
- * receive `null` (displayed honestly as coming soon / 2D sketch only).
+ * Maps up to `maxPerTopic` (2–3) genuine 3D scene steps from `SC[unit].steps` to each
+ * unit topic. Prefers explicit `step.tp` mappings from the v3 packs and supplements with
+ * non-duplicate base/keyword matches where genuine overlap exists (never forcing unrelated diagrams).
  */
-export function assignStepsToTopics(
+export function assignMultiStepsToTopics(
   topics: string[],
-  steps: SceneStep[]
-): (number | null)[] {
-  const result: (number | null)[] = topics.map(() => null);
+  steps: SceneStep[],
+  maxPerTopic = 3
+): number[][] {
+  const result: number[][] = topics.map(() => []);
   if (!topics.length || !steps.length) return result;
 
+  const usedSteps = new Set<number>();
+
+  // 1. Attach explicit v3 pack topic assignments (`tp`) first
+  for (let sIdx = 0; sIdx < steps.length; sIdx++) {
+    const tp = steps[sIdx].tp;
+    if (typeof tp === 'number' && tp >= 0 && tp < topics.length) {
+      if (result[tp].length < maxPerTopic) {
+        result[tp].push(sIdx);
+      }
+      usedSteps.add(sIdx);
+    }
+  }
+
+  // 2. Assign remaining base SC steps (steps without `tp`) to their best matching topic (when < maxPerTopic)
   type Candidate = { tIdx: number; sIdx: number; score: number };
   const candidates: Candidate[] = [];
-
   for (let tIdx = 0; tIdx < topics.length; tIdx++) {
     for (let sIdx = 0; sIdx < steps.length; sIdx++) {
+      if (usedSteps.has(sIdx)) continue;
       const score = scoreTopicStepPair(topics[tIdx], steps[sIdx]);
       if (score >= 5) {
         candidates.push({ tIdx, sIdx, score });
@@ -99,36 +114,59 @@ export function assignStepsToTopics(
     return a.tIdx - b.tIdx;
   });
 
-  const usedTopics = new Set<number>();
-  const usedSteps = new Set<number>();
-
+  // Pass 2a: Prioritize topics that don't yet have any diagram
   for (const c of candidates) {
-    if (!usedTopics.has(c.tIdx) && !usedSteps.has(c.sIdx)) {
-      result[c.tIdx] = c.sIdx;
-      usedTopics.add(c.tIdx);
+    if (usedSteps.has(c.sIdx)) continue;
+    if (result[c.tIdx].length === 0) {
+      result[c.tIdx].push(c.sIdx);
       usedSteps.add(c.sIdx);
     }
   }
 
-  // Guarantee at least one topic hosts the unit's 3D model when no topic clears score >= 4
-  if (usedTopics.size === 0) {
-    let bestT = 0;
-    let bestS = 0;
-    let bestScore = -1;
-    for (let tIdx = 0; tIdx < topics.length; tIdx++) {
-      for (let sIdx = 0; sIdx < steps.length; sIdx++) {
-        const sc = scoreTopicStepPair(topics[tIdx], steps[sIdx]);
-        if (sc > bestScore) {
-          bestScore = sc;
-          bestT = tIdx;
-          bestS = sIdx;
-        }
+  // Pass 2b: Attach remaining matching base steps to topics under maxPerTopic
+  for (const c of candidates) {
+    if (usedSteps.has(c.sIdx)) continue;
+    if (result[c.tIdx].length < maxPerTopic) {
+      result[c.tIdx].push(c.sIdx);
+      usedSteps.add(c.sIdx);
+    }
+  }
+
+  // 3. For any topic still empty, allow one high-confidence keyword match without forcing weak ones
+  for (let tIdx = 0; tIdx < topics.length; tIdx++) {
+    if (result[tIdx].length > 0) continue;
+    let bestS = -1;
+    let bestScore = 0;
+    for (let sIdx = 0; sIdx < steps.length; sIdx++) {
+      const sc = scoreTopicStepPair(topics[tIdx], steps[sIdx]);
+      if (sc > bestScore) {
+        bestScore = sc;
+        bestS = sIdx;
       }
     }
-    result[bestT] = bestS;
+    if (bestS !== -1 && bestScore >= 7) {
+      result[tIdx].push(bestS);
+    }
+  }
+
+  // Guarantee at least one topic hosts the unit's 3D model when no topic matched at all
+  if (result.every((arr) => arr.length === 0)) {
+    result[0].push(0);
   }
 
   return result;
+}
+
+/**
+ * Primary step assignment per topic (used for default docking & deep-links).
+ */
+export function assignStepsToTopics(
+  topics: string[],
+  steps: SceneStep[]
+): (number | null)[] {
+  return assignMultiStepsToTopics(topics, steps, 3).map((arr) =>
+    arr.length > 0 ? arr[0] : null
+  );
 }
 
 /**

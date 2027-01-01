@@ -764,6 +764,14 @@ export const EndsemHubClient: React.FC = () => {
                         />
                       </div>
                     )}
+                    <div className="no-print pt-1">
+                      <Link
+                        href={`${buildUnitDeepLink(5, 'notes')}#notes-topic-${item.tIdx}`}
+                        className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-accentRed hover:underline"
+                      >
+                        <span>Open Interactive Plate →</span>
+                      </Link>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -784,6 +792,14 @@ export const EndsemHubClient: React.FC = () => {
                     <p className="text-xs text-accentTeal font-medium">
                       <strong>Viva Tip:</strong> {exp.vivaTip}
                     </p>
+                    <div className="no-print pt-1">
+                      <Link
+                        href={buildUnitDeepLink(exp.unitIndex, 'notes')}
+                        className="inline-flex items-center gap-1 text-[11px] font-mono font-bold text-accentRed hover:underline"
+                      >
+                        <span>Open Experiment Plate →</span>
+                      </Link>
+                    </div>
                   </div>
                 ))}
               </div>

@@ -2,10 +2,11 @@
 
 import React from 'react';
 import { Subject } from '@/types/syllabus';
-import { SC } from '@/data/scenes';
 import { WORKED } from '@/data/worked';
 import { WORKED_EXTRA } from '@/data/workedExtra';
 import { getTopicContent } from '@/data/topicContent';
+import { getAtlasDiagramsForTopic } from '@/data/atlas2d';
+import { Atlas2DThumbnailCanvas } from './Atlas2DCanvas';
 import { KatexText } from './KatexRenderer';
 import { useModalA11y } from './useModalA11y';
 
@@ -29,7 +30,6 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
     subjects.forEach((s) => {
       t += `\n## ${s.num}. ${s.name} (${s.code}, ${s.cr} credits, ${s.fac})\n${s.tag}\n${s.why}\n`;
       s.units.forEach((u, i) => {
-        const sc = SC[`${s.id}:${i}`];
         const W = WORKED[`${s.id}:${i}`];
         const W2 = WORKED_EXTRA[`${s.id}:${i}`];
         const unitLabel =
@@ -54,12 +54,7 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
               return line;
             })
             .join('\n') +
-          `\n\nIn simple English: ${u.s}\n`;
-        if (sc)
-          t +=
-            '\nStep by step:\n' +
-            sc.steps.map((p, k) => `  ${k + 1}. ${p.t}: ${p.d}`).join('\n') +
-            '\n';
+          `\n\nUnit Concept Overview: ${u.s}\n`;
         if (W) t += '\nWorked example 1: ' + strip(W) + '\n';
         if (W2) t += '\nWorked example 2: ' + strip(W2) + '\n';
         t += '\nKey moves:\n' + u.k.map((k) => '  * ' + k).join('\n') + '\n';
@@ -94,7 +89,7 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
           <div>
             <h2>All notes</h2>
             <p className="text-sm text-dim mt-1.5">
-              Generated from your syllabus: simple-English notes, step-by-step explanations, worked examples, key formulas and exam traps for every unit.
+              Generated from your syllabus: core concept overviews, topic derivations, worked examples, key formulas and exam traps for every unit.
             </p>
           </div>
           <div className="flex gap-2 flex-wrap">
@@ -121,7 +116,6 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
               <b>{s.tag}</b> {s.why}
             </p>
             {s.units.map((un, u) => {
-              const sc = SC[`${s.id}:${u}`];
               const W = WORKED[`${s.id}:${u}`];
               const W2 = WORKED_EXTRA[`${s.id}:${u}`];
               return (
@@ -146,20 +140,8 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
                       )
                     )}
                   </ul>
-                  <p className="nl">In simple English</p>
+                  <p className="nl">Unit Concept Overview</p>
                   <p>{un.s}</p>
-                  {sc?.steps && (
-                    <>
-                      <p className="nl">How it works, step by step</p>
-                      <ol className="nst">
-                        {sc.steps.map((p, pi) => (
-                          <li key={pi}>
-                            <b>{p.t}.</b> {p.d}
-                          </li>
-                        ))}
-                      </ol>
-                    </>
-                  )}
                   {(W || W2) && (
                     <>
                       <p className="nl">Worked examples</p>
@@ -192,6 +174,9 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
                           if (!tc) return null;
                           const isStar = t.startsWith('★');
                           const tClean = isStar ? t.slice(1).trim() : t;
+                          const atlasDiagrams = getAtlasDiagramsForTopic(s.id, u, ti, {
+                            isClassicalAiArchive: s.code === '100105-ARCHIVE',
+                          });
                           return (
                             <div key={ti} className="p-3 bg-paper2 rounded border border-rule/60 text-sm break-inside-avoid">
                               <div className="flex items-center gap-2 font-bold text-sm text-ink border-b border-rule/40 pb-1 mb-2">
@@ -218,15 +203,16 @@ export const AllNotesModal: React.FC<AllNotesModalProps> = ({ open, subjects, on
                                   </ol>
                                 </div>
                               )}
-                              {tc.diagram && (
+                              {atlasDiagrams.length > 0 && (
                                 <div className="my-2 p-2 bg-paper rounded border border-rule/40 flex flex-col items-center">
-                                  <div
-                                    className="w-full max-w-[340px] [&_svg]:w-full [&_svg]:h-auto text-ink"
-                                    dangerouslySetInnerHTML={{ __html: tc.diagram.svg }}
-                                  />
-                                  <div className="text-xs text-dim mt-1 font-medium">
-                                    {tc.diagram.caption.replace(/^Figure\s+\d+(?:\.\d+)?\s*:\s*/i, '')}
+                                  <div className="w-full max-w-[340px] aspect-[16/10] rounded overflow-hidden border border-rule/30 bg-paper2">
+                                    <Atlas2DThumbnailCanvas diagram={atlasDiagrams[0]} />
                                   </div>
+                                  {(atlasDiagrams[0].entry.cap || atlasDiagrams[0].entry.fm) && (
+                                    <div className="text-xs text-dim mt-1 font-medium text-center">
+                                      {atlasDiagrams[0].entry.cap || atlasDiagrams[0].entry.fm}
+                                    </div>
+                                  )}
                                 </div>
                               )}
                               {tc.examAnswer && tc.examAnswer.length > 0 && (

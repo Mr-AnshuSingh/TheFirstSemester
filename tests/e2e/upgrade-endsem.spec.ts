@@ -15,8 +15,11 @@ test.describe('Semester Upgrade & End-Sem Hub Verification', () => {
     await expect(content).not.toContainText('Exam Revision Notes');
     await expect(content).not.toContainText('marking scheme');
 
-    // Live animated 2D canvas renders in Notes
-    await expect(page.locator('[data-testid="notes-2d-diagram-0"] canvas')).toBeVisible();
+    // Live animated 2D Atlas canvases (3 subtopic diagrams) render cleanly; legacy AnimatedTopicDiagram removed
+    const notesDiagrams = page.locator('[data-testid="notes-2d-diagram-0"] canvas');
+    await expect(notesDiagrams.first()).toBeVisible();
+    expect(await notesDiagrams.count()).toBe(3);
+    await expect(page.locator('[data-testid="animated-2d-diagram"]')).toHaveCount(0);
 
     // Toggle Classical AI Archive cleanly and switch back to BEU [100105]
     const switcher = page.getByTestId('ai-curriculum-switcher');

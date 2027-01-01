@@ -71,6 +71,14 @@ export function buildSceneForRender(scene: SceneDefinition): {
   return { stat: b.items, dyns: b.dyns };
 }
 
+export interface AutoFitState {
+  fit?: number;
+  ox?: number;
+  oy?: number;
+  lastStep?: number;
+  lastScene?: SceneDefinition;
+}
+
 export interface RenderSceneFrameParams {
   ctx: CanvasRenderingContext2D;
   W: number;
@@ -90,6 +98,9 @@ export interface RenderSceneFrameParams {
   idle: number;
   fade: number;
   params: Record<string, number>;
+  fitState?: AutoFitState;
+  topClearance?: number;
+  bottomClearance?: number;
 }
 
 export function renderSceneFrame({
@@ -111,8 +122,11 @@ export function renderSceneFrame({
   idle,
   fade,
   params,
+  fitState,
+  topClearance = 10,
+  bottomClearance = 10,
 }: RenderSceneFrameParams): void {
-  const unit = Math.min(W / 14.5, H / 9.2) * zoom;
+  const ub = Math.min(W / 14.5, H / 9.2);
   const sway = idle > 2.2 ? 0.2 * sin((idle - 2.2) * 0.5) : 0;
   const yw = yaw + sway;
   const cy = cos(yw);
@@ -120,7 +134,7 @@ export function renderSceneFrame({
   const cp = cos(pitch);
   const sp = sin(pitch);
 
-  const proj = (p: Vec3): [number, number, number, number] => {
+  const relProj = (p: Vec3): [number, number, number, number] => {
     const x = p[0];
     const y = p[1] - (scene.cam?.cy || 0);
     const z = p[2];
@@ -131,7 +145,7 @@ export function renderSceneFrame({
     const D = 18;
     const dep = D - z2;
     const sc = D / Math.max(2, dep);
-    return [W / 2 + x1 * sc * unit, H / 2 - ofsY - y2 * sc * unit, dep, sc];
+    return [x1 * sc, y2 * sc, dep, sc];
   };
 
   const rough = (pts: number[][], seed: number, amp: number): [number, number][] => {
@@ -197,6 +211,9 @@ export function renderSceneFrame({
     ctx.setLineDash([]);
   };
 
+  let curUnit = ub * zoom;
+  const solo = !!(scene.steps[step] && scene.steps[step].solo);
+
   const drawItem = (e: ProjectedEntity, lite: boolean) => {
     const it = e.it;
     const o = it.o;
@@ -242,7 +259,7 @@ export function renderSceneFrame({
       }
     } else if (it.k === 'D') {
       const sc = pp[0][3];
-      const r = Math.max(3, (it.r || 3) * sc * unit);
+      const r = Math.max(3, (it.r || 3) * sc * curUnit);
       const f = resolveCanvasColor(o.f, pal, 'ink');
       ctx.fillStyle = f;
       ctx.globalAlpha *= 0.88;
@@ -271,18 +288,22 @@ export function renderSceneFrame({
 
   const rawItems: PrimitiveItem[] = [];
   for (const it of stat) {
-    if (it.only ? it.step === step : it.step <= step) {
+    if (solo ? it.step === step : it.only ? it.step === step : it.step <= step) {
       rawItems.push(it);
     }
   }
   if (dyns.length > 0) {
     for (const d of dyns) {
-      if (!(d.only ? d.step === step : d.step <= step)) continue;
+      if (!(solo ? d.step === step : d.only ? d.step === step : d.step <= step)) continue;
       const dB = new Builder(scene.steps);
       dB.idBase = 10000 + d.step * 500;
       dB.step = d.step;
       dB.only = d.only;
-      d.fn(time, dB, params);
+      try {
+        d.fn(time, dB, params);
+      } catch {
+        // Keep static step primitives visible even if a dynamic callback throws
+      }
       for (const it of dB.items) {
         it.step = d.step;
         it.only = d.only;
@@ -296,13 +317,104 @@ export function renderSceneFrame({
   const texts: ProjectedEntity[] = [];
 
   for (const it of rawItems) {
-    const pp = it.pts.map((p) => proj(p));
+    const pp = it.pts.map((p) => relProj(p));
     let d = 0;
     for (const p of pp) d += p[2];
     d /= pp.length || 1;
     const e: ProjectedEntity = { it, pp, d };
     if (it.k === 'T') texts.push(e);
     else list.push(e);
+  }
+
+  // Auto-fit & center diagram bounding box inside safe drawable canvas band
+  const ents = list.concat(texts);
+  const tsBase = Math.max(0.85, Math.min(1.25, Math.sqrt(zoom))) * Math.min(1, Math.max(0.6, W / 760));
+  let x0 = 1e9;
+  let x1 = -1e9;
+  let y0 = 1e9;
+  let y1 = -1e9;
+  for (const e of ents) {
+    const it = e.it;
+    const pp = e.pp;
+    if (it.k === 'T' && pp[0]) {
+      const o = it.o;
+      const sz = (o.sz || 19) * tsBase;
+      const w = (it.str || '').length * sz * 0.46;
+      const hh = sz * 0.95;
+      let cx = pp[0][0] * ub + (o.dx || 0);
+      const cyy = -pp[0][1] * ub + (o.dy || 0);
+      if (o.a === 'left') cx += w / 2;
+      else if (o.a === 'right') cx -= w / 2;
+      x0 = Math.min(x0, cx - w / 2);
+      x1 = Math.max(x1, cx + w / 2);
+      y0 = Math.min(y0, cyy - hh / 2);
+      y1 = Math.max(y1, cyy + hh / 2);
+    } else {
+      for (const q of pp) {
+        const px = q[0] * ub;
+        const py = -q[1] * ub;
+        x0 = Math.min(x0, px);
+        x1 = Math.max(x1, px);
+        y0 = Math.min(y0, py);
+        y1 = Math.max(y1, py);
+      }
+    }
+  }
+
+  const bandTop = Math.max(6, topClearance);
+  const bandBot = Math.max(bandTop + 60, H - Math.max(6, bottomClearance));
+  let targetFit = 1;
+  let targetOx = 0;
+  let targetOy = ofsY;
+  if (x1 > x0) {
+    const pad = Math.min(14, Math.max(8, Math.min(W, H) * 0.03));
+    const bw = x1 - x0;
+    const bh = y1 - y0;
+    const rawFit = Math.min(
+      (bandBot - bandTop - 2 * pad) / Math.max(36, bh),
+      (W - 2 * pad) / Math.max(36, bw)
+    );
+    targetFit = Math.max(0.52, Math.min(W < 600 ? 1.38 : 1.34, rawFit));
+    const cxBox = (x0 + x1) / 2;
+    const cyBox = (y0 + y1) / 2;
+    const targetMidY = (bandTop + bandBot) / 2;
+    targetOx = -cxBox * targetFit;
+    targetOy = H / 2 + cyBox * targetFit - targetMidY + ofsY;
+  }
+
+  let curFit = targetFit;
+  let curOx = targetOx;
+  let curOy = targetOy;
+  if (fitState) {
+    const stepOrSceneChanged =
+      fitState.lastStep !== step ||
+      fitState.lastScene !== scene ||
+      fitState.fit === undefined ||
+      !isFinite(fitState.fit);
+    if (stepOrSceneChanged) {
+      fitState.fit = targetFit;
+      fitState.ox = targetOx;
+      fitState.oy = targetOy;
+      fitState.lastStep = step;
+      fitState.lastScene = scene;
+    } else {
+      fitState.fit = (fitState.fit ?? targetFit) + (targetFit - (fitState.fit ?? targetFit)) * 0.22;
+      fitState.ox = (fitState.ox ?? targetOx) + (targetOx - (fitState.ox ?? targetOx)) * 0.22;
+      fitState.oy = (fitState.oy ?? targetOy) + (targetOy - (fitState.oy ?? targetOy)) * 0.22;
+    }
+    curFit = fitState.fit;
+    curOx = fitState.ox;
+    curOy = fitState.oy;
+  }
+
+  curUnit = ub * zoom * curFit;
+  for (const e of ents) {
+    e.pp = e.pp.map((q) => [
+      W / 2 + curOx + q[0] * curUnit,
+      H / 2 - curOy - q[1] * curUnit,
+      q[2],
+      q[3],
+    ]);
   }
 
   list.sort((a, b) => b.d - a.d);
@@ -323,7 +435,7 @@ export function renderSceneFrame({
     sz: number;
   }
   const textLabels: TextLabelLayout[] = [];
-  const zs = Math.max(0.85, Math.min(1.25, Math.sqrt(zoom))) * Math.min(1, Math.max(0.6, W / 760));
+  const zs = tsBase * Math.pow(curFit, 0.55);
   for (const e of texts) {
     if (e.pp[0]) {
       const pt = e.pp[0];

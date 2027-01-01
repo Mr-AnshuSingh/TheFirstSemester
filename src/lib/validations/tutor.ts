@@ -26,6 +26,13 @@ export const tutorTurnSchema = z.object({
     .max(2000, 'Turn text exceeds limit of 2000 characters'),
 });
 
+export const tutorPreferencesSchema = z.object({
+  language: z.enum(['auto', 'english', 'hindi', 'hinglish']).optional(),
+  depth: z.enum(['auto', 'quick', 'simple', 'detailed', 'advanced', 'exam']).optional(),
+  style: z.enum(['auto', 'paragraphs', 'bullets', 'table', 'formulas', 'notes']).optional(),
+  visuals: z.enum(['auto', 'with_visuals', 'text_only']).optional(),
+});
+
 export const tutorRequestSchema = z.object({
   subjectId: z.enum(VALID_SUBJECT_IDS),
   unitIndex: z
@@ -52,6 +59,8 @@ export const tutorRequestSchema = z.object({
     .array(tutorTurnSchema)
     .max(6, 'History cannot exceed 6 turns')
     .optional(),
+  // Optional user learning & formatting preferences
+  preferences: tutorPreferencesSchema.optional(),
   // Accepted for backward compatibility but ignored completely
   topicIndex: z.number().int().optional(),
   stepIndex: z.number().int().optional(),

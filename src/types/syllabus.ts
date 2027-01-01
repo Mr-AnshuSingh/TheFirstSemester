@@ -60,6 +60,10 @@ export interface SceneStep {
   d: string;
   /** Whether items in this step are rendered exclusively during this step */
   only?: boolean;
+  /** Whether only this step's items are rendered (hiding accumulated earlier steps) */
+  solo?: boolean;
+  /** Optional explicit 0-based topic index within the unit */
+  tp?: number;
 }
 
 export interface CameraConfig {
@@ -218,6 +222,11 @@ export interface TutorResponsePayload {
     unitNumber: number;
     unitTitle: string;
     activeStepTitle?: string;
+  };
+  appliedFormat?: {
+    language: string;
+    depth: string;
+    style: string;
   };
   markingSchemeSteps?: string[];
   formulaHighlight?: string[];

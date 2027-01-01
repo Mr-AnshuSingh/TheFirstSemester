@@ -82,7 +82,8 @@ export const AI_UNIT1_TOPICS: Record<string, TopicContent> = {
   },
   'ai:1:2': {
     explain: [
-      'When no human has labeled the dataset beforehand, Clustering groups items that sit close together in measurements—like grouping soil moisture profiles or motor vibration signatures (TSO 2c).',
+      'When no human has labeled the dataset beforehand, Clustering groups items that sit close together in feature measurements—such as grouping campus soil moisture zones or separating normal motor vibrations from worn-bearing signatures (TSO 2c).',
+      'Engineers first plot and inspect the discovered groups physically before assigning operational maintenance labels.',
     ],
     definition:
       'Clustering is an unsupervised task that partitions unlabeled observations into natural groups based on feature similarity.',
@@ -109,7 +110,8 @@ export const AI_UNIT1_TOPICS: Record<string, TopicContent> = {
   },
   'ai:1:3': {
     explain: [
-      'Long before deep neural nets, Decision Trees mirror how engineers think with visual if-else flowcharts: test one measurable condition at a node, branch left or right, and reach a clear verdict (TSO 2d).',
+      'Long before deep neural nets, Decision Trees mirror how engineers read troubleshooting flowcharts: test one measurable condition at a node, follow Yes or No branches cleanly, and arrive at a transparent verdict (TSO 2d).',
+      'Because every path is readable step by step, supervisors can audit why a tree triggered an alert without guesswork.',
     ],
     definition:
       'A Decision Tree models multi-step decisions as a flowchart of threshold tests leading from root conditions to transparent leaf outcomes.',
@@ -171,7 +173,8 @@ export const AI_UNIT1_TOPICS: Record<string, TopicContent> = {
   },
   'ai:1:5': {
     explain: [
-      'Too simple a model (Underfitting) misses the real trend entirely; too complex a curve (Overfitting) zigzags through every stray noise point. Balanced complexity captures the clean relationship.',
+      'Too rigid a rule (Underfitting) misses the real relationship completely, whereas an overly flexible curve (Overfitting) zigzags through every random measurement glitch in training data.',
+      'Engineers monitor validation error on unseen splits to select balanced model complexity that generalizes smoothly on field readings.',
     ],
     definition:
       'Model complexity must balance Underfitting (high bias, too rigid to capture pattern) against Overfitting (high variance, fitting noise).',
@@ -234,7 +237,8 @@ export const AI_UNIT1_TOPICS: Record<string, TopicContent> = {
   },
   'ai:1:7': {
     explain: [
-      'Tuning an alarm threshold trades False Alarms against Missed Dangers. In cancer screening or railway fracture monitoring, missing danger is unacceptable—so engineers prioritize high Recall and verify alerts visually.',
+      'Tuning an alarm cutoff always trades nuisance False Alarms against hazardous Missed Dangers. In cancer screening, bridge cracking, or railway axle monitoring, missing an actual fault carries far higher human and financial cost than checking a false alert.',
+      'Engineers therefore tune alerts for high Recall first and pair them with rapid human or secondary-sensor confirmation.',
     ],
     definition:
       'Threshold tuning balances inspection cost (False Alarms) against safety severity (Missed Dangers) according to real-world consequences.',

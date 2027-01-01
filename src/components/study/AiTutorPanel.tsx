@@ -3,8 +3,22 @@
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { Subject, SceneStep, TutorResponsePayload } from '@/types/syllabus';
 import { buildUnitContext, buildOfflineTutorAnswer } from '@/lib/tutorContext';
-import { getTopicContent } from '@/data/topicContent';
-import { SafeMarkdownText, KatexText } from './KatexRenderer';
+import { getSubjectSectionProfile } from '@/lib/subjectFormats';
+import { getAtlasDiagramsForUnit, AtlasDiagramRef } from '@/data/atlas2d';
+import { Atlas2DCanvas, Atlas2DThumbnailCanvas } from './Atlas2DCanvas';
+import {
+  DEFAULT_TUTOR_PREFERENCES,
+  hasCustomTutorPreferences,
+  sanitizeTutorPreferences,
+  TUTOR_PREFS_STORAGE_KEY,
+  TutorDepth,
+  TutorFormatStyle,
+  TutorLanguage,
+  TutorPreferences,
+  TutorVisualMode,
+} from '@/lib/tutorPreferences';
+import { KatexText } from './KatexRenderer';
+import { TutorRichContent } from './TutorRichContent';
 import {
   GraduationCap,
   Camera,
@@ -24,6 +38,7 @@ import {
   Square,
   RotateCcw,
   Bookmark,
+  SlidersHorizontal,
   Maximize2,
 } from 'lucide-react';
 
@@ -54,20 +69,6 @@ const MAX_RAW_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB raw limit
 const TUTOR_THREADS_STORAGE_KEY = 'thefirstsemester.ai_tutor_threads.v1';
 const MAX_STORED_MESSAGES_PER_UNIT = 20;
 
-function prepareThemedDiagramSvg(rawSvg: string, fallbackTitle: string): string {
-  let svg = rawSvg;
-  if (!svg.includes('id="ar"') && !svg.includes("id='ar'")) {
-    svg = svg.replace(
-      /<svg\b([^>]*)>/i,
-      `<svg $1><defs><marker id="ar" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1.5 L 8 5 L 0 8.5 z" style="fill:var(--ink);stroke:none"/></marker></defs>`
-    );
-  }
-  if (!svg.includes('aria-label')) {
-    svg = svg.replace('<svg ', `<svg aria-label="${fallbackTitle.replace(/"/g, '&quot;')} diagram" `);
-  }
-  return svg;
-}
-
 export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   subject,
   unitIndex,
@@ -90,10 +91,13 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [savedNoteId, setSavedNoteId] = useState<string | null>(null);
   const [unitMenuOpen, setUnitMenuOpen] = useState(false);
-  const [showAllDiagrams, setShowAllDiagrams] = useState(false);
-  const [diagramModal, setDiagramModal] = useState<{ svg: string; title: string; caption: string } | null>(null);
   const [showHistory, setShowHistory] = useState<boolean>(true);
   const [threadsHydrated, setThreadsHydrated] = useState<boolean>(false);
+  const [preferences, setPreferences] = useState<TutorPreferences>(DEFAULT_TUTOR_PREFERENCES);
+  const [prefsHydrated, setPrefsHydrated] = useState<boolean>(false);
+  const [showAllDiagrams, setShowAllDiagrams] = useState(false);
+  const [diagramModal, setDiagramModal] = useState<AtlasDiagramRef | null>(null);
+  const [showPrefs, setShowPrefs] = useState<boolean>(false);
 
   // Camera & live scanner states
   const [showCameraModal, setShowCameraModal] = useState(false);
@@ -141,7 +145,29 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     } finally {
       setThreadsHydrated(true);
     }
+
+    try {
+      const rawPrefs = window.localStorage.getItem(TUTOR_PREFS_STORAGE_KEY);
+      if (rawPrefs) {
+        const parsedPrefs = JSON.parse(rawPrefs) as Partial<TutorPreferences>;
+        setPreferences(sanitizeTutorPreferences(parsedPrefs));
+      }
+    } catch {
+      // Ignore storage read/parse errors
+    } finally {
+      setPrefsHydrated(true);
+    }
   }, []);
+
+  // Persist user tutor preferences cleanly
+  useEffect(() => {
+    if (!prefsHydrated) return;
+    try {
+      window.localStorage.setItem(TUTOR_PREFS_STORAGE_KEY, JSON.stringify(preferences));
+    } catch {
+      // Ignore quota errors cleanly
+    }
+  }, [preferences, prefsHydrated]);
 
   // Persist lightweight text threads only after hydration render settles (avoids overwriting with {} on remount)
   useEffect(() => {
@@ -164,22 +190,14 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
   // Active unit messages
   const currentMessages = useMemo(() => threads[unitKey] || [], [threads, unitKey]);
 
-  // Current unit diagrams from topicContent in syllabus order
-  const unitDiagrams = useMemo(() => {
-    const list: { topicTitle: string; topicIndex: number; svg: string; caption: string }[] = [];
-    unit.topics.forEach((topicStr, tIdx) => {
-      const tc = getTopicContent(subject.id, unitIndex, tIdx);
-      if (tc?.diagram?.svg) {
-        list.push({
-          topicTitle: topicStr.replace(/^★\s*/, ''),
-          topicIndex: tIdx,
-          svg: tc.diagram.svg,
-          caption: tc.diagram.caption || topicStr,
-        });
-      }
-    });
-    return list;
-  }, [subject.id, unitIndex, unit.topics]);
+  // Unit-level 2D Atlas diagrams for quick preview thumbnails
+  const unitDiagrams = useMemo(
+    () =>
+      getAtlasDiagramsForUnit(subject.id, unitIndex, {
+        isClassicalAiArchive: subject.code === '100105-ARCHIVE',
+      }),
+    [subject.id, subject.code, unitIndex]
+  );
 
   // Client-side image compression: max 1600px width/height, 0.8 JPEG quality
   const compressImageFile = useCallback((file: File): Promise<string> => {
@@ -506,7 +524,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           ? `Lab Set ${targetUnitIndex + 1}`
           : `Unit ${targetUnitIndex + 1}`;
       const ans = unitCtx
-        ? buildOfflineTutorAnswer(unitCtx, finalQuestion)
+        ? buildOfflineTutorAnswer(unitCtx, finalQuestion, preferences)
         : `### Academic Syllabus Solution\n${fallbackLabel}: ${targetUnit.t}\n\n${targetUnit.s}`;
       return {
         answer: ans,
@@ -537,6 +555,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           unitIndex: targetUnitIndex,
           stepIndex,
           question: finalQuestion,
+          preferences,
           ...(historyTurns.length > 0 ? { history: historyTurns } : {}),
           ...(currentImg ? { image: currentImg } : {}),
         }),
@@ -691,9 +710,51 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
     </div>
   );
 
+  const findRequestedDiagrams = useCallback(
+    (query: string): AtlasDiagramRef[] => {
+      if (!query || unitDiagrams.length === 0) return [];
+      const asksForDiagram =
+        /\b(diagram|diagrams|figure|fig|draw|sketch|chart|graph|circuit|plot|visual|visualize|visualise|illustration|atlas)\b/i.test(
+          query
+        );
+      if (!asksForDiagram) return [];
+
+      const stop = new Set([
+        'the', 'and', 'for', 'with', 'that', 'this', 'from', 'show', 'give', 'draw', 'make',
+        'me', 'of', 'in', 'to', 'a', 'an', 'on', 'is', 'it', 'by', 'as', 'or', 'explain',
+        'diagram', 'diagrams', 'figure', 'fig', 'sketch', 'chart', 'graph', 'circuit',
+        'plot', 'visual', 'visualize', 'visualise', 'illustration', 'atlas', 'please',
+      ]);
+      const tokens = query
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter((t) => t.length >= 2 && !stop.has(t));
+
+      if (tokens.length === 0) return unitDiagrams.slice(0, 1);
+
+      const scored = unitDiagrams
+        .map((d) => {
+          const hay = `${d.topicTitle} ${d.entry.cap || ''} ${d.entry.fm || ''}`.toLowerCase();
+          let score = 0;
+          for (const tok of tokens) {
+            if (hay.includes(tok)) score += tok.length >= 4 ? 2 : 1;
+          }
+          return { d, score };
+        })
+        .filter((x) => x.score > 0)
+        .sort((a, b) => b.score - a.score);
+
+      return scored.length > 0 ? scored.slice(0, 2).map((x) => x.d) : unitDiagrams.slice(0, 1);
+    },
+    [unitDiagrams]
+  );
+
   const renderAssistantCard = (msg: ChatMessage, userMsg: ChatMessage) => {
     const payload = msg.payload;
     if (!payload) return null;
+    const requestedDiagrams =
+      preferences.visuals !== 'text_only' ? findRequestedDiagrams(userMsg?.content || '') : [];
 
     return (
       <div
@@ -701,16 +762,38 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         className="p-4 rounded-xl bg-[var(--surface-note)] border-2 border-ink shadow-sketch space-y-3.5 text-base leading-relaxed animate-fadeIn"
       >
         {/* Header Action Bar */}
-        <div
-          className={`flex items-center pb-2 border-b border-ink/20 flex-wrap gap-2 ${
-            payload.isLiveAi ? 'justify-end' : 'justify-between'
-          }`}
-        >
-          {!payload.isLiveAi && (
-            <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border bg-paper text-dim border-ink/30">
-              Offline Syllabus Grounded
-            </span>
-          )}
+        <div className="flex items-center justify-between pb-2 border-b border-ink/20 flex-wrap gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {payload.isLiveAi ? (
+              <span className="inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border border-accentTeal/40 bg-accentTeal/10 text-accentTeal">
+                <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+                <span>AI Tutor Answer</span>
+              </span>
+            ) : (
+              <span className="text-xs font-mono font-bold px-2.5 py-0.5 rounded-full border bg-paper text-dim border-ink/30">
+                Offline Syllabus Grounded
+              </span>
+            )}
+            {payload.appliedFormat && (
+              <>
+                {payload.appliedFormat.depth !== 'auto' && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-paper border border-ink/20 text-dim capitalize">
+                    {payload.appliedFormat.depth}
+                  </span>
+                )}
+                {payload.appliedFormat.style !== 'auto' && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-paper border border-ink/20 text-dim capitalize">
+                    {payload.appliedFormat.style}
+                  </span>
+                )}
+                {payload.appliedFormat.language !== 'auto' && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-paper border border-ink/20 text-dim capitalize">
+                    {payload.appliedFormat.language}
+                  </span>
+                )}
+              </>
+            )}
+          </div>
 
           <div className="flex items-center gap-1.5 flex-wrap">
             {/* Copy as Markdown Button */}
@@ -770,14 +853,9 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
           </div>
         </div>
 
-        {/* Solution Body */}
-        <div>
-          <strong className="text-accentTeal uppercase tracking-wider block text-xs mb-1.5 font-mono font-bold">
-            University Marking-Scheme Answer &amp; Derivation:
-          </strong>
-          <div className="text-base text-ink leading-relaxed font-sans bg-paper/70 p-4 rounded-lg border border-ink/20 shadow-sm overflow-x-auto">
-            <SafeMarkdownText content={payload.answer} />
-          </div>
+        {/* Adaptive Solution Body (No forced rigid labels) */}
+        <div className="text-sm sm:text-[15px] text-ink leading-relaxed font-sans bg-paper/70 p-3.5 sm:p-4 rounded-lg border border-ink/20 shadow-sm overflow-x-auto ai-tutor-prose">
+          <TutorRichContent content={payload.answer} />
         </div>
 
         {/* Key Formulas */}
@@ -786,7 +864,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             <strong className="text-accentRed uppercase tracking-wider block text-xs mb-1 font-mono font-bold">
               Key Formulas &amp; Moves to Write on Paper:
             </strong>
-            <ul className="keys space-y-1 text-base font-mono">
+            <ul className="keys space-y-1 text-sm sm:text-[15px] font-mono ai-tutor-prose">
               {payload.formulaHighlight.map((f, i) => (
                 <li key={i}>
                   <KatexText htmlOrText={f} />
@@ -802,7 +880,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             <strong className="text-ink uppercase tracking-wider block text-xs mb-1 font-mono font-bold">
               Step-by-Step Full-Marks Rubric:
             </strong>
-            <ol className="list-decimal pl-5 space-y-1 text-dim text-sm md:text-base">
+            <ol className="list-decimal pl-5 space-y-1 text-dim text-sm sm:text-[15px] font-sans ai-tutor-prose">
               {payload.markingSchemeSteps.map((s, i) => (
                 <li key={i}>{s}</li>
               ))}
@@ -817,18 +895,18 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               <AlertTriangle className="w-4 h-4" />
               <span>EXAMINER TRAP ALERT:</span>
             </div>
-            <p className="text-sm md:text-base font-sans">{payload.trapWarning}</p>
+            <p className="text-sm sm:text-[15px] font-sans ai-tutor-prose">{payload.trapWarning}</p>
           </div>
         )}
 
-        {/* Unit-Level Diagrams Section: "From this unit's notes" */}
-        {unitDiagrams.length > 0 && (
+        {/* 2D Atlas Diagrams: hidden by default; shown only when the user specifically asks for a diagram */}
+        {requestedDiagrams.length > 0 ? (
           <div className="pt-3 border-t border-dashed border-ink/20 space-y-2">
             <div className="flex items-center justify-between flex-wrap gap-2">
               <div className="flex items-center gap-1.5">
                 <BookOpen className="w-4 h-4 text-accentTeal" />
                 <span className="font-hand text-base font-bold text-ink">
-                  From this unit&apos;s notes ({unitDiagrams.length} diagrams)
+                  Requested diagram{requestedDiagrams.length > 1 ? `s (${requestedDiagrams.length})` : ''}
                 </span>
               </div>
 
@@ -853,39 +931,20 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                     <span>Quiz this unit</span>
                   </button>
                 )}
-                {unitDiagrams.length > 4 && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAllDiagrams((prev) => !prev)}
-                    className="text-xs font-mono font-bold text-accentRed underline px-1 py-0.5"
-                  >
-                    {showAllDiagrams ? 'Show less' : `Show all (${unitDiagrams.length})`}
-                  </button>
-                )}
               </div>
             </div>
 
-            {/* Diagrams Thumbnail Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {(showAllDiagrams ? unitDiagrams : unitDiagrams.slice(0, 4)).map((d, dIdx) => (
+            <div className={`grid gap-2 ${requestedDiagrams.length > 1 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1 max-w-md'}`}>
+              {requestedDiagrams.map((d) => (
                 <button
-                  key={dIdx}
+                  key={d.id}
                   type="button"
-                  onClick={() =>
-                    setDiagramModal({
-                      svg: d.svg,
-                      title: d.topicTitle,
-                      caption: d.caption,
-                    })
-                  }
+                  onClick={() => setDiagramModal(d)}
                   className="group text-left p-1.5 rounded-lg border border-ink/20 bg-paper hover:border-ink hover:shadow-sm transition flex flex-col justify-between"
                 >
-                  <div
-                    className="dg-themed aspect-video w-full rounded bg-paper2 flex items-center justify-center overflow-hidden pointer-events-none p-1 [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)]"
-                    dangerouslySetInnerHTML={{
-                      __html: prepareThemedDiagramSvg(d.svg, d.caption || d.topicTitle),
-                    }}
-                  />
+                  <div className="aspect-[5/3] w-full rounded bg-paper2 overflow-hidden pointer-events-none border border-ink/10">
+                    <Atlas2DThumbnailCanvas diagram={d} />
+                  </div>
                   <div className="mt-1 flex items-center justify-between text-[11px] font-sans font-medium text-ink w-full">
                     <span className="truncate">{d.topicTitle}</span>
                     <Maximize2 className="w-3 h-3 text-dim group-hover:text-ink shrink-0 ml-1" />
@@ -894,15 +953,40 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               ))}
             </div>
           </div>
+        ) : (
+          (onOpenNotes || onOpenQuiz) && (
+            <div className="pt-3 border-t border-dashed border-ink/20 flex items-center gap-2 flex-wrap">
+              {onOpenNotes && (
+                <button
+                  type="button"
+                  onClick={onOpenNotes}
+                  className="btn text-xs px-2.5 py-1 bg-paper hover:bg-gold/20 flex items-center gap-1"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-ink" />
+                  <span>Open in Notes</span>
+                </button>
+              )}
+              {onOpenQuiz && (
+                <button
+                  type="button"
+                  onClick={onOpenQuiz}
+                  className="btn text-xs px-2.5 py-1 bg-paper hover:bg-gold/20 flex items-center gap-1"
+                >
+                  <Brain className="w-3.5 h-3.5 text-ink" />
+                  <span>Quiz this unit</span>
+                </button>
+              )}
+            </div>
+          )
         )}
 
         {/* Follow-up Prompts */}
         <div className="pt-2 border-t border-dashed border-ink/20 flex items-center gap-1.5 flex-wrap">
           <span className="text-xs font-mono text-dim">Follow-up:</span>
           {[
-            'Explain step 1 in more detail',
-            'Give me another similar numerical to practice',
-            'How to draw the diagram for this in exam?',
+            'Explain in simple English',
+            'Give me a quick comparison table',
+            'Make it shorter without bullet points',
           ].map((fu, idx) => (
             <button
               key={idx}
@@ -953,6 +1037,23 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowPrefs((prev) => !prev)}
+                aria-expanded={showPrefs}
+                title="Customize language, explanation depth, and formatting defaults"
+                className={`text-xs px-2.5 py-1.5 min-h-[36px] rounded font-mono font-bold border transition shrink-0 flex items-center gap-1.5 ${
+                  showPrefs || hasCustomTutorPreferences(preferences)
+                    ? 'border-accentTeal bg-accentTeal/10 text-accentTeal'
+                    : 'border-ink/30 bg-paper2 hover:bg-gold/20 text-dim hover:text-ink'
+                }`}
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Style</span>
+                {hasCustomTutorPreferences(preferences) && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-accentTeal inline-block" aria-hidden="true" />
+                )}
+              </button>
               {currentMessages.length > 0 && (
                 <button
                   type="button"
@@ -970,13 +1071,110 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
             </div>
           </div>
           <p className="text-sm text-dim font-sans">
-            Unit-Level Syllabus Problem Solver · Step-by-Step Numericals &amp; Derivations · LaTeX
+            Adaptive AI Tutor · Responds in Your Requested Format, Depth, Language &amp; Visuals
           </p>
         </div>
 
+        {/* Collapsible User Learning Preferences */}
+        {showPrefs && (
+          <div className="p-3 rounded-lg bg-paper2/70 border border-ink/25 space-y-2.5 animate-fadeIn">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-xs font-mono font-bold text-ink uppercase tracking-wider">
+                Learning &amp; Format Preferences
+              </span>
+              {hasCustomTutorPreferences(preferences) && (
+                <button
+                  type="button"
+                  onClick={() => setPreferences(DEFAULT_TUTOR_PREFERENCES)}
+                  className="text-xs font-mono font-bold text-accentRed hover:underline"
+                >
+                  Reset to Auto
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              <label className="space-y-1 text-xs font-sans block">
+                <span className="font-mono text-dim block">Language</span>
+                <select
+                  aria-label="Preferred language"
+                  value={preferences.language}
+                  onChange={(e) =>
+                    setPreferences((p) => ({ ...p, language: e.target.value as TutorLanguage }))
+                  }
+                  className="w-full px-2.5 py-1.5 rounded bg-paper border border-ink/30 text-xs font-sans text-ink"
+                >
+                  <option value="auto">Auto (Match Question)</option>
+                  <option value="english">English</option>
+                  <option value="hindi">Hindi (हिन्दी)</option>
+                  <option value="hinglish">Hinglish</option>
+                </select>
+              </label>
+
+              <label className="space-y-1 text-xs font-sans block">
+                <span className="font-mono text-dim block">Explanation Depth</span>
+                <select
+                  aria-label="Explanation depth"
+                  value={preferences.depth}
+                  onChange={(e) =>
+                    setPreferences((p) => ({ ...p, depth: e.target.value as TutorDepth }))
+                  }
+                  className="w-full px-2.5 py-1.5 rounded bg-paper border border-ink/30 text-xs font-sans text-ink"
+                >
+                  <option value="auto">Auto (Smart Fit)</option>
+                  <option value="quick">Quick Answer</option>
+                  <option value="simple">Simple (Beginner)</option>
+                  <option value="detailed">Detailed Explanation</option>
+                  <option value="advanced">Advanced Technical</option>
+                  <option value="exam">Exam Preparation</option>
+                </select>
+              </label>
+
+              <label className="space-y-1 text-xs font-sans block">
+                <span className="font-mono text-dim block">Response Format</span>
+                <select
+                  aria-label="Response format"
+                  value={preferences.style}
+                  onChange={(e) =>
+                    setPreferences((p) => ({ ...p, style: e.target.value as TutorFormatStyle }))
+                  }
+                  className="w-full px-2.5 py-1.5 rounded bg-paper border border-ink/30 text-xs font-sans text-ink"
+                >
+                  <option value="auto">Auto (Best Fit)</option>
+                  <option value="paragraphs">Paragraphs Only</option>
+                  <option value="bullets">Bullet Points</option>
+                  <option value="table">Comparison Table</option>
+                  <option value="formulas">Formulas Only</option>
+                  <option value="notes">Structured Notes</option>
+                </select>
+              </label>
+
+              <label className="space-y-1 text-xs font-sans block">
+                <span className="font-mono text-dim block">Visuals &amp; Diagrams</span>
+                <select
+                  aria-label="Visuals preference"
+                  value={preferences.visuals}
+                  onChange={(e) =>
+                    setPreferences((p) => ({ ...p, visuals: e.target.value as TutorVisualMode }))
+                  }
+                  className="w-full px-2.5 py-1.5 rounded bg-paper border border-ink/30 text-xs font-sans text-ink"
+                >
+                  <option value="auto">Only When Requested</option>
+                  <option value="with_visuals">Include When Helpful</option>
+                  <option value="text_only">Text Only (No Diagrams)</option>
+                </select>
+              </label>
+            </div>
+
+            <p className="text-[11px] font-sans text-dim">
+              Explicit instructions in your question (e.g. &ldquo;no bullet points&rdquo;, &ldquo;in Hindi&rdquo;, &ldquo;only a table&rdquo;) always override saved defaults.
+            </p>
+          </div>
+        )}
+
         {/* Unit Context Chip Bar with Keyboard-Accessible Change Unit Menu */}
         <div className="relative text-sm text-dim bg-paper2/80 p-2.5 rounded-lg border border-ink/20 font-sans flex items-center justify-between flex-wrap gap-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+          <div className="flex flex-wrap items-center gap-2 min-w-0 flex-1">
             <div className="flex items-start gap-1.5 min-w-0 flex-1">
               <BookOpen className="w-4 h-4 text-accentTeal shrink-0 mt-0.5" />
               <span className="text-sm text-ink whitespace-normal break-words leading-snug">
@@ -990,18 +1188,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
               </span>
             </div>
             <span className="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold border border-accentTeal/40 bg-accentTeal/10 text-accentTeal shrink-0">
-              {
-                ({
-                  beee: 'Circuit & Bench Format',
-                  phy: 'Wave & Apparatus Format',
-                  math: 'Theorem, Trace & Sanity Format',
-                  ai: 'BEU [100105] Case & Guardrail Format',
-                  cfet: 'Stack, Bit-Trace & Protocol Format',
-                  pps: 'Code, Memory & Compiler Format',
-                  uhv: 'Self-Exploration & Value Format',
-                  eic: 'Article, Precedent & Duty Format',
-                } as Record<string, string>)[subject.id] || 'Subject-Native Format'
-              }
+              {getSubjectSectionProfile(subject.id).tutorBadge}
             </span>
           </div>
 
@@ -1014,7 +1201,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 aria-expanded={unitMenuOpen}
                 aria-haspopup="true"
                 aria-label="Change syllabus unit"
-                className="text-xs px-2.5 py-1 rounded font-mono font-bold bg-paper border border-ink/40 text-ink hover:bg-gold/20 transition flex items-center gap-1"
+                className="text-xs px-2.5 py-1.5 min-h-[36px] rounded font-mono font-bold bg-paper border border-ink/30 text-ink hover:bg-gold/20 transition flex items-center gap-1"
               >
                 <span>Change unit</span>
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${unitMenuOpen ? 'rotate-180' : ''}`} />
@@ -1134,11 +1321,9 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 </button>
               ))
             : [
-                `How do I write a full-marks 7-mark answer on "${activeStep.t}"?`,
-                `Explain the key formula and derivation for ${unit.t}.`,
-                `Solve a university-style numerical problem on ${unit.t}.`,
-                `Explain this with a simple real-life analogy.`,
-                `What are the common exam traps in ${unit.t}?`,
+                ...getSubjectSectionProfile(subject.id).tutorStarters,
+                `Explain "${activeStep.t}" in simple words`,
+                `Compare key concepts of ${unit.t} in a table`,
               ].map((preset, i) => (
                 <button
                   key={i}
@@ -1354,14 +1539,22 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         </div>
       )}
 
-      {/* 2D Unit Diagram Preview Modal */}
+      {/* Live 2D Atlas Diagram Preview Modal */}
       {diagramModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-ink/75 animate-fadeIn">
-          <div className="bg-paper max-w-xl w-full rounded-xl border-2 border-ink shadow-sketchy p-4 space-y-3 max-h-[90vh] flex flex-col">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-ink/75 animate-fadeIn"
+          onClick={() => setDiagramModal(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-paper max-w-4xl w-full rounded-xl border-2 border-ink shadow-sketchy p-4 space-y-3 max-h-[90vh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between border-b border-ink/30 pb-2">
               <div className="flex items-center gap-2 min-w-0">
                 <BookOpen className="w-4 h-4 text-accentTeal shrink-0" />
-                <h4 className="font-hand text-lg font-bold text-ink truncate">{diagramModal.title}</h4>
+                <h4 className="font-hand text-lg font-bold text-ink truncate">
+                  {diagramModal.topicTitle}
+                </h4>
               </div>
               <button
                 type="button"
@@ -1371,13 +1564,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
                 Close (Esc)
               </button>
             </div>
-            <div
-              className="dg-themed p-3 bg-paper2 rounded-lg border border-ink/20 flex-1 overflow-auto flex items-center justify-center [&_svg]:w-full [&_svg]:h-auto [&_svg_.a]:stroke-[var(--red)]"
-              dangerouslySetInnerHTML={{
-                __html: prepareThemedDiagramSvg(diagramModal.svg, diagramModal.caption || diagramModal.title),
-              }}
-            />
-            <p className="text-sm text-dim font-sans">{diagramModal.caption}</p>
+            <Atlas2DCanvas diagram={diagramModal} />
           </div>
         </div>
       )}
@@ -1462,7 +1649,7 @@ export const AiTutorPanel: React.FC<AiTutorPanelProps> = ({
         {/* PREVIOUS CHATS HISTORY SECTION */}
         {previousConversations.length > 0 && (
           <div className="pt-3 border-t-2 border-dashed border-ink/30 space-y-3">
-            <div className="flex items-center justify-between p-2.5 rounded-xl bg-paper border border-ink/30 shadow-sketchy">
+            <div className="flex items-center justify-between p-2.5 rounded-xl bg-paper border border-ink/30 shadow-sketch">
               <div className="flex items-center gap-2 min-w-0">
                 <History className="w-4 h-4 text-accentRed shrink-0" />
                 <span className="font-hand text-lg font-bold text-ink truncate">

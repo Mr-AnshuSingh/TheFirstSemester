@@ -434,28 +434,75 @@ export async function runTutorContextChecks(): Promise<boolean> {
     );
   }
 
-  // 7. No key (offline template) case
+  // 7. No key (offline template) + dynamic formatting directives case
   {
     delete process.env.GEMINI_API_KEY;
 
-    const req = new NextRequest('http://localhost:3000/api/tutor', {
+    const reqDefault = new NextRequest('http://localhost:3000/api/tutor', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.6' },
       body: JSON.stringify({ subjectId: 'uhv', unitIndex: 0, question: 'What is trust?' }),
     });
+    const resDefault = await POST(reqDefault);
+    const dataDefault = await resDefault.json();
 
-    const res = await POST(req);
-    const data = await res.json();
-    const hasFiveSections =
-      data.answer?.includes('### Proposal in Simple Daily Life Context') &&
-      data.answer?.includes('### Natural Acceptance Inner Check') &&
-      data.answer?.includes('### Self (I) vs Body / Harmony / Value Breakdown') &&
-      data.answer?.includes('### Campus or Engineering Workplace Application') &&
-      data.answer?.includes('### Framework Vocabulary Trap');
+    const reqTable = new NextRequest('http://localhost:3000/api/tutor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.6' },
+      body: JSON.stringify({
+        subjectId: 'ai',
+        unitIndex: 0,
+        question: 'Give me only a comparison table for this unit',
+        preferences: { style: 'paragraphs', depth: 'detailed' },
+      }),
+    });
+    const resTable = await POST(reqTable);
+    const dataTable = await resTable.json();
+
+    const reqParagraphs = new NextRequest('http://localhost:3000/api/tutor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.6' },
+      body: JSON.stringify({
+        subjectId: 'phy',
+        unitIndex: 0,
+        question: 'Explain this without bullet points or headings',
+        preferences: { style: 'bullets' },
+      }),
+    });
+    const resParagraphs = await POST(reqParagraphs);
+    const dataParagraphs = await resParagraphs.json();
+
+    const reqMindmap = new NextRequest('http://localhost:3000/api/tutor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-forwarded-for': '10.0.0.6' },
+      body: JSON.stringify({
+        subjectId: 'math',
+        unitIndex: 0,
+        question: 'Create a mind map for this unit',
+      }),
+    });
+    const resMindmap = await POST(reqMindmap);
+    const dataMindmap = await resMindmap.json();
+
+    const tableIsOnlyTable =
+      typeof dataTable.answer === 'string' &&
+      dataTable.answer.trim().startsWith('| Concept') &&
+      !dataTable.answer.includes('###');
+    const paragraphsHaveNoBulletsOrHeadings =
+      typeof dataParagraphs.answer === 'string' &&
+      !dataParagraphs.answer.includes('###') &&
+      !/^[-*]\s+/m.test(dataParagraphs.answer);
+    const mindmapHasBlock =
+      typeof dataMindmap.answer === 'string' && dataMindmap.answer.includes('```mindmap');
 
     assertCheck(
-      'Mock case: No API key returns offline_template with subject-native 5-section layout',
-      res.status === 200 && data.source === 'offline_template' && data.isLiveAi === false && hasFiveSections,
+      'Mock case: No API key returns adaptive offline_template honoring table, paragraph, and mindmap requests',
+      resDefault.status === 200 &&
+        dataDefault.source === 'offline_template' &&
+        dataDefault.isLiveAi === false &&
+        tableIsOnlyTable &&
+        paragraphsHaveNoBulletsOrHeadings &&
+        mindmapHasBlock,
       true,
       true
     );

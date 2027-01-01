@@ -98,7 +98,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { subjectId, unitIndex, question, image, history } = parsed.data;
+  const { subjectId, unitIndex, question, image, history, preferences } = parsed.data;
 
   // Sanitize question: strip control characters and limit excessive whitespace
   const sanitizedQuestion = question
@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
 
   // 4. Fallback if API key is not configured (offline syllabus grounded)
   if (!apiKey) {
-    const fallbackAnswer = buildOfflineTutorAnswer(ctx, sanitizedQuestion);
+    const fallbackAnswer = buildOfflineTutorAnswer(ctx, sanitizedQuestion, preferences);
     const fallbackResponse: TutorResponsePayload = {
       answer: fallbackAnswer,
       source: 'offline_template',
@@ -150,7 +150,7 @@ export async function POST(req: NextRequest) {
       text: h.text,
     }));
 
-    const { system, user } = buildTutorPrompt(ctx, sanitizedQuestion, turns);
+    const { system, user, directives } = buildTutorPrompt(ctx, sanitizedQuestion, turns, preferences);
 
     // Parse image into Gemini inline_data format if provided (strict MIME allowlist enforced by Zod)
     let imagePart: { inline_data: { mime_type: string; data: string } } | null = null;
@@ -228,8 +228,8 @@ export async function POST(req: NextRequest) {
               },
             ],
             generationConfig: {
-              temperature: 0.2,
-              maxOutputTokens: 2500,
+              temperature: 0.3,
+              maxOutputTokens: 3500,
             },
           }),
           signal: controller.signal,
@@ -279,7 +279,7 @@ export async function POST(req: NextRequest) {
 
     // If model answer was not obtained, return offline template
     if (!aiAnswer) {
-      let fallbackText = buildOfflineTutorAnswer(ctx, sanitizedQuestion);
+      let fallbackText = buildOfflineTutorAnswer(ctx, sanitizedQuestion, preferences);
       if (blockReasonDetected) {
         fallbackText = `> *Notice: Input was flagged by content safety filters (${blockReasonDetected}). Displaying syllabus-grounded response below.*\n\n` + fallbackText;
       }
@@ -294,6 +294,11 @@ export async function POST(req: NextRequest) {
           unitNumber: ctx.unitNumber,
           unitTitle: ctx.unitTitle,
         },
+        appliedFormat: {
+          language: directives.language,
+          depth: directives.depth,
+          style: directives.style,
+        },
       });
     }
 
@@ -307,13 +312,18 @@ export async function POST(req: NextRequest) {
         unitNumber: ctx.unitNumber,
         unitTitle: ctx.unitTitle,
       },
+      appliedFormat: {
+        language: directives.language,
+        depth: directives.depth,
+        style: directives.style,
+      },
     };
 
     return NextResponse.json(liveResponse);
   } catch (err: unknown) {
     console.error('Tutor route error:', err);
 
-    const fallbackAnswer = buildOfflineTutorAnswer(ctx, sanitizedQuestion);
+    const fallbackAnswer = buildOfflineTutorAnswer(ctx, sanitizedQuestion, preferences);
     const fallbackResponse: TutorResponsePayload = {
       answer: fallbackAnswer,
       source: 'offline_template',

@@ -25,6 +25,7 @@ import {
   Compass,
   Home,
   FlaskConical,
+  ShieldCheck,
 } from 'lucide-react';
 import { Subject } from '@/types/syllabus';
 import { getCurrentUser, onAuthStateChange } from '@/lib/supabaseClient';
@@ -653,7 +654,7 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="min-w-0 flex-1 whitespace-normal break-words">
                     <strong className="block text-ink leading-tight">All Notes &amp; PDF Export</strong>
                     <span className="hidden sm:block text-xs text-dim leading-snug">
-                      Full syllabus notes in simple English
+                      Complete unit notes &amp; printable PDF export
                     </span>
                   </div>
                 </button>
@@ -730,6 +731,15 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <Layers className="w-3.5 h-3.5 text-accentBlue shrink-0" />
                     <span className="min-w-0 break-words">Dashboard</span>
+                  </Link>
+                  <Link
+                    href="/admin"
+                    role="menuitem"
+                    onClick={() => setToolsOpen(false)}
+                    className="col-span-2 px-2 py-2 rounded hover:bg-accentTeal/10 text-xs font-bold text-accentTeal flex items-center gap-1.5 min-w-0 whitespace-normal border-t border-dashed border-ink/15 mt-0.5 pt-2"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5 text-accentTeal shrink-0" />
+                    <span className="min-w-0 break-words">Faculty &amp; Prime Admin CMS</span>
                   </Link>
                 </div>
               </div>
