@@ -4,7 +4,7 @@ import Link from 'next/link';
 export const metadata: Metadata = {
   title: 'Privacy Policy | The First Semester',
   description:
-    'Privacy policy explaining how The First Semester handles Google Sign-In, local study storage, and optional cloud sync.',
+    'Privacy policy for The First Semester describing how account sign-in and study progress data are handled.',
   alternates: {
     canonical: 'https://the-first-semester.vercel.app/privacy',
   },
@@ -37,48 +37,41 @@ export default function PrivacyPage() {
           </h2>
           <p>
             When you sign in with Google, <strong>The First Semester</strong> receives only your
-            basic account profile (name, email address, and profile avatar) through Supabase
-            Authentication to identify your account and optionally sync your study progress.
+            basic account profile (name, email address, and profile picture) to identify your
+            account and keep your study progress synced across devices.
           </p>
         </section>
 
         <section className="space-y-2 text-sm sm:text-base leading-relaxed text-ink/90">
           <h2 className="font-hand text-2xl font-bold text-accentRed">
-            2. Local Storage &amp; Offline Notes
+            2. Study Progress &amp; Offline Storage
           </h2>
           <p>
-            Your topic progress, quiz results, recall checks, and personal margin notes are stored
-            locally in your browser (localStorage / IndexedDB) so the app works offline and remains
-            accessible even when you sign out.
+            Your topic progress, quiz scores, recall checks, and personal notes are saved on your
+            device so the app continues working offline and remains available even after signing
+            out.
           </p>
         </section>
 
         <section className="space-y-2 text-sm sm:text-base leading-relaxed text-ink/90">
           <h2 className="font-hand text-2xl font-bold text-accentRed">
-            3. How We Use Your Data
+            3. How Information Is Used
           </h2>
           <p>
-            Your Google account details are used strictly for authentication and saving your own
-            study state. We do not sell, rent, or share personal information with advertisers or
-            third-party data brokers.
+            Account details are used solely to sign you in and maintain your own study workspace.
+            We do not sell, rent, or share personal information with advertisers or third-party
+            data brokers.
           </p>
         </section>
 
         <section className="space-y-2 text-sm sm:text-base leading-relaxed text-ink/90">
           <h2 className="font-hand text-2xl font-bold text-accentRed">
-            4. Data Deletion &amp; Contact
+            4. Your Control &amp; Data Removal
           </h2>
           <p>
-            You may sign out at any time from the Account menu or clear local browser data directly
-            in your browser settings. For account deletion or privacy questions, contact the site
-            maintainer at{' '}
-            <a
-              href="mailto:anshusingh.lnjpit@gmail.com"
-              className="text-accentTeal font-semibold underline"
-            >
-              anshusingh.lnjpit@gmail.com
-            </a>
-            .
+            You may sign out at any time from the account menu or clear saved study data directly
+            from the in-app backup controls or your browser settings. You can also revoke sign-in
+            access at any time through your Google Account security settings.
           </p>
         </section>
       </div>
