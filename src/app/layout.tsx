@@ -37,9 +37,36 @@ const ibmMono = IBM_Plex_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://the-first-semester.vercel.app'),
-  title: 'The First Semester',
+  title: 'The First Semester · LNJPIT Chapra B.Tech Sem I in 3D',
   description:
-    'Interactive 3D notebook study platform for B.Tech Mathematics & Computing (Semester I) at LNJPIT Chapra. 100% offline-first with KaTeX derivations and AI tutor.',
+    'Interactive 3D & 2D notebook study platform for B.Tech Mathematics & Computing (Semester I) at LNJPIT Chapra (BEU). 8 subjects, 43 units, 291 topics, KaTeX derivations, quizzes, and AI unit tutor.',
+  keywords: [
+    'The First Semester',
+    'thefirstsemester',
+    'LNJPIT Chapra',
+    'BEU Semester 1',
+    'Bihar Engineering University',
+    'B.Tech Semester I',
+    'Mathematics and Computing',
+    'BEEE',
+    'Engineering Physics',
+    'Engineering Mathematics I',
+    'Introduction to AI',
+    'CFET',
+    'UHV',
+    'PPS Lab',
+    'Essence of Indian Constitution',
+    '3D engineering notes',
+    'AI unit tutor',
+  ],
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+    },
+  },
   manifest: '/manifest.webmanifest',
   verification: {
     google: '0TQ3zHtUiV_tcnYGUeMC6MzdgQN3KThEQWeinAx-zhk',
@@ -101,6 +128,20 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              '@context': 'https://schema.org',
+              '@type': 'WebSite',
+              name: 'The First Semester',
+              alternateName: ['The First Semester LNJPIT', 'LNJPIT Sem 1 3D'],
+              url: 'https://the-first-semester.vercel.app',
+              description:
+                'Interactive 3D & 2D study companion for B.Tech Semester I (Mathematics & Computing, LNJPIT Chapra / BEU) with KaTeX derivations, quizzes, and AI tutor.',
+            }),
+          }}
+        />
         <link rel="icon" href="/logo.svg" type="image/svg+xml" />
         <link rel="alternate icon" href="/logo.png" type="image/png" />
         <link rel="apple-touch-icon" href="/logo.png" />
