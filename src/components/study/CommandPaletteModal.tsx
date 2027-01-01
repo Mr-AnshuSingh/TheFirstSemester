@@ -29,6 +29,8 @@ interface CommandPaletteModalProps {
   onOpenTutor?: () => void;
 }
 
+const CMD_RECENT_STORAGE_KEY = 'thefirstsemester.cmd_recent_ids.v1';
+
 export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   open,
   onClose,
@@ -46,17 +48,58 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   const modalRef = useModalA11y(open, onClose);
   const [query, setQuery] = useState<string>('');
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
+  const [recentIds, setRecentIds] = useState<string[]>([]);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
-  // Focus input on open
+  // Load recent searched + recently studied IDs and focus input on open
   useEffect(() => {
     if (open) {
       setQuery('');
       setSelectedIndex(0);
+      try {
+        const collected: string[] = [];
+        const rawRecent = window.localStorage.getItem(CMD_RECENT_STORAGE_KEY);
+        if (rawRecent) {
+          const parsed = JSON.parse(rawRecent);
+          if (Array.isArray(parsed)) {
+            for (const id of parsed) {
+              if (typeof id === 'string' && !collected.includes(id)) collected.push(id);
+            }
+          }
+        }
+        const rawStudy = window.localStorage.getItem('thefirstsemester.study_state.v1');
+        if (rawStudy) {
+          const st = JSON.parse(rawStudy) as { done?: Record<string, boolean> };
+          if (st?.done && typeof st.done === 'object') {
+            const doneKeys = Object.keys(st.done).filter((k) => st.done?.[k]);
+            for (let i = doneKeys.length - 1; i >= 0 && collected.length < 8; i--) {
+              const parts = doneKeys[i].split(':');
+              if (parts.length === 3) {
+                const topId = `top-${parts[0]}-${parts[1]}-${parts[2]}`;
+                if (!collected.includes(topId)) collected.push(topId);
+              }
+            }
+          }
+        }
+        setRecentIds(collected.slice(0, 6));
+      } catch {
+        setRecentIds([]);
+      }
       setTimeout(() => inputRef.current?.focus(), 50);
     }
   }, [open]);
+
+  const recordRecentSelection = (item: SearchItem) => {
+    if (item.type === 'action') return;
+    try {
+      const next = [item.id, ...recentIds.filter((id) => id !== item.id)].slice(0, 6);
+      setRecentIds(next);
+      window.localStorage.setItem(CMD_RECENT_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   // Construct full searchable index
   const allItems: SearchItem[] = useMemo(() => {
@@ -80,7 +123,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
         id: 'act-classes',
         type: 'action',
         title: 'Open Classes Scheduled & University Holiday Calendar',
-        subtitle: 'Room 14 weekly class schedule, live running class, and 2026 holidays',
+        subtitle: 'Room 14 weekly class schedule, live running class, and 2027 holidays',
         badge: 'Schedule',
         onSelect: () => {
           onClose();
@@ -256,10 +299,22 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     onOpenTutor,
   ]);
 
-  // Filter items matching query
+  // Filter items matching query (showing Recently Studied / Searched first when query is empty)
   const filteredItems = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return allItems.slice(0, 15); // Show quick actions & top subjects first
+    if (!q) {
+      const byId = new Map(allItems.map((it) => [it.id, it]));
+      const recentItems: SearchItem[] = recentIds
+        .map((id) => byId.get(id))
+        .filter((it): it is SearchItem => Boolean(it))
+        .map((it) => ({
+          ...it,
+          badge: 'Recent',
+        }));
+      const recentSet = new Set(recentItems.map((it) => it.id));
+      const baseItems = allItems.filter((it) => !recentSet.has(it.id)).slice(0, 15);
+      return [...recentItems, ...baseItems];
+    }
     return allItems
       .filter(
         (item) =>
@@ -268,7 +323,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
           item.badge.toLowerCase().includes(q)
       )
       .slice(0, 30);
-  }, [allItems, query]);
+  }, [allItems, query, recentIds]);
 
   // Handle keyboard navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -281,6 +336,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (filteredItems[selectedIndex]) {
+        recordRecentSelection(filteredItems[selectedIndex]);
         filteredItems[selectedIndex].onSelect();
       }
     } else if (e.key === 'Escape') {
@@ -335,7 +391,10 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
               return (
                 <div
                   key={item.id}
-                  onClick={item.onSelect}
+                  onClick={() => {
+                    recordRecentSelection(item);
+                    item.onSelect();
+                  }}
                   onMouseEnter={() => setSelectedIndex(idx)}
                   className={`p-2.5 rounded cursor-pointer transition-colors flex items-center justify-between gap-3 ${
                     isSelected ? 'bg-ink text-paper' : 'hover:bg-gold/15 text-ink'
