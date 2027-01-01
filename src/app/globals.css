@@ -2730,16 +2730,16 @@ html {
 @keyframes tabPanelEnter {
   from {
     opacity: 0;
-    transform: translate3d(0, 10px, 0);
+    transform: translate3d(0, 8px, 0) scale(0.995);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
 .tab-panel-enter {
-  animation: tabPanelEnter 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: tabPanelEnter 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .rb-scroll-reveal {
@@ -2748,13 +2748,13 @@ html {
 
 .rb-scroll-word {
   display: inline-block;
-  opacity: 0.2;
-  filter: blur(1.5px);
-  transform: translate3d(0, 10px, 0);
+  opacity: 0.18;
+  filter: blur(1.2px);
+  transform: translate3d(0, 8px, 0);
   transition:
-    opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    filter 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.44s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.44s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, filter, transform;
 }
 
@@ -2765,17 +2765,24 @@ html {
 }
 
 .rb-scroll-card {
-  opacity: 0.14;
-  transform: translate3d(0, 22px, 0);
+  opacity: 0.12;
+  transform: translate3d(0, 16px, 0) scale(0.99);
   transition:
-    opacity 0.48s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.54s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.56s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.62s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
 .rb-scroll-card.is-revealed {
   opacity: 1;
-  transform: translate3d(0, 0, 0);
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.topic-card {
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s ease,
+    border-color 0.2s ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2783,7 +2790,8 @@ html {
     animation: none !important;
   }
   .rb-scroll-word,
-  .rb-scroll-card {
+  .rb-scroll-card,
+  .topic-card {
     opacity: 1 !important;
     filter: none !important;
     transform: none !important;
