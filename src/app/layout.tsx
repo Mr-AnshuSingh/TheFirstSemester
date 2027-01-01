@@ -58,7 +58,10 @@ export const metadata: Metadata = {
     'Essence of Indian Constitution',
     '3D engineering notes',
     'AI unit tutor',
+    'Mr-AnshuSingh',
   ],
+  authors: [{ name: 'Mr-AnshuSingh', url: 'https://github.com/Mr-AnshuSingh' }],
+  creator: 'Mr-AnshuSingh',
   robots: {
     index: true,
     follow: true,
@@ -139,6 +142,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               url: 'https://the-first-semester.vercel.app',
               description:
                 'Interactive 3D & 2D study companion for B.Tech Semester I (Mathematics & Computing, LNJPIT Chapra / BEU) with KaTeX derivations, quizzes, and AI tutor.',
+              creator: {
+                '@type': 'Person',
+                name: 'Mr-AnshuSingh',
+                url: 'https://github.com/Mr-AnshuSingh',
+                sameAs: ['https://github.com/Mr-AnshuSingh'],
+              },
             }),
           }}
         />
