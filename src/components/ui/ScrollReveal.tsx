@@ -93,7 +93,7 @@ export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
         if (/^\s+$/.test(token)) {
           return <React.Fragment key={idx}>{token}</React.Fragment>;
         }
-        const delayMs = Math.min(wordCounter * 45, 420);
+        const delayMs = Math.min(wordCounter * 20, 180);
         wordCounter += 1;
         return (
           <span
