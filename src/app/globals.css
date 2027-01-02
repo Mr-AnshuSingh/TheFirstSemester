@@ -2726,33 +2726,19 @@ html {
   display: none;
 }
 
-/* ReactBits-inspired ScrollReveal word & card scroll transitions + Tab switch animation */
-@keyframes tabPanelEnter {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 8px, 0) scale(0.995);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-.tab-panel-enter {
-  animation: tabPanelEnter 0.2s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
+/* ReactBits-inspired ScrollReveal word & card scroll transitions */
 .rb-scroll-reveal {
   display: inline;
 }
 
 .rb-scroll-word {
   display: inline-block;
-  opacity: 0.55;
-  transform: translate3d(0, 4px, 0);
+  opacity: 0.35;
+  transform: translate3d(0, 6px, 0);
   transition:
-    opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
 }
 
 .rb-scroll-reveal.is-revealed .rb-scroll-word {
@@ -2761,11 +2747,11 @@ html {
 }
 
 .rb-scroll-card {
-  opacity: 0.45;
-  transform: translate3d(0, 10px, 0);
+  opacity: 0.28;
+  transform: translate3d(0, 14px, 0);
   transition:
-    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .rb-scroll-card.is-revealed {
@@ -2773,20 +2759,9 @@ html {
   transform: translate3d(0, 0, 0);
 }
 
-.topic-card {
-  transition:
-    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.25s ease,
-    border-color 0.2s ease;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .tab-panel-enter {
-    animation: none !important;
-  }
   .rb-scroll-word,
-  .rb-scroll-card,
-  .topic-card {
+  .rb-scroll-card {
     opacity: 1 !important;
     filter: none !important;
     transform: none !important;

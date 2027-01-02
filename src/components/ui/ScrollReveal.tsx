@@ -28,7 +28,7 @@ function useRevealOnScroll(resetKey?: string | number) {
     }
 
     const rect = el.getBoundingClientRect();
-    const isNearOrAboveFold = rect.top <= window.innerHeight * 0.98;
+    const isNearOrAboveFold = rect.top <= window.innerHeight * 0.95;
     if (isNearOrAboveFold) {
       setRevealed(true);
       return;
@@ -39,14 +39,14 @@ function useRevealOnScroll(resetKey?: string | number) {
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 40) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
             setRevealed(true);
             io.disconnect();
             break;
           }
         }
       },
-      { rootMargin: '0px 0px 40px 0px', threshold: 0.01 }
+      { rootMargin: '0px 0px -12px 0px', threshold: 0.01 }
     );
 
     io.observe(el);
@@ -85,7 +85,7 @@ export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
         if (/^\s+$/.test(token)) {
           return <React.Fragment key={idx}>{token}</React.Fragment>;
         }
-        const delayMs = Math.min(wordCounter * 8, 56);
+        const delayMs = Math.min(wordCounter * 22, 220);
         wordCounter += 1;
         return (
           <span
