@@ -534,6 +534,19 @@ export const LandingPortal: React.FC<LandingPortalProps> = ({
             })}
           </div>
         </section>
+
+        <footer className="pt-4 pb-2 border-t border-dashed border-ink/25 text-center text-xs sm:text-sm font-sans text-dim">
+          Engineered with ❤️ for B.Tech Mathematics &amp; Computing (2026–2030) · LNJPIT Chapra ·{' '}
+          Maintained by{' '}
+          <a
+            href="https://github.com/Mr-AnshuSingh"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-ink underline decoration-ink/40 hover:text-accentRed"
+          >
+            Mr-AnshuSingh
+          </a>
+        </footer>
       </div>
     </main>
   );
