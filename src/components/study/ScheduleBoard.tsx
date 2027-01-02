@@ -264,9 +264,9 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
           >
             <Building2 className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">
-              University Holidays 2027 ({UNIVERSITY_HOLIDAYS_2027.length})
+              University Holidays 2027
             </span>
-            <span className="sm:hidden">Holidays ({UNIVERSITY_HOLIDAYS_2027.length})</span>
+            <span className="sm:hidden">Holidays</span>
           </button>
         </div>
 
@@ -722,10 +722,10 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
                   OFFICIAL NOTIFICATION · 2027 CALENDAR
                 </span>
                 <h2 className="font-hand text-2xl font-bold text-ink mt-0.5">
-                  विश्वविद्यालय · अवकाश-तालिका २०२७ (2027)
+                  राजकीय अभियंत्रण महाविद्यालय · अवकाश-तालिका २०२७ (2027)
                 </h2>
                 <p className="text-xs text-dim font-sans mt-0.5">
-                  बिहार के विश्वविद्यालयों एवं महाविद्यालयों के शिक्षकों एवं शिक्षकेत्तर कर्मियों हेतु वर्ष 2027 की अवकाश-तालिका · राज्यपाल सचिवालय, बिहार (अधिसूचना दिनांक: 27-11-26)
+                  विज्ञान, प्रावैधिकी एवं तकनीकी शिक्षा विभाग, बिहार सरकार (ज्ञापांक: 7555 · वि.प्रा.(6) विविध-08/2022 · दिनांक: 11.12.26 · संकल्प संख्या: 1189 दिनांक 29.04.2010)
                 </p>
               </div>
 
@@ -779,7 +779,6 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
                 ['06', 'Jun'],
                 ['07', 'Jul'],
                 ['08', 'Aug'],
-                ['09', 'Sep'],
                 ['10', 'Oct'],
                 ['11', 'Nov'],
                 ['12', 'Dec'],
@@ -851,7 +850,7 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
                     कुल अवकाश के कुल दिनों की संख्या (Total University Holidays):
                   </td>
                   <td className="p-2.5 text-center font-mono text-accentRed font-bold text-sm">
-                    59 दिन (53 excl. रविवार)
+                    60 + 07 रविवार
                   </td>
                 </tr>
               </tfoot>
@@ -860,19 +859,16 @@ export const ScheduleBoard: React.FC<ScheduleBoardProps> = ({
 
           <div className="p-3 bg-paper rounded border border-dashed border-ink/30 text-xs font-sans text-dim space-y-1">
             <p>
-              <strong>टिप्पणी (Notes):</strong>
+              <strong>टिप्पणी (Official Note):</strong>
             </p>
             <p>
-              1. <strong>ग्रीष्मावकाश (Summer Vacation — teachers only):</strong> 30 दिन (27 May to 25 June 2027).
+              1. मुस्लिम त्योहारों में चाँद के दृष्टिगोचर होने के अनुसार अवकाश की तिथि में परिवर्तन हो सकता है। ऐसे किसी परिवर्तन के लिए सामान्य प्रशासन विभाग, बिहार द्वारा जारी अधिसूचना/आदेश मान्य होगा।
             </p>
             <p>
-              2. <strong>कुल अवकाश दिन (Total holiday days):</strong> 59 (including Sundays) / 53 (excluding Sundays).
-            </p>
-            <p>
-              3. चाँद दिखाई देने के अनुसार <code>*</code> चिह्नित मुस्लिम त्योहारों के अवकाश की तिथि में परिवर्तन हो सकता है।
+              2. विभागीय अधीनस्थ सभी राजकीय अभियंत्रण महाविद्यालयों, राजकीय पॉलिटेक्निक, राजकीय महिला पॉलिटेक्निक एवं राजकीय महिला औद्योगिक संस्थानों के शिक्षकों (नियमित एवं संविदा) तथा छात्र-छात्राओं हेतु लागू।
             </p>
             <p className="pt-1 text-xs font-mono text-ink">
-              हस्ताक्षरित: रचना पाटिल, राज्यपाल के सचिव · राज्यपाल सचिवालय, बिहार (दिनांक: 27-11-26)
+              हस्ताक्षरित: कुमार सिद्धार्थ, संयुक्त सचिव · विज्ञान, प्रावैधिकी एवं तकनीकी शिक्षा विभाग, बिहार, पटना-15 (दिनांक: 11.12.26)
             </p>
           </div>
         </div>
