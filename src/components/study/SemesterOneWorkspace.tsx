@@ -1038,7 +1038,7 @@ export default function SemesterOneWorkspace({
                           Interactive 3D models inside every matching topic (drag to rotate, scroll to zoom)
                         </p>
                       </div>
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                      <div className="flex flex-wrap items-center gap-1.5 max-w-full">
                         <span className="px-2 py-0.5 rounded border border-accentTeal/40 bg-accentTeal/10 text-[11px] font-mono font-bold text-accentTeal">
                           3D: {topicStepAssignments.filter((x) => x !== null).length}/{activeUnit.topics.length}
                         </span>
@@ -1538,7 +1538,7 @@ export default function SemesterOneWorkspace({
                               resetKey={`${topicStoragePrefix}:${safeUi}:1`}
                             />
                           </h4>
-                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <div className="flex flex-wrap items-center gap-1.5 max-w-full">
                             {topicDepth && (
                               <span className="px-2 py-0.5 rounded text-[11px] font-mono font-semibold border border-gold/50 bg-gold/15 text-ink/85">
                                 Depth ✓

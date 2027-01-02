@@ -28,33 +28,25 @@ function useRevealOnScroll(resetKey?: string | number) {
     }
 
     const rect = el.getBoundingClientRect();
-    const isNearOrAboveFold = rect.top <= window.innerHeight * 0.96;
-    setRevealed(false);
-
+    const isNearOrAboveFold = rect.top <= window.innerHeight * 0.98;
     if (isNearOrAboveFold) {
-      let raf2 = 0;
-      const raf1 = window.requestAnimationFrame(() => {
-        raf2 = window.requestAnimationFrame(() => {
-          setRevealed(true);
-        });
-      });
-      return () => {
-        window.cancelAnimationFrame(raf1);
-        if (raf2) window.cancelAnimationFrame(raf2);
-      };
+      setRevealed(true);
+      return;
     }
+
+    setRevealed(false);
 
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 40) {
             setRevealed(true);
             io.disconnect();
             break;
           }
         }
       },
-      { rootMargin: '0px 0px -16px 0px', threshold: 0.01 }
+      { rootMargin: '0px 0px 40px 0px', threshold: 0.01 }
     );
 
     io.observe(el);
@@ -93,7 +85,7 @@ export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
         if (/^\s+$/.test(token)) {
           return <React.Fragment key={idx}>{token}</React.Fragment>;
         }
-        const delayMs = Math.min(wordCounter * 20, 180);
+        const delayMs = Math.min(wordCounter * 8, 56);
         wordCounter += 1;
         return (
           <span
