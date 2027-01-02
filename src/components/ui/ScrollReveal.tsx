@@ -27,30 +27,47 @@ function useRevealOnScroll(resetKey?: string | number) {
       return;
     }
 
-    const rect = el.getBoundingClientRect();
-    const isNearOrAboveFold = rect.top <= window.innerHeight * 0.95;
-    if (isNearOrAboveFold) {
-      setRevealed(true);
+    const checkReveal = () => {
+      const r = el.getBoundingClientRect();
+      if (r.top <= window.innerHeight + 40) {
+        setRevealed(true);
+        return true;
+      }
+      return false;
+    };
+
+    if (checkReveal()) {
       return;
     }
 
     setRevealed(false);
-
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight) {
+          if (entry.isIntersecting || entry.boundingClientRect.top <= window.innerHeight + 40) {
             setRevealed(true);
-            io.disconnect();
+            cleanup();
             break;
           }
         }
       },
-      { rootMargin: '0px 0px -12px 0px', threshold: 0.01 }
+      { rootMargin: '0px 0px 40px 0px', threshold: 0.01 }
     );
 
+    const onScroll = () => {
+      if (checkReveal()) {
+        cleanup();
+      }
+    };
+
+    const cleanup = () => {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
+
     io.observe(el);
-    return () => io.disconnect();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return cleanup;
   }, [reduced, resetKey]);
 
   return { ref, revealed: revealed || reduced };
@@ -85,7 +102,7 @@ export const ScrollRevealText: React.FC<ScrollRevealTextProps> = ({
         if (/^\s+$/.test(token)) {
           return <React.Fragment key={idx}>{token}</React.Fragment>;
         }
-        const delayMs = Math.min(wordCounter * 22, 220);
+        const delayMs = Math.min(wordCounter * 12, 96);
         wordCounter += 1;
         return (
           <span

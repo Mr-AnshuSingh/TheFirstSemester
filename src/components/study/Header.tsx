@@ -177,9 +177,9 @@ export const Header: React.FC<HeaderProps> = ({
         <div
           ref={semMenuRef}
           aria-label="Semester selection and study tracks"
-          className="relative flex items-center justify-between gap-2 px-3 sm:px-3.5 py-1.5 border-b border-ink/20 bg-paper2/95 text-xs"
+          className="relative flex flex-wrap sm:flex-nowrap items-center justify-between gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 border-b border-ink/20 bg-paper2/95 text-xs"
         >
-          <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none min-w-0 flex-1">
+          <div className="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0 flex-1">
             {/* Primary Interactive 1st Semester Dropdown Trigger */}
             <button
               type="button"

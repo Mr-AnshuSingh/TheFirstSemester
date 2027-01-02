@@ -35,7 +35,7 @@ export const Scene3DSnapshotCanvas: React.FC<Scene3DSnapshotCanvasProps> = ({
     const ctx = cv.getContext('2d');
     if (!ctx) return;
 
-    const { stat, dyns } = buildSceneForRender(scene);
+    let built: ReturnType<typeof buildSceneForRender> | null = null;
     const mergedParams: Record<string, number> = {};
     if (scene.params) {
       for (const p of scene.params) {
@@ -43,9 +43,17 @@ export const Scene3DSnapshotCanvas: React.FC<Scene3DSnapshotCanvasProps> = ({
       }
     }
 
+    let isNearViewport = typeof IntersectionObserver === 'undefined';
+    let hasDrawnOnce = false;
+
     const drawSnapshot = () => {
+      if (!isNearViewport && !hasDrawnOnce) return;
       const r = cv.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) return;
+      if (!built) {
+        built = buildSceneForRender(scene);
+      }
+      hasDrawnOnce = true;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const W = Math.max(10, r.width);
       const H = Math.max(10, r.height);
@@ -61,8 +69,8 @@ export const Scene3DSnapshotCanvas: React.FC<Scene3DSnapshotCanvasProps> = ({
         bg,
         pal,
         scene,
-        stat,
-        dyns,
+        stat: built.stat,
+        dyns: built.dyns,
         step,
         yaw: scene.cam?.yaw ?? -0.55,
         pitch: scene.cam?.pitch ?? 0.3,
@@ -77,15 +85,34 @@ export const Scene3DSnapshotCanvas: React.FC<Scene3DSnapshotCanvasProps> = ({
       });
     };
 
-    drawSnapshot();
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              if (entries.some((e) => e.isIntersecting)) {
+                isNearViewport = true;
+                drawSnapshot();
+              }
+            },
+            { rootMargin: '350px 0px' }
+          )
+        : null;
+    io?.observe(cv);
+
+    if (isNearViewport) {
+      drawSnapshot();
+    }
     const ro = new ResizeObserver(drawSnapshot);
     ro.observe(cv);
-    const mo = new MutationObserver(drawSnapshot);
+    const mo = new MutationObserver(() => {
+      if (hasDrawnOnce) drawSnapshot();
+    });
     mo.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['data-theme'],
     });
     return () => {
+      io?.disconnect();
       ro.disconnect();
       mo.disconnect();
     };

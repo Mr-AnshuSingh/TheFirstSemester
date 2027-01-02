@@ -132,12 +132,10 @@ export const Atlas2DCanvas: React.FC<Atlas2DCanvasProps> = ({
     };
 
     syncSize();
-    drawCurrent();
-    scheduleTick();
 
     const ro = new ResizeObserver(() => {
       syncSize();
-      drawCurrent();
+      if (visibleRef.current) drawCurrent();
     });
     ro.observe(cv);
 
@@ -152,7 +150,7 @@ export const Atlas2DCanvas: React.FC<Atlas2DCanvasProps> = ({
           rafId = null;
         }
       },
-      { threshold: 0.05 }
+      { rootMargin: '250px 0px', threshold: 0.01 }
     );
     io.observe(host);
 
