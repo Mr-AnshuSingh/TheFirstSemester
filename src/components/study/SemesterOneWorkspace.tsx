@@ -2087,23 +2087,25 @@ export default function SemesterOneWorkspace({
 
           {/* TAB 3: QUIZ */}
           {Math.min(st.tab, TABS.length - 1) === 3 && (
-            <UnitQuiz
-              subject={activeSubject}
-              unitIndex={safeUi}
-              questionsOverride={quizQuestions}
-              onLaunchMockTest={() => setMockTestModalOpen(true)}
-              onRecordResult={(qId, isCorrect) => {
-                if (!isCorrect) {
-                  persist((prev) => ({
-                    ...prev,
-                    weakSpots: {
-                      ...(prev.weakSpots || {}),
-                      [qId]: ((prev.weakSpots || {})[qId] || 0) + 1,
-                    },
-                  }));
-                }
-              }}
-            />
+            <div className="tab-panel-enter">
+              <UnitQuiz
+                subject={activeSubject}
+                unitIndex={safeUi}
+                questionsOverride={quizQuestions}
+                onLaunchMockTest={() => setMockTestModalOpen(true)}
+                onRecordResult={(qId, isCorrect) => {
+                  if (!isCorrect) {
+                    persist((prev) => ({
+                      ...prev,
+                      weakSpots: {
+                        ...(prev.weakSpots || {}),
+                        [qId]: ((prev.weakSpots || {})[qId] || 0) + 1,
+                      },
+                    }));
+                  }
+                }}
+              />
+            </div>
           )}
 
           {/* TAB 4: EXAM (Marking Skeletons, Slips & Full-Marks Method) */}
@@ -2294,31 +2296,33 @@ export default function SemesterOneWorkspace({
 
           {/* TAB 5: AI TUTOR */}
           {Math.min(st.tab, TABS.length - 1) === 5 && (
-            <AiTutorPanel
-              subject={activeSubject}
-              unitIndex={safeUi}
-              stepIndex={currentUnitView.step}
-              activeStep={activeScene.steps[currentUnitView.step] || activeScene.steps[0]}
-              onSelectUnit={(idx) => selectSubjectUnit(si, idx)}
-              onOpenNotes={() => persist((prev) => ({ ...prev, tab: 1 }))}
-              onOpenQuiz={() => persist((prev) => ({ ...prev, tab: 3 }))}
-              onSaveNote={(noteText) => {
-                const key = `${topicStoragePrefix}:${safeUi}`;
-                persist((prev) => {
-                  const existing = prev.customNotes[key] || '';
-                  const updated = existing
-                    ? `${existing}\n\n---\n**AI Tutor Solution:**\n${noteText}`
-                    : `**AI Tutor Solution:**\n${noteText}`;
-                  return {
-                    ...prev,
-                    customNotes: {
-                      ...prev.customNotes,
-                      [key]: updated,
-                    },
-                  };
-                });
-              }}
-            />
+            <div className="tab-panel-enter">
+              <AiTutorPanel
+                subject={activeSubject}
+                unitIndex={safeUi}
+                stepIndex={currentUnitView.step}
+                activeStep={activeScene.steps[currentUnitView.step] || activeScene.steps[0]}
+                onSelectUnit={(idx) => selectSubjectUnit(si, idx)}
+                onOpenNotes={() => persist((prev) => ({ ...prev, tab: 1 }))}
+                onOpenQuiz={() => persist((prev) => ({ ...prev, tab: 3 }))}
+                onSaveNote={(noteText) => {
+                  const key = `${topicStoragePrefix}:${safeUi}`;
+                  persist((prev) => {
+                    const existing = prev.customNotes[key] || '';
+                    const updated = existing
+                      ? `${existing}\n\n---\n**AI Tutor Solution:**\n${noteText}`
+                      : `**AI Tutor Solution:**\n${noteText}`;
+                    return {
+                      ...prev,
+                      customNotes: {
+                        ...prev.customNotes,
+                        [key]: updated,
+                      },
+                    };
+                  });
+                }}
+              />
+            </div>
           )}
           </div>
         </div>
